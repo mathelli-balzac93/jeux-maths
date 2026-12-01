@@ -88,6 +88,7 @@ p{margin:0;font-size:17px}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}.timer i{transition:none}}
 .tb{color:var(--ink);margin:8px auto 0;border-collapse:collapse;font:600 24px Fredoka,sans-serif}.tb td{border:2px solid #8a5a2b;padding:4px 12px;min-width:56px}.big2{font:700 40px Fredoka,sans-serif}
+.sndb{border:0;color:#fff;cursor:pointer;font:600 16px Fredoka,sans-serif}.sndb[aria-pressed=false]{opacity:.6;text-decoration:line-through}
 </style>
 <div class="app" id="app"></div>
 <script>
@@ -714,13 +715,37 @@ GAMES.push({id:'5e-multiples',niv:'5e',chap:'P1-b Multiples et diviseurs',dir:'5
   const p=pick(PRIMES.filter(x=>x>10));const cs=shuf(COMPOS).slice(0,4);
   return{e:'Lequel est un nombre premier ?',txt:1,lab:'Nombres premiers',ans:N(p),ds:cs.map(x=>N(x)),fix:[`${p} n'a que deux diviseurs : 1 et ${p}.`,...cs.slice(0,3).map(c=>{const d=divs(c)[1];return `${c} = ${d} × ${c/d}`})],sep:' ; '}
  }});
+// ===== sons et musique (générés par le navigateur, aucun fichier, marche hors connexion) =====
+const SND=(()=>{let ctx=null,timer=null,gainM=null,step=0;const on={s:true,m:true};
+ try{Object.assign(on,JSON.parse(localStorage.getItem('jeu_son')||'{}'))}catch(e){}
+ const ac=()=>{if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx};
+ function note(f,t,d,type,v,dest){const c=ctx;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest||c.destination);o.start(t);o.stop(t+d+.03)}
+ const seq=(L,type,v,gap,dur)=>{const c=ac();if(!c)return;const t=c.currentTime+.02;L.forEach((f,i)=>note(f,t+i*gap,dur,type,v))};
+ const fx={ok:()=>seq([880,1320],'triangle',.2,.08,.18),ko:()=>seq([233,175],'sawtooth',.09,.14,.3),
+  win:()=>seq([523,659,784,1047],'square',.08,.09,.25),
+  rec:()=>{seq([523,659,784,1047,784,1047,1319],'square',.08,.12,.3);const c=ac();if(c)[262,330,392,523].forEach(f=>note(f,c.currentTime+.86,1.1,'triangle',.07))},
+  end:()=>seq([784,659,523],'triangle',.12,.15,.3),tick:()=>seq([1200],'square',.04,0,.06)};
+ // petite boucle originale : arpèges do – la mineur – fa – sol, basse et mélodie, 120 bpm
+ const prog=[[262,330,392],[220,262,330],[175,220,262],[196,247,294]],pat=[0,1,2,1,0,2,1,2],mel=[784,0,659,0,523,0,587,659, 659,0,523,0,440,0,494,523, 523,0,440,0,349,0,392,440, 494,0,392,0,587,0,494,392];
+ function startMusic(){if(!on.m||timer)return;const c=ac();if(!c)return;gainM=c.createGain();gainM.gain.value=.045;gainM.connect(c.destination);step=0;
+  const b=60/120/2;let nx=c.currentTime+.08;
+  timer=setInterval(()=>{if(!gainM)return;while(nx<c.currentTime+.35){const ch=prog[Math.floor(step/8)%4],n=step%8;
+   note(ch[pat[n]]*2,nx,b*.8,'square',.45,gainM);if(n%4===0)note(ch[0]/2,nx,b*3.5,'triangle',.9,gainM);
+   const m=mel[step%32];if(m&&Math.floor(step/32)%2===1)note(m,nx,b*1.6,'triangle',.7,gainM);nx+=b;step++}},90)}
+ function stopMusic(){clearInterval(timer);timer=null;if(gainM){try{gainM.gain.setTargetAtTime(0,ctx.currentTime,.05);const g=gainM;setTimeout(()=>{try{g.disconnect()}catch(e){}},300)}catch(e){}gainM=null}}
+ const save=()=>{try{localStorage.setItem('jeu_son',JSON.stringify(on))}catch(e){}};
+ return{on,play(k){if(on.s&&fx[k])try{fx[k]()}catch(e){}},startMusic,stopMusic,
+  set(k,v){on[k]=v;save();if(k==='m'){v?startMusic():stopMusic()}}}})();
+function sndBtn(){return `<button class="pill sndb" id="snd" aria-pressed="${SND.on.s||SND.on.m}">${SND.on.s||SND.on.m?'♪ Son':'♪ Muet'}</button>`}
+function sndWire(){const b=document.getElementById('snd');if(!b)return;b.onclick=()=>{const v=!(SND.on.s||SND.on.m);SND.set('s',v);SND.set('m',v&&!!G);b.textContent=v?'♪ Son':'♪ Muet';b.setAttribute('aria-pressed',v)}}
+
 // ===== interface =====
 let ST={mode:'chrono',niv:'5e',th:{}},G=null,tick=null,CUR=null;
 const BEST=id=>{try{return +localStorage.getItem('jeu_'+id)||0}catch(e){return 0}};
 const setBest=(id,v)=>{try{localStorage.setItem('jeu_'+id,v)}catch(e){}};
 try{ST.niv=localStorage.getItem('jeu_niv')||'5e'}catch(e){}
 function colors(g){const r=document.documentElement.style;r.setProperty('--bg',g?g.col[0]:'#26408b');r.setProperty('--bg2',g?g.col[1]:'#152a66')}
-function hub(){clearInterval(tick);G=null;CUR=null;colors(null);
+function hub(){clearInterval(tick);G=null;SND.stopMusic();CUR=null;colors(null);
   const list=GAMES.filter(g=>g.niv===ST.niv);
   $('#app').innerHTML=`<header class="hh"><h1>Jeux de révision</h1><p>Choisis ton chapitre. Chaque bonne réponse fait avancer ton dessin ; une erreur te montre la correction.</p>
   <div class="chips" id="nv">${['5e','4e'].map(n=>`<button data-n="${n}" aria-pressed="${ST.niv===n}">${n}</button>`).join('')}</div></header>
@@ -728,44 +753,45 @@ function hub(){clearInterval(tick);G=null;CUR=null;colors(null);
   $('#nv').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.niv=b.dataset.n;try{localStorage.setItem('jeu_niv',ST.niv)}catch(e){}hub()};
   document.querySelector('.grid').onclick=e=>{const b=e.target.closest('.tile');if(b)menu(GAMES.find(g=>g.id===b.dataset.id))};
 }
-function menu(g){clearInterval(tick);G=null;CUR=g;colors(g);const th=ST.th[g.id]||(ST.th[g.id]=Object.keys(g.themes));
+function menu(g){clearInterval(tick);G=null;SND.stopMusic();CUR=g;colors(g);const th=ST.th[g.id]||(ST.th[g.id]=Object.keys(g.themes));
   $('#app').innerHTML=`${SINGLE?'':'<button class="back" id="bk">← Tous les chapitres</button>'}
   <div class="hero">${pic(g,5)}<div><div class="chap">${g.niv} · ${g.chap}</div><h1>${g.titre}</h1><div class="best">Record : ${BEST(g.id)} pts</div></div></div>
   <p>${g.regle}</p>
   <div class="sec">Thèmes</div><div class="chips" id="th">${Object.entries(g.themes).map(([k,v])=>`<button data-k="${k}" aria-pressed="${th.includes(k)}">${v}</button>`).join('')}</div>
+  <div class="sec">Son</div><div class="chips" id="sn"><button data-s="s" aria-pressed="${SND.on.s}">Effets sonores</button><button data-s="m" aria-pressed="${SND.on.m}">Musique pendant le jeu</button></div>
   <div class="sec">Mode</div><div class="chips" id="md"><button data-m="chrono" aria-pressed="${ST.mode==='chrono'}">Chrono 90 s</button><button data-m="zen" aria-pressed="${ST.mode==='zen'}">Sans chrono (15 questions)</button></div>
   <button class="next" id="go">C'est parti !</button>`;
   if(!SINGLE)$('#bk').onclick=hub;
   $('#th').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;let t=ST.th[g.id];t=t.includes(k)?t.filter(x=>x!==k):[...t,k];ST.th[g.id]=t.length?t:[k];menu(g)};
   $('#md').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.mode=b.dataset.m;menu(g)};
-  $('#go').onclick=start;
+  $('#sn').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.s;SND.set(k,!SND.on[k]);if(k==='m')SND.stopMusic();menu(g)};$('#go').onclick=start;
 }
-function start(){G={score:0,combo:0,parts:0,wins:0,n:0,ok:0,left:90,errs:[]};clearInterval(tick);
-  if(ST.mode==='chrono')tick=setInterval(()=>{if(!G)return;G.left-=.25;const t=$('#tm');if(t)t.style.width=Math.max(0,G.left/90*100)+'%';const s=$('#sec');if(s)s.textContent=Math.ceil(Math.max(0,G.left))+' s';if(G.left<=0)end()},250);
+function start(){G={score:0,combo:0,parts:0,wins:0,n:0,ok:0,left:90,errs:[],ls:99};SND.startMusic();clearInterval(tick);
+  if(ST.mode==='chrono')tick=setInterval(()=>{if(!G)return;G.left-=.25;{const s=Math.ceil(G.left);if(s<=5&&s>0&&s!==G.ls){G.ls=s;SND.play('tick')}}const t=$('#tm');if(t)t.style.width=Math.max(0,G.left/90*100)+'%';const s=$('#sec');if(s)s.textContent=Math.ceil(Math.max(0,G.left))+' s';if(G.left<=0)end()},250);
   ask()}
 function ask(){const g=CUR;try{window.scrollTo(0,0)}catch(e){}if(ST.mode==='zen'&&G.n>=15)return end();
   const q=makeQ(g,pick(ST.th[g.id]));G.q=q;G.n++;const L=LET[(G.n-1)%8];
   const mult=Math.min(4,1+Math.floor(G.combo/3));
   const long=q.opts.some(o=>o.h.replace(/<[^>]+>/g,'').length>12&&!o.h.includes('class="fr"'));
-  $('#app').innerHTML=`<div class="top"><div class="pill">Score <b>${G.score}</b></div><div class="pill">${ST.mode==='chrono'?`<span id="sec">${Math.ceil(G.left)} s</span>`:G.n+'/15'}</div></div>
+  $('#app').innerHTML=`<div class="top"><div class="pill">Score <b>${G.score}</b></div>${sndBtn()}<div class="pill">${ST.mode==='chrono'?`<span id="sec">${Math.ceil(G.left)} s</span>`:G.n+'/15'}</div></div>
   ${ST.mode==='chrono'?`<div class="timer"><i id="tm" style="width:${G.left/90*100}%"></i></div>`:''}
   <div class="stage">${pic(g,G.parts)}<div class="pzinfo">${g.unite(G.parts)}<small>${g.gagne} : ${G.wins}</small>${mult>1?`<span class="combo">Série ×${mult}</span>`:''}</div></div>
   <div class="card" id="cd"><div class="lab">${q.lab||g.themes[q.t]}</div>${q.fig?`<div class="figw">${q.fig}</div>`:''}<div class="expr${q.txt?' txt':''}">${q.named?L+' = ':''}${q.e}</div></div>
   <div class="ans${long?' one':''}" id="an">${q.opts.map((o,i)=>`<button data-i="${i}">${o.h}</button>`).join('')}</div><div id="fx"></div>`;
-  $('#an').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;answer(+b.dataset.i,b)};
+  sndWire();$('#an').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;answer(+b.dataset.i,b)};
 }
 const fixHtml=q=>`<div class="fix">${q.fix.join(q.sep??' = ')}</div>`;
 function answer(i,b){const q=G.q,good=q.opts[i].k===q.ans.k;
   document.querySelectorAll('#an button').forEach((x,j)=>{x.disabled=true;if(q.opts[j].k===q.ans.k)x.classList.add('ok')});
-  if(good){G.ok++;G.combo++;const mult=Math.min(4,1+Math.floor((G.combo-1)/3));G.score+=10*mult;G.parts++;
-    if(G.parts===8){G.parts=0;G.wins++;G.score+=50}
+  if(good){SND.play('ok');G.ok++;G.combo++;const mult=Math.min(4,1+Math.floor((G.combo-1)/3));G.score+=10*mult;G.parts++;
+    if(G.parts===8){G.parts=0;G.wins++;G.score+=50;setTimeout(()=>SND.play('win'),180)}
     setTimeout(()=>{if(G&&(ST.mode!=='chrono'||G.left>0))ask()},550)}
-  else{b.classList.add('ko');$('#cd').classList.add('shake');G.combo=0;if(ST.mode==='chrono')G.left=Math.max(0,G.left-3);G.errs.push(q);
+  else{SND.play('ko');b.classList.add('ko');$('#cd').classList.add('shake');G.combo=0;if(ST.mode==='chrono')G.left=Math.max(0,G.left-3);G.errs.push(q);
     $('#fx').innerHTML=fixHtml(q)+`<button class="next" id="nx">Compris, suivant</button>`;
     $('#nx').onclick=()=>{if(ST.mode==='chrono'&&G.left<=0)return end();ask()};try{$('#nx').scrollIntoView({behavior:'smooth',block:'end'})}catch(e){}}
 }
 function end(){clearInterval(tick);if(!G)return;const g=CUR,r=G;G=null;
-  const rec=r.score>BEST(g.id);if(rec)setBest(g.id,r.score);
+  SND.stopMusic();const rec=r.score>BEST(g.id);if(rec)setBest(g.id,r.score);SND.play(rec&&r.score>0?'rec':'end');
   $('#app').innerHTML=`<div class="res"><h2>${rec?'Nouveau record !':'Partie terminée'}</h2>
   <div class="hero">${pic(g,r.wins?8:r.parts)}<div><div class="big">${r.score}</div><div>points · ${r.ok} bonne${r.ok>1?'s':''} réponse${r.ok>1?'s':''} sur ${r.n} · ${g.gagne.toLowerCase()} : ${r.wins}</div></div></div>
   ${r.errs.length?`<div class="sec dark">À revoir</div><ul>${r.errs.map(q=>`<li><em>${q.lab||g.themes[q.t]}</em>${q.fig&&q.figEnd?`<div class="figw">${q.fig}</div>`:''}<div>${q.e.replace(/<svg[\s\S]*?<\/svg>/g,'')}</div>${fixHtml(q)}</li>`).join('')}</ul>`:'<p>Aucune erreur, bravo !</p>'}</div>
