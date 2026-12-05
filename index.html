@@ -85,6 +85,15 @@ p{margin:0;font-size:17px}
 .res li{background:#fff;border-radius:12px;padding:8px 10px;font:600 16px Nunito,sans-serif}
 .res li em{display:block;font:700 13px Nunito,sans-serif;color:#b3261e;font-style:normal}
 .res li .fix{text-align:left;margin-top:6px;font-size:16px}
+.comp{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin:10px 0;font:600 16px Nunito,sans-serif}
+.comp .dot{flex:0 0 26px;height:26px;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.comp b{font:700 18px Fredoka,sans-serif}.compth{display:flex;flex-direction:column;gap:4px;margin:4px 0 8px;font:600 14px Nunito,sans-serif}
+.compth span{display:flex;align-items:center;gap:8px}.compth i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.lvup{display:inline-block;margin-top:6px;margin-left:6px;background:#fff;color:var(--ink);border-radius:10px;padding:2px 10px;font:700 15px Fredoka,sans-serif}
+.tbq{font:700 52px/1.1 Fredoka,sans-serif;text-align:center;margin:8px 0}.tbq u{display:inline-block;min-width:1.6em;border-bottom:4px solid var(--bg);text-decoration:none}
+.tbq.ok u{color:#2e7d32}.tbq.ko u{color:#c62828}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.pad button{min-height:62px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:700 28px Fredoka,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.25);cursor:pointer}
+.pad button.v{background:var(--cheese)}
 .big{font:700 54px/1 Fredoka,sans-serif;color:var(--bg)}
 .shake{animation:sh .3s}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -308,9 +317,18 @@ function trFig(P,L,r,a,b,al){const G=[0,1].map(i=>Object.values(P).reduce((s,p)=
   for(const k in L){if(L[k]==='?')ex+=txh(off(P[k[0]],P[k[1]],G,15,12),'?',{s:18,c:RED});else L1[k]=L[k]}
   return addS(triFig(P,L1,r),ex+arcL(P[a],P[r],P[b],32,al,al==='?'?RED:'#c2185b'))}
 const GAMES=[];
-function makeQ(g,t){for(let tries=0;tries<30;tries++){let q;try{q=g.gen(t)}catch(e){console.error(e);continue}
+let LVL=2;
+// difficulté d'une question : on compte les chiffres significatifs, les décimales et les signes moins
+function qDiff(q){const txt=x=>String(x||'').replace(/<[^>]*>/g,' ').replace(/&[#\w]+;/g,' ');
+  let s=txt(q.e)+' '+txt(q.lab)+' '+txt(q.ans&&q.ans.h);if(q.fig)s+=' '+(String(q.fig).match(/<text[^>]*>[^<]*</g)||[]).map(txt).join(' ');
+  let d=0;for(const m of s.match(/[-−]?\d+(?:[.,]\d+)?/g)||[]){const neg=/^[-−]/.test(m),[i,f]=m.replace(/^[-−]/,'').split(/[.,]/);
+    d+=Math.max(1,i.replace(/^0+/,'').replace(/0+$/,'').length)+(f?1.5*f.length:0)+(neg?1:0)}return d}
+// niveau 1 : on tire 5 questions et on garde une des plus simples ; niveau 3 : une des plus difficiles
+function makeQ(g,t){if(LVL===2)return makeQ1(g,t);const C=[];for(let i=0;i<5;i++){try{const q=makeQ1(g,t);C.push([qDiff(q)+Math.random()*.5,q])}catch(e){}}
+  if(!C.length)return makeQ1(g,t);C.sort((a,b)=>LVL===1?a[0]-b[0]:b[0]-a[0]);return C[Math.random()<.7?0:Math.min(1,C.length-1)][1]}
+function makeQ1(g,t){for(let tries=0;tries<30;tries++){let q;try{q=g.gen(t)}catch(e){console.error(e);continue}
   const opts=[q.ans];for(const d of q.ds||[]){if(d&&d.h!=null&&!/NaN|undefined|Infinity/.test(d.h)&&!opts.some(o=>o.k===d.k))opts.push(d);if(opts.length===4)break}
-  if(opts.length<(q.n||4))continue;q.opts=shuf(opts);q.t=t;q.fix=(q.fix||[]).filter((x,i,a)=>i===0||x!==a[i-1]);return q}
+  if(opts.length<(q.n||4))continue;q.opts=shuf(LVL===1&&opts.length>3?[opts[0],...shuf(opts.slice(1)).slice(0,2)]:opts);q.t=t;q.fix=(q.fix||[]).filter((x,i,a)=>i===0||x!==a[i-1]);return q}
   throw new Error('gen '+g.id+' '+t)}
 // ===== images supplémentaires =====
 PIC.etoiles=k=>{const P=[[18,92],[34,64],[22,34],[50,22],[72,40],[96,20],[90,64],[70,96]];let s='';
@@ -328,10 +346,11 @@ function gradFig(a,b,step,pts,labs){const W=320,H=78,x=v=>16+(v-a)/(b-a)*(W-32);
   for(const v of labs)s+=tx([x(v),64],nf(v),{s:14,w:700});
   for(const [k,v] of Object.entries(pts)){s+=dot([x(v),40],'#d1352b',5)+tx([x(v),18],k,{s:17,c:'#d1352b'})}return SV(W,H,s)}
 // quadrillage avec points {nom:[i,j]} (i colonne, j ligne)
-function gridFig(cols,rows,pts,sz=30){const W=cols*sz+20,H=rows*sz+20;let s='';
-  for(let i=0;i<=cols;i++)s+=ln([10+i*sz,10],[10+i*sz,10+rows*sz],'#d9c7a5',1);for(let j=0;j<=rows;j++)s+=ln([10,10+j*sz],[10+cols*sz,10+j*sz],'#d9c7a5',1);
-  for(const [k,p] of Object.entries(pts)){const X=10+p[0]*sz,Y=10+p[1]*sz,c=p[2]||'#2b1a12';s+=(p[3]==='x'?ln([X-6,Y-6],[X+6,Y+6],c,3)+ln([X-6,Y+6],[X+6,Y-6],c,3):dot([X,Y],c,5))+tx([X+11,Y-11],k,{s:17,c})}
-  return SV(W,H,s)}
+function gridFig(cols,rows,pts,sz=30){const m=28,W=cols*sz+2*m,H=rows*sz+2*m;let s=`<rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#fffaf0"/>`;
+  for(let i=0;i<=cols;i++)s+=ln([m+i*sz,m],[m+i*sz,m+rows*sz],'#c9b38a',1.2);for(let j=0;j<=rows;j++)s+=ln([m,m+j*sz],[m+cols*sz,m+j*sz],'#c9b38a',1.2);
+  const L=[];for(const [k,p] of Object.entries(pts)){const X=m+p[0]*sz,Y=m+p[1]*sz,c=p[2]||'#2b1a12';s+=p[3]==='x'?ln([X-7,Y-7],[X+7,Y+7],c,3.5)+ln([X-7,Y+7],[X+7,Y-7],c,3.5):`<circle cx="${X}" cy="${Y}" r="6.5" fill="${c}" stroke="#fff" stroke-width="2"/>`;
+   const r=p[0]>=cols,b=p[1]<=0;L.push(`<text x="${r?X-10:X+10}" y="${b?Y+17:Y-14}" font-size="18" font-weight="700" fill="${c}" text-anchor="${r?'end':'start'}" dominant-baseline="middle" font-family="Fredoka,sans-serif" paint-order="stroke" stroke="#fffaf0" stroke-width="4">${k}</text>`)}
+  return SV(W,H,s+L.join(''))}
 // repère + courbe (points entiers)
 function graphFig(P,xmax=8,ymax=8){const W=300,H=220,ox=34,oy=196,sx=(W-50)/xmax,sy=(H-40)/ymax,X=v=>ox+v*sx,Y=v=>oy-v*sy;let s='';
   for(let i=0;i<=xmax;i++){s+=ln([X(i),Y(0)],[X(i),Y(ymax)],'#e6d6b8',1)+tx([X(i),oy+14],i,{s:12,w:600})}
@@ -391,19 +410,23 @@ function triRand(names){ // triangle de coordonnées aléatoires (forme quelconq
 GAMES.push({id:'4e-reciproque',niv:'4e',chap:'Ch03 Réciproque de Pythagore',dir:'4e/Séquences 2026-2027/Ch03 Réciproque de Pythagore et racine carrée',
  titre:"L'échelle de Pythagore",pic:'echelle',col:['#1d6fa5','#0f4570'],unite:k=>`${k} barreau${k>1?'x':''} sur 8`,gagne:'Échelles grimpées',
  regle:'Chaque bonne réponse te fait monter d\'un barreau. 8 barreaux = une échelle grimpée et +50 points.',
- themes:{rac:'Racines carrées',hyp:'Le plus grand côté',rect:'Rectangle ou pas ?',egal:'Égalité de Pythagore'},
- gen(t){
+ themes:{rac:'Racines carrées',hyp:'Le plus grand côté',rect:'Rectangle ou pas ?',egal:'Égalité de Pythagore',redac:'Rédiger (texte à trou)'},
+ gen(t){const RED=(L,G)=>{const g=pick(G),fill=l=>l.replace(/\{(\w+)\}/g,(m,k)=>{const x=G.find(y=>y.k===k);return x?x.a:m});const txt=L.map(l=>fill(l.replace('{'+g.k+'}','<b style="color:#d32f2f">……</b>'))).join('<br>');return{e:'<div style="text-align:left;font-size:.9em;line-height:1.55">'+txt+'</div>',lab:'Complète la rédaction :',txt:1,n:Math.min(4,1+g.d.filter(x=>x!==g.a).length),ans:T(g.a),ds:g.d.filter(x=>x!==g.a).map(T),fix:[L.map(fill).join(' ')],sep:''}};
   if(t==='rac'){const a=R(1,15),m=pick(['sq','root','root','enc']);
     if(m==='sq')return{e:`${a}${sup(2)}`,named:0,lab:'Calcule',ans:N(a*a),ds:[N(2*a),N(a*a+a),N(a+2),N((a+1)*(a+1))],fix:[`${a}${sup(2)} = ${a} × ${a}`,nf(a*a)]};
     if(m==='root')return{e:`√${a*a}`,lab:'Calcule',ans:N(a),ds:[N(a*a/2),N(a+1),N(a*a),N(Math.max(1,a-1))],fix:[`${a} × ${a} = ${a*a}`,`donc √${a*a} = ${a}`],sep:' '};
     const n=R(2,140);if(Math.sqrt(n)%1===0)return this.gen('rac');const f=Math.floor(Math.sqrt(n));
     return{e:`√${n}`,lab:'Entre quels entiers consécutifs se trouve',ans:T(`${f} et ${f+1}`),ds:[T(`${f-1} et ${f}`),T(`${f+1} et ${f+2}`),T(`${Math.floor(n/2)} et ${Math.floor(n/2)+1}`)].filter(x=>!x.h.startsWith('0 ')),fix:[`${f}${sup(2)} = ${f*f} < ${n} < ${(f+1)**2} = ${f+1}${sup(2)}`]}}
   const nm=pick(['ABC','EFG','RST','KLM','DEF','IJK']),[A,B,C]=nm.split('');
+  if(t==='redac'){const [p,q,h]=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20]]);const ok=Math.random()<.5;const H=ok?h:h+pick([1,-1]),s1=p*p+q*q,s2=H*H;
+ return RED([`Dans le triangle ${nm}, le plus grand côté est [{big}].`,`${A+C}${sup(2)} = ${H}${sup(2)} = ${s2}`,`${A+B}${sup(2)} + ${B+C}${sup(2)} = ${p}${sup(2)} + ${q}${sup(2)} = ${s1}`,`On constate que ${A+C}${sup(2)} {cmp} ${A+B}${sup(2)} + ${B+C}${sup(2)}.`,`D'après {th}, le triangle ${nm} {concl}.`],
+ [{k:'big',a:A+C,d:[A+B,B+C]},{k:'cmp',a:ok?'=':'≠',d:[ok?'≠':'=','<']},{k:'th',a:ok?'la réciproque du théorème de Pythagore':'la contraposée du théorème de Pythagore',d:[ok?'la contraposée du théorème de Pythagore':'la réciproque du théorème de Pythagore','le théorème de Thalès']},
+  {k:'concl',a:ok?`est rectangle en ${B}`:`n'est pas rectangle`,d:ok?[`n'est pas rectangle`,`est rectangle en ${A}`,`est rectangle en ${C}`]:[`est rectangle en ${B}`,`est rectangle en ${A}`]}])}
   if(t==='hyp'){const [a,b,c]=shuf([R(3,12),R(3,12),R(3,12)]),L={[A+B]:a,[B+C]:b,[A+C]:c};const mx=Math.max(a,b,c);if([a,b,c].filter(x=>x===mx).length>1||2*mx>=a+b+c)return this.gen('hyp');
     const big=Object.keys(L).find(k=>L[k]===mx);
     return{fig:triFig(triS(nm,a,b,c),{[A+B]:a+' cm',[B+C]:b+' cm',[A+C]:c+' cm'}),figEnd:1,e:'Pour tester si ce triangle est rectangle, quel côté sert d\'hypoténuse possible ?',txt:1,lab:'Réciproque de Pythagore',
       ans:T(`[${big}]`),ds:Object.keys(L).filter(k=>k!==big).map(k=>T(`[${k}]`)).concat([T('On ne peut pas savoir')]),fix:[`Le plus grand côté est [${big}] (${mx} cm) : c'est lui qu'on teste comme hypoténuse.`]}}
-  if(t==='rect'){let [a,b,c]=pick(TRIP.filter(x=>x[0]/x[1]>.3&&x[1]/x[0]>.3));const k=pick([1,1,1,2,0.5]);[a,b,c]=[a*k,b*k,c*k];const ok=Math.random()<.5;if(!ok)c=c+pick([1,-1,2]);
+  if(t==='rect'){let [a,b,c]=pick(TRIP.filter(x=>x[0]/x[1]>.3&&x[1]/x[0]>.3));const k=1;[a,b,c]=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20]]);const ok=Math.random()<.5;if(!ok)c=c+pick([1,-1,2]);
     const sides=shuf([[A+B,a],[B+C,b],[A+C,c]]);const lens={},LV={};sides.forEach(([s,v])=>{lens[s]=nf(v)+' cm';LV[s]=v});const P=triS(nm,LV[A+B],LV[B+C],LV[A+C]);
     const big=sides.find(s=>s[1]===Math.max(a,b,c))[0],oth=sides.filter(s=>s[0]!==big),s2=oth[0][1]**2+oth[1][1]**2,c2=Math.max(a,b,c)**2;
     const sommet=[A,B,C].find(x=>!big.includes(x));
@@ -520,8 +543,10 @@ function rtFig(nm,right,acute,lens){// triangle rectangle : sommets nm (3 lettre
 GAMES.push({id:'4e-cosinus',niv:'4e',chap:'Ch09 Cosinus',dir:'4e/Séquences 2026-2027/Ch09 Cosinus',
  titre:"L'échelle du cosinus",pic:'echelle',col:['#ef6c00','#9a4300'],unite:k=>`${k} barreau${k>1?'x':''} sur 8`,gagne:'Échelles grimpées',
  regle:'Chaque bonne réponse te fait monter d\'un barreau. 8 barreaux = +50 points.',
- themes:{cote:'Côté adjacent / hypoténuse',form:'Écrire le cosinus',calc:'Calculer un cosinus',long:'Calculer une longueur'},
- gen(t){const nm=pick(['ABC','EFG','RST','KLM','IJK']),[r,a,o]=shuf(nm.split(''));const hyp=[a,o].sort().join(''),adj=[a,r].sort().join(''),opp=[r,o].sort().join('');
+ themes:{cote:'Côté adjacent / hypoténuse',form:'Écrire le cosinus',calc:'Calculer un cosinus',long:'Calculer une longueur',redac:'Rédiger (texte à trou)'},
+ gen(t){const RED=(L,G)=>{const g=pick(G),fill=l=>l.replace(/\{(\w+)\}/g,(m,k)=>{const x=G.find(y=>y.k===k);return x?x.a:m});const txt=L.map(l=>fill(l.replace('{'+g.k+'}','<b style="color:#d32f2f">……</b>'))).join('<br>');return{e:'<div style="text-align:left;font-size:.9em;line-height:1.55">'+txt+'</div>',lab:'Complète la rédaction :',txt:1,n:Math.min(4,1+g.d.filter(x=>x!==g.a).length),ans:T(g.a),ds:g.d.filter(x=>x!==g.a).map(T),fix:[L.map(fill).join(' ')],sep:''}};const nm=pick(['ABC','EFG','RST','KLM','IJK']),[r,a,o]=shuf(nm.split(''));const hyp=[a,o].sort().join(''),adj=[a,r].sort().join(''),opp=[r,o].sort().join('');
+  if(t==='redac'){const [p,q,h]=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15]]);return RED([`Dans le triangle ${nm} rectangle en {r},`,`cos(${a}) = {frac}`,`cos(${a}) = ${frs(p,h)}`,`donc ${adj} = ${hyp} × cos(${a}).`],
+ [{k:'r',a:r,d:[a,o,'O']},{k:'frac',a:`${adj}/${hyp}`,d:[`${hyp}/${adj}`,`${opp}/${hyp}`,`${adj}/${opp}`]}])}
   if(t==='cote'){const w=Math.random()<.5;return{fig:rtFig(nm,r,a,{}),figEnd:1,e:`Le triangle ${nm} est rectangle en ${r}. ${w?'Quel est le côté adjacent':'Quelle est l\'hypoténuse'} pour l'angle ${a} marqué ?`,txt:1,ans:T(`[${w?adj:hyp}]`),ds:[T(`[${w?hyp:adj}]`),T(`[${opp}]`)],n:3,
     fix:[w?`Le côté adjacent à l'angle ${a} est le côté de l'angle droit qui touche ${a} : [${adj}].`:`L'hypoténuse est le côté opposé à l'angle droit : [${hyp}].`],sep:''}}
   if(t==='form')return{fig:rtFig(nm,r,a,{}),figEnd:1,e:`${nm} est rectangle en ${r}. cos(${a}) = ?`,txt:1,ans:O(frs(adj,hyp),'c1'),ds:[O(frs(hyp,adj),'c2'),O(frs(opp,hyp),'c3'),O(frs(adj,opp),'c4')],fix:[`cos = ${frs('côté adjacent','hypoténuse')} = ${frs(adj,hyp)}`],sep:''};
@@ -568,10 +593,14 @@ GAMES.push({id:'4e-pourcentages',niv:'4e',chap:'P1-a Proportionnalité et %',dir
 GAMES.push({id:'4e-pythagore',niv:'4e',chap:'P1-b Théorème de Pythagore',dir:'4e/Séquences 2026-2027/P1-b Théorème de Pythagore',
  titre:'Le phare de Pythagore',pic:'echelle',col:['#00897b','#00524a'],unite:k=>`${k} barreau${k>1?'x':''} sur 8`,gagne:'Échelles grimpées',
  regle:'Chaque bonne réponse te fait monter d\'un barreau. 8 barreaux = +50 points.',
- themes:{hyp:'Calculer l\'hypoténuse',cote:'Calculer un côté de l\'angle droit',egal:'Écrire l\'égalité'},
- gen(t){const nm=pick(['ABC','EFG','RST','KLM','IJK']),[r,a,b]=shuf(nm.split(''));const hyp=[a,b].sort().join(''),c1=[r,a].sort().join(''),c2=[r,b].sort().join('');
+ themes:{hyp:'Calculer l\'hypoténuse',cote:'Calculer un côté de l\'angle droit',egal:'Écrire l\'égalité',redac:'Rédiger (texte à trou)'},
+ gen(t){const RED=(L,G)=>{const g=pick(G),fill=l=>l.replace(/\{(\w+)\}/g,(m,k)=>{const x=G.find(y=>y.k===k);return x?x.a:m});const txt=L.map(l=>fill(l.replace('{'+g.k+'}','<b style="color:#d32f2f">……</b>'))).join('<br>');return{e:'<div style="text-align:left;font-size:.9em;line-height:1.55">'+txt+'</div>',lab:'Complète la rédaction :',txt:1,n:Math.min(4,1+g.d.filter(x=>x!==g.a).length),ans:T(g.a),ds:g.d.filter(x=>x!==g.a).map(T),fix:[L.map(fill).join(' ')],sep:''}};const nm=pick(['ABC','EFG','RST','KLM','IJK']),[r,a,b]=shuf(nm.split(''));const hyp=[a,b].sort().join(''),c1=[r,a].sort().join(''),c2=[r,b].sort().join('');
   const P={};const fl=Math.random()<.5;P[r]=[fl?250:50,160];P[a]=[fl?50:250,160];P[b]=[fl?250:50,40];
-  let [p,q,h]=pick(TRIP);const k=pick([1,1,2,.5]);[p,q,h]=[p*k,q*k,h*k];
+  let [p,q,h]=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20]]);const k=1;[p,q,h]=[p*k,q*k,h*k];
+  if(t==='redac'){const oth=[a,b];return RED([`Le triangle ${nm} est rectangle en {r}.`,`D'après le théorème de {th}, on a :`,`{eq}`,`${hyp}${sup(2)} = ${nf(p)}${sup(2)} + ${nf(q)}${sup(2)} = {s}`,`${hyp} = √{s} = {h} cm`],
+ [{k:'r',a:r,d:[a,b,'O']},{k:'th',a:'Pythagore',d:['Thalès','la réciproque de Pythagore','la somme des angles']},
+  {k:'eq',a:`${hyp}${sup(2)} = ${c1}${sup(2)} + ${c2}${sup(2)}`,d:[`${c1}${sup(2)} = ${hyp}${sup(2)} + ${c2}${sup(2)}`,`${hyp} = ${c1} + ${c2}`,`${hyp}${sup(2)} = ${c1} + ${c2}`]},
+  {k:'s',a:nf(h*h),d:[nf(p+q),nf(2*(p+q)),nf(h*h+1),nf(p*p)]},{k:'h',a:nf(h),d:[nf(h*h/2),nf(p+q),nf(h+1)]}])}
   if(t==='hyp'){const L={};L[c1]=nf(p)+' cm';L[c2]=nf(q)+' cm';return{fig:triFig(P,L,r),figEnd:1,e:`Combien mesure ${hyp} ?`,txt:1,ans:Nu(h,'cm'),ds:[Nu(p+q,'cm'),Nu(rnd(p*p+q*q,2),'cm'),Nu(rnd(Math.sqrt(Math.abs(q*q-p*p)),2),'cm')],
     fix:[`${hyp}${sup(2)} = ${c1}${sup(2)} + ${c2}${sup(2)} = ${nf(rnd(p*p,4))} + ${nf(rnd(q*q,4))} = ${nf(rnd(h*h,4))}`,`${hyp} = √${nf(rnd(h*h,4))} = ${nf(h)} cm`],sep:' donc '}}
   if(t==='cote'){const L={};L[c1]=nf(p)+' cm';L[hyp]=nf(h)+' cm';return{fig:triFig(P,L,r),figEnd:1,e:`Combien mesure ${c2} ?`,txt:1,ans:Nu(q,'cm'),ds:[Nu(rnd(Math.sqrt(p*p+h*h),2),'cm'),Nu(h-p,'cm'),Nu(rnd(h*h-p*p,2),'cm')],
@@ -680,8 +709,10 @@ function angFig(th,marks){ // marks: [{at:0|1, s:[up,right], c, lab}]
 GAMES.push({id:'5e-angles',niv:'5e',chap:'Ch05 Angles et parallèles',dir:'5e/Séquences 2026-2027/Ch05 Angles et droites parallèles',
  titre:'La constellation des angles',pic:'etoiles',col:['#24305e','#0f1633'],unite:k=>`${k} étoile${k>1?'s':''} sur 8`,gagne:'Constellations',
  regle:'Chaque bonne réponse allume une étoile. 8 étoiles = une constellation complète et +50 points.',
- themes:{nom:'Nommer les angles',calc:'Calculer avec des parallèles',tri:'Somme des angles du triangle',para:'Droites parallèles ?'},
- gen(t){const th=R(48,70);
+ themes:{nom:'Nommer les angles',calc:'Calculer avec des parallèles',tri:'Somme des angles du triangle',para:'Droites parallèles ?',redac:'Rédiger (texte à trou)'},
+ gen(t){const RED=(L,G)=>{const g=pick(G),fill=l=>l.replace(/\{(\w+)\}/g,(m,k)=>{const x=G.find(y=>y.k===k);return x?x.a:m});const txt=L.map(l=>fill(l.replace('{'+g.k+'}','<b style="color:#d32f2f">……</b>'))).join('<br>');return{e:'<div style="text-align:left;font-size:.9em;line-height:1.55">'+txt+'</div>',lab:'Complète la rédaction :',txt:1,n:Math.min(4,1+g.d.filter(x=>x!==g.a).length),ans:T(g.a),ds:g.d.filter(x=>x!==g.a).map(T),fix:[L.map(fill).join(' ')],sep:''}};const th=R(48,70);
+  if(t==='redac'){const typ=pick(['alternes-internes','correspondants']),v=R(35,145);return RED([`Les angles 1 et 2 sont {typ}.`,`Les droites (d) et (d') sont {par}.`,`Or, si deux droites parallèles sont coupées par une sécante, alors deux angles ${typ} ont {meme}.`,`L'angle 1 mesure ${v}°, donc l'angle 2 mesure {v}.`],
+ [{k:'typ',a:typ,d:['alternes-internes','correspondants','opposés par le sommet','supplémentaires'].filter(x=>x!==typ)},{k:'par',a:'parallèles',d:['perpendiculaires','sécantes']},{k:'meme',a:'la même mesure',d:['une somme de 180°','une somme de 90°']},{k:'v',a:v+'°',d:[(180-v)+'°',(90+v)+'°',(v/2)+'°']}])}
   if(t==='nom'||t==='calc'){const rel=pick(['ai','co','op','su']);let A={at:0,s:[R(0,1)===1,R(0,1)===1]},B;
     if(rel==='ai'){A={at:0,s:[false,R(0,1)===1]};B={at:1,s:[true,!A.s[1]]}}
     else if(rel==='co')B={at:1,s:[...A.s]};else if(rel==='op')B={at:0,s:[!A.s[0],!A.s[1]]};else B={at:A.at,s:[A.s[0],!A.s[1]]};
@@ -724,8 +755,10 @@ function paraFig(lens,angs){const P={A:[40,150],B:[210,150],C:[260,50],D:[90,50]
 GAMES.push({id:'5e-parallelogrammes',niv:'5e',chap:'Ch08 Parallélogrammes',dir:'5e/Séquences 2026-2027/Ch08 Parallélogrammes',
  titre:'La fleur des parallélogrammes',pic:'fleur',col:['#c2185b','#7a0e38'],unite:k=>`${k} pétale${k>1?'s':''} sur 8`,gagne:'Fleurs écloses',
  regle:'Chaque bonne réponse fait pousser un pétale. 8 pétales = une fleur éclose et +50 points.',
- themes:{prop:'Propriétés',long:'Longueurs',ang:'Angles',spec:'Parallélogrammes particuliers'},
- gen(t){
+ themes:{prop:'Propriétés',long:'Longueurs',ang:'Angles',spec:'Parallélogrammes particuliers',redac:'Rédiger (texte à trou)'},
+ gen(t){const RED=(L,G)=>{const g=pick(G),fill=l=>l.replace(/\{(\w+)\}/g,(m,k)=>{const x=G.find(y=>y.k===k);return x?x.a:m});const txt=L.map(l=>fill(l.replace('{'+g.k+'}','<b style="color:#d32f2f">……</b>'))).join('<br>');return{e:'<div style="text-align:left;font-size:.9em;line-height:1.55">'+txt+'</div>',lab:'Complète la rédaction :',txt:1,n:Math.min(4,1+g.d.filter(x=>x!==g.a).length),ans:T(g.a),ds:g.d.filter(x=>x!==g.a).map(T),fix:[L.map(fill).join(' ')],sep:''}};
+  if(t==='redac'){const w=R(0,2),x=R(2,9);const L=[['les diagonales se coupent en leur milieu',`O est le milieu de [AC], donc AC = 2 × ${x} = {v} cm`,2*x,'AO = '+x+' cm'],['les côtés opposés ont la même longueur',`DC = AB = {v} cm`,x,'AB = '+x+' cm'],['les angles opposés ont la même mesure',`l'angle C mesure {v}°`,10*x+20,"l'angle A mesure "+(10*x+20)+'°']][w];
+ return RED([`ABCD est un parallélogramme de centre O et ${L[3]}.`,`Or, dans un parallélogramme, {prop}.`,`Donc ${L[1]}.`],[{k:'prop',a:L[0],d:['les diagonales se coupent en leur milieu','les côtés opposés ont la même longueur','les angles opposés ont la même mesure','les diagonales sont perpendiculaires'].filter(y=>y!==L[0])},{k:'v',a:String(L[2]),d:[String(L[2]*2),String(L[2]+1),String(Math.max(1,L[2]/2))]}])}
   if(t==='prop'){const V=['Ses diagonales ont le même milieu.','Ses côtés opposés ont la même longueur.','Ses côtés opposés sont parallèles.','Ses angles opposés ont la même mesure.'],
     Fx=['Ses diagonales ont toujours la même longueur.','Ses diagonales sont toujours perpendiculaires.','Ses quatre côtés ont toujours la même longueur.','Il a toujours un angle droit.'];
     const v=pick(V);return{txt:1,e:'Quelle phrase est vraie pour TOUS les parallélogrammes ?',ans:T(v),ds:shuf(Fx).slice(0,3).map(T),fix:[v,'Les autres ne sont vraies que pour des parallélogrammes particuliers (rectangle, losange, carré).'],sep:' '}}
@@ -875,9 +908,9 @@ GAMES.push({id:'3e-calcul',niv:'3e',chap:'Ch01 Calcul numérique',dir:'3e/Séque
 GAMES.push({id:'3e-pythagore',niv:'3e',chap:'Ch02 Pythagore et racine carrée',dir:'3e/Séquences 2026-2027/Ch02 Pythagore et racine carrée',
  titre:'Le phare du brevet',pic:'echelle',col:['#00695c','#003d33'],unite:k=>`${k} barreau${k>1?'x':''} sur 8`,gagne:'Phares allumés',
  regle:'Chaque bonne réponse te fait monter d\'un barreau vers le sommet du phare. 8 barreaux = +50 points.',
- themes:{rac:'Racines carrées',enc:'Encadrer une racine',hyp:'Calculer l\'hypoténuse',cote:'Calculer un côté',rect:'Rectangle ou pas ?'},
- hints:{rac:'Cherche le nombre positif qui, multiplié par lui-même, donne le nombre sous la racine.',enc:'Cherche les deux carrés parfaits (1, 4, 9, 16, 25…) qui entourent le nombre.',hyp:'Hypoténuse² = somme des carrés des deux autres côtés, puis racine carrée.',cote:'Côté² = hypoténuse² − autre côté², puis racine carrée.',rect:'Calcule séparément le carré du plus grand côté et la somme des carrés des deux autres.'},
- gen(t){
+ themes:{rac:'Racines carrées',enc:'Encadrer une racine',hyp:'Calculer l\'hypoténuse',cote:'Calculer un côté',rect:'Rectangle ou pas ?',redac:'Rédiger (texte à trou)'},
+ hints:{redac:'Direct : rectangle en … d\'après Pythagore. Réciproque : on compare le carré du plus grand côté à la somme des deux autres carrés.',rac:'Cherche le nombre positif qui, multiplié par lui-même, donne le nombre sous la racine.',enc:'Cherche les deux carrés parfaits (1, 4, 9, 16, 25…) qui entourent le nombre.',hyp:'Hypoténuse² = somme des carrés des deux autres côtés, puis racine carrée.',cote:'Côté² = hypoténuse² − autre côté², puis racine carrée.',rect:'Calcule séparément le carré du plus grand côté et la somme des carrés des deux autres.'},
+ gen(t){const RED=(L,G)=>{const g=pick(G),fill=l=>l.replace(/\{(\w+)\}/g,(m,k)=>{const x=G.find(y=>y.k===k);return x?x.a:m});const txt=L.map(l=>fill(l.replace('{'+g.k+'}','<b style="color:#d32f2f">……</b>'))).join('<br>');return{e:'<div style="text-align:left;font-size:.9em;line-height:1.55">'+txt+'</div>',lab:'Complète la rédaction :',txt:1,n:Math.min(4,1+g.d.filter(x=>x!==g.a).length),ans:T(g.a),ds:g.d.filter(x=>x!==g.a).map(T),fix:[L.map(fill).join(' ')],sep:''}};
   if(t==='rac'){const dec=Math.random()<.35,n=dec?R(1,12)/10:R(2,15),v=rnd(n*n,4);
     return{e:`√${nf(v)}`,ans:N(n),ds:[N(rnd(v/2,4)),N(rnd(n*10,4)),N(rnd(n+1,4))].filter(x=>x.k!=='n'+rnd(n,4)),fix:[`${nf(n)}${sup(2)} = ${nf(v)}`,`donc √${nf(v)} = ${nf(n)}`],sep:' '}}
   if(t==='enc'){const a=R(3,13),v=R(a*a+1,(a+1)*(a+1)-1);
@@ -885,7 +918,15 @@ GAMES.push({id:'3e-pythagore',niv:'3e',chap:'Ch02 Pythagore et racine carrée',d
       fix:[`${a}${sup(2)} = ${a*a} < ${v} < ${(a+1)*(a+1)} = ${a+1}${sup(2)}`,`donc ${a} < √${v} < ${a+1}`],sep:' ; '}}
   const nm=pick(['ABC','EFG','RST','KLM','IJK']),[r,a,b]=shuf(nm.split(''));const hyp=[a,b].sort().join(''),c1=[r,a].sort().join(''),c2=[r,b].sort().join('');
   const P={};const fl=Math.random()<.5;P[r]=[fl?250:50,160];P[a]=[fl?50:250,160];P[b]=[fl?250:50,40];
-  let [p,q,h]=pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15],[7,24,25],[12,16,20],[20,21,29],[9,40,41],[15,20,25]]);const k=pick([1,1,2,.5,.1,3]);[p,q,h]=[rnd(p*k,4),rnd(q*k,4),rnd(h*k,4)];
+  let [p,q,h]=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20]]);const k=pick([1,1,1,.1]);[p,q,h]=[rnd(p*k,4),rnd(q*k,4),rnd(h*k,4)];
+  if(t==='redac'){if(Math.random()<.5)return RED([`Le triangle ${nm} est rectangle en {r}.`,`D'après le théorème de {th}, on a :`,`{eq}`,`${hyp}${sup(2)} = ${nf(p)}${sup(2)} + ${nf(q)}${sup(2)} = {s}`,`${hyp} = √{s} = {h} cm`],
+ [{k:'r',a:r,d:[a,b,'O']},{k:'th',a:'Pythagore',d:['Thalès','la réciproque de Pythagore','la trigonométrie']},
+  {k:'eq',a:`${hyp}${sup(2)} = ${c1}${sup(2)} + ${c2}${sup(2)}`,d:[`${c1}${sup(2)} = ${hyp}${sup(2)} + ${c2}${sup(2)}`,`${hyp} = ${c1} + ${c2}`,`${hyp}${sup(2)} = ${c1} + ${c2}`]},
+  {k:'s',a:nf(rnd(h*h,4)),d:[nf(rnd(p+q,4)),nf(rnd(2*(p+q),4)),nf(rnd(h*h+1,4))]},{k:'h',a:nf(h),d:[nf(rnd(h*h/2,4)),nf(rnd(p+q,4)),nf(rnd(h+1,4))]}]);
+ const ok=Math.random()<.5;const H=ok?h:rnd(h+1,4),s1=rnd(p*p+q*q,4),s2=rnd(H*H,4),[X,Y,Z]=nm.split('');
+ return RED([`Dans le triangle ${nm}, le plus grand côté est [{big}].`,`${X+Z}${sup(2)} = ${nf(H)}${sup(2)} = ${nf(s2)}`,`${X+Y}${sup(2)} + ${Y+Z}${sup(2)} = ${nf(p)}${sup(2)} + ${nf(q)}${sup(2)} = ${nf(s1)}`,`On constate que ${X+Z}${sup(2)} {cmp} ${X+Y}${sup(2)} + ${Y+Z}${sup(2)}.`,`D'après {th}, le triangle ${nm} {concl}.`],
+ [{k:'big',a:X+Z,d:[X+Y,Y+Z]},{k:'cmp',a:ok?'=':'≠',d:[ok?'≠':'=','<']},{k:'th',a:ok?'la réciproque du théorème de Pythagore':'la contraposée du théorème de Pythagore',d:[ok?'la contraposée du théorème de Pythagore':'la réciproque du théorème de Pythagore','le théorème de Thalès']},
+  {k:'concl',a:ok?`est rectangle en ${Y}`:`n'est pas rectangle`,d:ok?[`n'est pas rectangle`,`est rectangle en ${X}`,`est rectangle en ${Z}`]:[`est rectangle en ${Y}`,`est rectangle en ${X}`]}])}
   if(t==='hyp'){const L={};L[c1]=nf(p)+' cm';L[c2]=nf(q)+' cm';return{fig:triFig(P,L,r),figEnd:1,e:`${nm} est rectangle en ${r}. Combien mesure ${hyp} ?`,txt:1,ans:Nu(h,'cm'),ds:[Nu(rnd(p+q,4),'cm'),Nu(rnd(p*p+q*q,4),'cm'),Nu(rnd(Math.sqrt(Math.abs(q*q-p*p)),2),'cm')],
     fix:[`${hyp}${sup(2)} = ${c1}${sup(2)} + ${c2}${sup(2)} = ${nf(rnd(p*p,4))} + ${nf(rnd(q*q,4))} = ${nf(rnd(h*h,4))}`,`${hyp} = √${nf(rnd(h*h,4))} = ${nf(h)} cm`],sep:' donc '}}
   if(t==='cote'){const L={};L[c1]=nf(p)+' cm';L[hyp]=nf(h)+' cm';return{fig:triFig(P,L,r),figEnd:1,e:`${nm} est rectangle en ${r}. Combien mesure ${c2} ?`,txt:1,ans:Nu(q,'cm'),ds:[Nu(rnd(Math.sqrt(p*p+h*h),2),'cm'),Nu(rnd(h-p,4),'cm'),Nu(rnd(h*h-p*p,4),'cm')],
@@ -971,11 +1012,15 @@ GAMES.push({id:'3e-stats',niv:'3e',chap:'Ch05 Statistiques',dir:'3e/Séquences 2
 GAMES.push({id:'3e-thales',niv:'3e',chap:'Ch06 Théorème de Thalès',dir:'3e/Séquences 2026-2027/Ch06 Théorème de Thalès',
  titre:'Les ombres de Thalès',pic:'fusee',col:['#ef6c00','#8c3d00'],unite:k=>`${k} étage${k>1?'s':''} sur 8`,gagne:'Fusées lancées',
  regle:'Chaque bonne réponse ajoute un étage à la fusée. 8 étages = décollage et +50 points.',
- themes:{rap:'Écrire les rapports',calc:'Calculer une longueur',recip:'Parallèles ou pas ?',agr:'Agrandir / réduire'},
- hints:{rap:'Les rapports partent tous du sommet commun A : petit triangle en haut, grand triangle en bas.',calc:'Écris les rapports égaux, puis fais un produit en croix.',recip:'Calcule séparément AM ÷ AB et AN ÷ AC, puis compare.',agr:'Longueurs × k, aires × k², volumes × k³.'},
- gen(t){
+ themes:{rap:'Écrire les rapports',calc:'Calculer une longueur',recip:'Parallèles ou pas ?',agr:'Agrandir / réduire',redac:'Rédiger (texte à trou)'},
+ hints:{redac:'Thalès : droites sécantes + parallèles ⇒ rapports égaux. Réciproque : rapports égaux + même ordre ⇒ parallèles.',rap:'Les rapports partent tous du sommet commun A : petit triangle en haut, grand triangle en bas.',calc:'Écris les rapports égaux, puis fais un produit en croix.',recip:'Calcule séparément AM ÷ AB et AN ÷ AC, puis compare.',agr:'Longueurs × k, aires × k², volumes × k³.'},
+ gen(t){const RED=(L,G)=>{const g=pick(G),fill=l=>l.replace(/\{(\w+)\}/g,(m,k)=>{const x=G.find(y=>y.k===k);return x?x.a:m});const txt=L.map(l=>fill(l.replace('{'+g.k+'}','<b style="color:#d32f2f">……</b>'))).join('<br>');return{e:'<div style="text-align:left;font-size:.9em;line-height:1.55">'+txt+'</div>',lab:'Complète la rédaction :',txt:1,n:Math.min(4,1+g.d.filter(x=>x!==g.a).length),ans:T(g.a),ds:g.d.filter(x=>x!==g.a).map(T),fix:[L.map(fill).join(' ')],sep:''}};
+  if(t==='redac'){const pr=Math.random()<.6;if(pr)return RED([`Les droites (BM) et (CN) sont sécantes en A.`,`Les droites (MN) et (BC) sont {par}.`,`D'après le théorème de {th}, on a :`,`{rap}`],
+ [{k:'par',a:'parallèles',d:['perpendiculaires','égales','sécantes en A']},{k:'th',a:'Thalès',d:['Pythagore','la réciproque de Thalès']},{k:'rap',a:'AM/AB = AN/AC = MN/BC',d:['AM/AB = AN/AC = BC/MN','AM/MB = AN/NC = MN/BC','AB/AM = AN/AC = MN/BC']}]);
+ const ok=Math.random()<.5;return RED([`Les points A, M, B et A, N, C sont alignés dans le même ordre.`,`AM/AB = 3/6 = 0,5 et AN/AC = ${ok?'4/8 = 0,5':'4/10 = 0,4'}`,`On constate que AM/AB {cmp} AN/AC.`,`D'après {th}, les droites (MN) et (BC) {concl}.`],
+ [{k:'cmp',a:ok?'=':'≠',d:[ok?'≠':'=']},{k:'th',a:ok?'la réciproque du théorème de Thalès':'la contraposée du théorème de Thalès',d:[ok?'la contraposée du théorème de Thalès':'la réciproque du théorème de Thalès','le théorème de Pythagore']},{k:'concl',a:ok?'sont parallèles':'ne sont pas parallèles',d:[ok?'ne sont pas parallèles':'sont parallèles','sont perpendiculaires']}])}
   if(t==='rap'){const ans=`AM/AB = AN/AC = MN/BC`;return{fig:thFig(),figEnd:1,e:'(MN) // (BC). Quelle égalité est vraie ?',txt:1,ans:T(ans),ds:[T('AM/AB = AN/AC = BC/MN'),T('AM/MB = AN/AC = MN/BC'),T('AB/AM = AN/AC = MN/BC')],fix:['Tous les rapports : petit triangle AMN sur grand triangle ABC','AM/AB = AN/AC = MN/BC'],sep:' : '}}
-  if(t==='calc'){const k=pick([.4,.5,.6,.75,.25,.8]);const AB=pick([4,5,6,8,10,12]),AC=pick([5,6,7.5,8,9,10,15]),BC=pick([6,7,8,9,12]);
+  if(t==='calc'){const [nu,de]=pick([[1,2],[1,4],[3,4],[1,3],[2,3]]),k=nu/de;const AB=de*pick([2,3,4]),AC=de*pick([2,3,5]),BC=de*pick([2,3,4]);
     const AM=rnd(AB*k,2),AN=rnd(AC*k,2),MN=rnd(BC*k,2);const w=pick(['AN','MN']);const v=w==='AN'?AN:MN;
     const L={AM:nf(AM),AB:nf(AB)};if(w==='AN'){L.AC=nf(AC);L.AN='?'}else{L.BC=nf(BC);L.MN='?'}const e=`(MN) // (BC). Combien mesure ${w} ?`;
     return{fig:thFig(L),figEnd:1,e,txt:1,ans:Nu(v,'cm'),ds:[Nu(rnd(w==='AN'?AC*AB/AM:BC*AB/AM,2),'cm'),Nu(rnd((w==='AN'?AC:BC)-(AB-AM),2),'cm'),Nu(rnd(v+1,2),'cm')].filter(x=>x.k!==Nu(v,'cm').k),
@@ -1113,10 +1158,13 @@ GAMES.push({id:'3e-proba',niv:'3e',chap:'Ch12 Probabilités',dir:'3e/Séquences 
 GAMES.push({id:'3e-trigo',niv:'3e',chap:'Ch13 Trigonométrie',dir:'3e/Séquences 2026-2027/Ch13 Trigonométrie',
  titre:'Le phare trigonométrique',pic:'echelle',col:['#37474f','#102027'],unite:k=>`${k} barreau${k>1?'x':''} sur 8`,gagne:'Échelles grimpées',
  regle:'Chaque bonne réponse te fait monter d\'un barreau. 8 barreaux = +50 points. Calculatrice autorisée !',
- themes:{voc:'Vocabulaire',form:'Choisir la formule',lon:'Calculer une longueur',ang:'Calculer un angle'},
- hints:{voc:'Hypoténuse : en face de l\'angle droit. Adjacent : touche l\'angle. Opposé : ne touche pas l\'angle.',form:'CAH SOH TOA : Cos = Adj/Hyp, Sin = Opp/Hyp, Tan = Opp/Adj.',lon:'Repère les deux côtés utilisés (celui qu\'on connaît et celui qu\'on cherche), choisis la formule, puis fais un produit en croix.',ang:'Choisis la formule avec les deux côtés connus, puis utilise arccos, arcsin ou arctan.'},
- gen(t){const nm=pick(['ABC','EFG','RST','KLM','IJK']),[r,a,b]=shuf(nm.split(''));const hyp=[a,b].sort().join(''),adj=[r,a].sort().join(''),opp=[r,b].sort().join('');
+ themes:{voc:'Vocabulaire',form:'Choisir la formule',lon:'Quel calcul pour une longueur ?',ang:'Quelle touche pour un angle ?',redac:'Rédiger (texte à trou)'},
+ hints:{redac:'CAH : cos = adjacent/hypoténuse ; SOH : sin = opposé/hypoténuse ; TOA : tan = opposé/adjacent.',voc:'Hypoténuse : en face de l\'angle droit. Adjacent : touche l\'angle. Opposé : ne touche pas l\'angle.',form:'CAH SOH TOA : Cos = Adj/Hyp, Sin = Opp/Hyp, Tan = Opp/Adj.',lon:'Repère les deux côtés utilisés (celui qu\'on connaît et celui qu\'on cherche), choisis la formule, puis fais un produit en croix.',ang:'Choisis la formule avec les deux côtés connus, puis utilise arccos, arcsin ou arctan.'},
+ gen(t){const RED=(L,G)=>{const g=pick(G),fill=l=>l.replace(/\{(\w+)\}/g,(m,k)=>{const x=G.find(y=>y.k===k);return x?x.a:m});const txt=L.map(l=>fill(l.replace('{'+g.k+'}','<b style="color:#d32f2f">……</b>'))).join('<br>');return{e:'<div style="text-align:left;font-size:.9em;line-height:1.55">'+txt+'</div>',lab:'Complète la rédaction :',txt:1,n:Math.min(4,1+g.d.filter(x=>x!==g.a).length),ans:T(g.a),ds:g.d.filter(x=>x!==g.a).map(T),fix:[L.map(fill).join(' ')],sep:''}};const nm=pick(['ABC','EFG','RST','KLM','IJK']),[r,a,b]=shuf(nm.split(''));const hyp=[a,b].sort().join(''),adj=[r,a].sort().join(''),opp=[r,b].sort().join('');
   const P={};const fl=Math.random()<.5;P[r]=[fl?250:50,160];P[a]=[fl?50:250,160];P[b]=[fl?250:50,40];const fig=triFig(P,{},r);const ang=`${a}̂`;
+  if(t==='redac'){const k=R(0,2),f=['cosinus','sinus','tangente'][k],ab=['cos','sin','tan'][k],kn=[[`l'hypoténuse`,`le côté adjacent`],[`l'hypoténuse`,`le côté opposé`],[`le côté adjacent`,`le côté opposé`]][k],ra=[`${adj}/${hyp}`,`${opp}/${hyp}`,`${opp}/${adj}`][k];
+ return RED([`Dans le triangle ${nm} rectangle en {r},`,`on connaît ${kn[0]} et on cherche ${kn[1]} à l'angle ${ang} :`,`on utilise le {f}.`,`${ab} ${ang} = {ra}`],
+ [{k:'r',a:r,d:[a,b,'O']},{k:'f',a:f,d:['cosinus','sinus','tangente','théorème de Pythagore'].filter(x=>x!==f)},{k:'ra',a:ra,d:[`${adj}/${hyp}`,`${opp}/${hyp}`,`${opp}/${adj}`,`${hyp}/${adj}`].filter(x=>x!==ra)}])}
   if(t==='voc'){const w=pick(['l\'hypoténuse','le côté adjacent à '+ang,'le côté opposé à '+ang]);const v=w.startsWith('l\'h')?hyp:w.includes('adj')?adj:opp;
     return{fig,figEnd:1,e:`${nm} rectangle en ${r}. Quel est ${w} ?`,txt:1,n:3,ans:T(`[${v}]`),ds:[hyp,adj,opp].filter(x=>x!==v).map(x=>T(`[${x}]`)),fix:[`${w} est [${v}]`],sep:''}}
   if(t==='form'){const f=pick(['cos','sin','tan']);const v=f==='cos'?`${adj}/${hyp}`:f==='sin'?`${opp}/${hyp}`:`${opp}/${adj}`;
@@ -1127,13 +1175,13 @@ GAMES.push({id:'3e-trigo',niv:'3e',chap:'Ch13 Trigonométrie',dir:'3e/Séquences
     else if(k===1){v=rnd(H*Math.cos(rad),1);Lx[hyp]=H+' cm';Lx[adj]='?';e=`Combien mesure ${adj} ? (au dixième)`;f=`${adj} = ${H} × cos ${A}°`}
     else{v=rnd(H*Math.tan(rad),1);Lx[adj]=H+' cm';Lx[opp]='?';e=`Combien mesure ${opp} ? (au dixième)`;f=`${opp} = ${H} × tan ${A}°`}
     const alt=[rnd(H*Math.sin(rad),1),rnd(H*Math.cos(rad),1),rnd(H*Math.tan(rad),1),rnd(H/Math.cos(rad),1)].filter(x=>x!==v);
-    return{fig:trFig(P,Lx,r,a,b,A+'°'),figEnd:1,e:`${nm} rectangle en ${r}. ${e}`,txt:1,ans:Nu(v,'cm'),ds:[...new Set(alt)].slice(0,3).map(x=>Nu(x,'cm')),fix:[f,`≈ ${nf(v)} cm`],sep:' '}}
+    const tg=f.split(' = ')[0],an=f.split(' = ')[1],alts=[`${H} × sin ${A}°`,`${H} × cos ${A}°`,`${H} × tan ${A}°`,`${H} ÷ cos ${A}°`].filter(x=>x!==an);return{fig:trFig(P,Lx,r,a,b,A+'°'),figEnd:1,e:`${nm} rectangle en ${r}. Quel calcul donne ${tg} ?`,txt:1,ans:T(an),ds:alts.map(T),fix:[f,`≈ ${nf(v)} cm à la calculatrice`],sep:' '}}
   const p=R(3,9),q=R(p+1,15);const k=R(0,2);let e,v,f,Lx={};const eA=`Combien mesure l'angle ${ang} ? (au dixième)`;
   if(k===0){v=rnd(Math.acos(p/q)*180/Math.PI,1);Lx[adj]=p+' cm';Lx[hyp]=q+' cm';e=eA;f=`cos ${ang} = ${p}/${q}`}
   else if(k===1){v=rnd(Math.asin(p/q)*180/Math.PI,1);Lx[opp]=p+' cm';Lx[hyp]=q+' cm';e=eA;f=`sin ${ang} = ${p}/${q}`}
   else{v=rnd(Math.atan(p/q)*180/Math.PI,1);Lx[opp]=p+' cm';Lx[adj]=q+' cm';e=eA;f=`tan ${ang} = ${p}/${q}`}
   const alt=[rnd(Math.acos(p/q)*180/Math.PI,1),rnd(Math.asin(p/q)*180/Math.PI,1),rnd(Math.atan(p/q)*180/Math.PI,1),rnd(Math.atan(q/p)*180/Math.PI,1)].filter(x=>x!==v);
-  return{fig:trFig(P,Lx,r,a,b,'?'),figEnd:1,e:`${nm} rectangle en ${r}. ${e}`,txt:1,ans:Nu(v,'°'),ds:[...new Set(alt)].slice(0,3).map(x=>Nu(x,'°')),fix:[f,`${ang} ≈ ${nf(v)}°`],sep:' donc '}
+  const fn=f.split(' ')[0],an=`${fn}⁻¹(${p}/${q})`,alts=['cos','sin','tan'].filter(x=>x!==fn).map(x=>`${x}⁻¹(${p}/${q})`).concat([`${fn}⁻¹(${q}/${p})`]);return{fig:trFig(P,Lx,r,a,b,'?'),figEnd:1,e:`${nm} rectangle en ${r}. Quelle touche de la calculatrice donne l'angle ${ang} ?`,txt:1,ans:T(an),ds:alts.map(T),fix:[f,`${ang} = ${an} ≈ ${nf(v)}°`],sep:' donc '}
  }});
 
 // 3e Ch14 Calcul littéral 2
@@ -1236,6 +1284,672 @@ GAMES.push({id:'3e-algo',niv:'3e',chap:'Ch18 Algorithmique et programmation',dir
   return{e:`Lutin en ${P(x,y)}, orienté à ${O[0]}. Il avance de ${d} pas. Position ?`,txt:1,ans:T(v),ds:[...new Set([P(x-O[1],y-O[2]),P(x+O[2],y+O[1]),P(x+d,y+d)])].filter(z=>z!==v).slice(0,3).map(T),fix:[`orientation ${O[0]} : vers ${O[3]} → ${v}`],sep:''}
  }});
 
+// 6e Ch01 Nombres entiers et données
+GAMES.push({id:'6e-entiers',niv:'6e',chap:'Ch01 Nombres entiers et données',dir:'6e/Séquences 2026-2027/Ch01 Nombres entiers et données',
+ titre:'La pyramide des milliards',pic:'pyra',col:['#00897b','#00564d'],unite:k=>`${k} étage${k>1?'s':''} sur 8`,gagne:'Pyramides construites',
+ regle:'Chaque bonne réponse ajoute un étage à la pyramide. 8 étages = +50 points.',
+ themes:{lire:'Écrire un nombre',chif:'Chiffre des, nombre de',comp:'Comparer',dec:'Décomposer',dro:'Droite graduée'},
+ hints:{lire:'On groupe les chiffres par 3 en partant de la droite : milliards, millions, mille, unités. Une classe vide s\'écrit 000.',
+  chif:'Le chiffre des milliers est UN chiffre. Le nombre de milliers, c\'est tout ce qui est écrit à gauche, jusqu\'au chiffre des milliers compris.',
+  comp:'Le nombre qui a le plus de chiffres est le plus grand. Sinon, on compare les chiffres un par un en partant de la gauche.',
+  dec:'Chaque produit donne la valeur d\'un chiffre : 3 × 10 000 veut dire 3 dizaines de mille.',
+  dro:'Cherche le pas : écart entre deux nombres écrits ÷ nombre d\'intervalles. Puis compte les graduations depuis un nombre connu.'},
+ gen(t){
+  const U=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'],
+   D={2:'vingt',3:'trente',4:'quarante',5:'cinquante',6:'soixante'};
+  const w99=n=>{if(n<20)return U[n];if(n<70){const d=Math.floor(n/10),u=n%10;return D[d]+(u===0?'':u===1?'-et-un':'-'+U[u])}
+   if(n<80)return 'soixante'+(n===71?'-et-onze':'-'+U[n-60]);if(n===80)return 'quatre-vingts';return 'quatre-vingt-'+U[n-80]};
+  const w999=(n,fin)=>{const h=Math.floor(n/100),r=n%100;let s='';if(h)s=(h===1?'cent':U[h]+'-cent'+(r===0&&fin?'s':''));
+   if(r){let x=w99(r);if(!fin&&r===80)x='quatre-vingt';s+=(s?'-':'')+x}return s};
+  const L=n=>{if(n===0)return 'zéro';const g=[Math.floor(n/1e9),Math.floor(n/1e6)%1000,Math.floor(n/1e3)%1000,n%1000];const p=[];
+   if(g[0])p.push(w999(g[0],true)+'-milliard'+(g[0]>1?'s':''));if(g[1])p.push(w999(g[1],true)+'-million'+(g[1]>1?'s':''));
+   if(g[2])p.push(g[2]===1?'mille':w999(g[2],false)+'-mille');if(g[3])p.push(w999(g[3],true));return p.join('-')};
+  const sp=()=>pick([0,0,R(1,9)*100,R(1,9)*10,R(1,9),R(1,9)*100+R(1,9)*10,R(1,9)*100+R(1,9)]);
+  if(t==='lire'){const a=R(1,99),b=sp(),c=sp(),big=Math.random()<.3;const n=big?a*1e9+b*1e6+c*1e3:a*1e6+b*1e3+c;
+   const cand=big?[a*1e8+b*1e6+c*1e3,a*1e9+c*1e6+b*1e3,a*1e9+b*1e5+c*1e3,a*1e9+b*1e6+c]:[a*1e5+b*1e3+c,a*1e6+c*1e3+b,a*1e6+b*1e2+c,a*1e7+b*1e3+c,a*1e6+b*1e4+c];
+   const ds=[...new Set(cand.filter(x=>x!==n&&x>0))];
+   if(Math.random()<.5)return{e:L(n),lab:'Écris ce nombre en chiffres',txt:1,ans:N(n),ds:shuf(ds).slice(0,3).map(x=>N(x)),fix:[`${L(n)} = ${nf(n)}`],sep:''};
+   return{e:nf(n),lab:'Comment s\'écrit ce nombre en lettres ?',ans:T(L(n)),ds:shuf(ds).slice(0,3).map(x=>T(L(x))),fix:[`${nf(n)} : ${L(n)}`],sep:''}}
+  if(t==='chif'){const n=R(10000000,99999999),NM=['unités','dizaines','centaines','milliers','dizaines de mille','centaines de mille','millions','dizaines de millions'];
+   const k=R(1,6),dig=Math.floor(n/10**k)%10,nb=Math.floor(n/10**k);
+   if(Math.random()<.5){const oth=[...new Set([0,1,2,3,4,5,6,7].map(j=>Math.floor(n/10**j)%10).filter(x=>x!==dig))];if(oth.length<3)return this.gen(t);
+    return{e:`Dans ${nf(n)}, quel est le chiffre des ${NM[k]} ?`,txt:1,ans:N(dig),ds:shuf(oth).slice(0,3).map(x=>N(x)),fix:[`${nf(n)} : chiffre des ${NM[k]} = ${dig}`],sep:''}}
+   return{e:`Dans ${nf(n)}, quel est le nombre de ${NM[k]} ?`,txt:1,ans:N(nb),ds:[dig,Math.floor(n/10**(k+1)),Math.floor(n/10**(k-1)),n%10**k].filter(x=>x!==nb).map(x=>N(x)),fix:[`On prend tous les chiffres jusqu'à celui des ${NM[k]} : ${nf(nb)}`],sep:''}}
+  if(t==='comp'){const len=R(5,7),base=String(R(10**(len-1),10**len-1)).split('');const set=new Set([base.join('')]);let g=0;
+   while(set.size<4&&g++<60){const v=base.slice();const i=R(0,len-2);if(Math.random()<.5){[v[i],v[i+1]]=[v[i+1],v[i]]}else{v[R(1,len-1)]=String(R(0,9))}if(v[0]!=='0')set.add(v.join(''))}
+   if(set.size<4)return this.gen(t);const arr=[...set].map(Number),gr=Math.random()<.5,a=gr?Math.max(...arr):Math.min(...arr);
+   return{e:`Quel est le plus ${gr?'grand':'petit'} de ces nombres ?`,txt:1,ans:N(a),ds:arr.filter(x=>x!==a).map(x=>N(x)),fix:[`On compare chiffre par chiffre depuis la gauche : ${nf(a)}`],sep:''}}
+  if(t==='dec'){const P=[1e6,1e5,1e4,1e3,100,10,1],sel=shuf([0,1,2,3,4,5,6]).slice(0,R(3,4)).sort((x,y)=>x-y),c=sel.map(()=>R(1,9));
+   const n=sel.reduce((s,j,i)=>s+c[i]*P[j],0),ex=sel.map((j,i)=>P[j]===1?`${c[i]}`:`${c[i]} × ${nf(P[j])}`).join(' + ');
+   const ds=[sel.reduce((s,j,i)=>s+c[i]*P[Math.min(6,j+1)],0),sel.reduce((s,j,i)=>s+c[i]*P[Math.max(0,j-1)],0),Number(c.join('')),n+9*P[sel[0]]*(c[0]<9?1:-1)/9*1];
+   return{e:ex+' = ?',txt:1,ans:N(n),ds:[...new Set(ds.filter(x=>x!==n&&x>0))].map(x=>N(x)),fix:[`${ex} = ${nf(n)}`],sep:''}}
+  const st=pick([10,20,25,50,100,200,250,500,1000,2000,5000,10000]),a=pick([0,0,st*R(2,40)]),k=pick([1,2,3,4,6,7,8,9]),v=a+k*st;
+  const W=340,X=u=>36+(u-a)/(10*st)*262;let sv=ln([14,40],[W-10,40],'#2b1a12',2.5)+`<path d="M${W-10} 40 l-9 -5 v10z" fill="#2b1a12"/>`;
+  for(let i=0;i<=10;i++)sv+=ln([X(a+i*st),33],[X(a+i*st),47],'#2b1a12',2);for(const u of [a,a+5*st,a+10*st])sv+=tx([X(u),64],nf(u),{s:13,w:700});
+  sv+=dot([X(v),40],'#d1352b',5)+tx([X(v),18],'A',{s:17,c:'#d1352b'});const fig=SV(W,78,sv);
+  const ds=[a+k*st/2,a+(k+1)*st,a+(k-1)*st,k*st+st,a+k*10*st].filter(x=>x!==v&&x>=0);
+  return{fig,e:'Quelle est l\'abscisse du point A ?',txt:1,ans:N(v),ds:[...new Set(ds)].map(x=>N(x)),fix:[`Pas : ${nf(5*st)} ÷ 5 = ${nf(st)} ; A est à ${k} graduation${k>1?'s':''} de ${nf(a)} : ${nf(v)}`],sep:''}
+ }});
+
+// 6e Ch02 Premiers éléments de géométrie
+GAMES.push({id:'6e-geo1',niv:'6e',chap:'Ch02 Premiers éléments de géométrie',dir:'6e/Séquences 2026-2027/Ch02 Premiers éléments de géométrie',
+ titre:'La rosace du compas',pic:'fleur',col:['#5e35b1','#311b92'],unite:k=>`${k} pétale${k>1?'s':''} sur 8`,gagne:'Rosaces terminées',
+ regle:'Chaque bonne réponse ajoute un pétale à la rosace. 8 pétales = +50 points.',
+ themes:{nota:'Droite, segment, demi-droite',app:'∈ ou ∉',cerc:'Rayon, diamètre, corde',mil:'Milieu',dist:'Points alignés'},
+ hints:{nota:'(AB) : droite, illimitée des deux côtés. [AB] : segment, limité par A et B. [AB) : demi-droite qui commence en A et passe par B.',
+  app:'Regarde si le point est sur l\'objet : un segment s\'arrête à ses extrémités, une demi-droite part de son origine.',
+  cerc:'Rayon : du centre au cercle. Corde : d\'un point du cercle à un autre. Diamètre : une corde qui passe par le centre.',
+  mil:'Le milieu partage le segment en deux longueurs égales : AI = AB ÷ 2 et AB = 2 × AI.',
+  dist:'Si A, B, C sont alignés dans cet ordre : AC = AB + BC.'},
+ gen(t){
+  const X=(p,n,d=[0,-16],c='#2b1a12')=>ln([p[0]-5,p[1]-5],[p[0]+5,p[1]+5],c,2.2)+ln([p[0]-5,p[1]+5],[p[0]+5,p[1]-5],c,2.2)+(n?tx([p[0]+d[0],p[1]+d[1]],n,{s:17,c}):'');
+  const LT=shuf('ABCDEFGHKLMNPRST'.split(''));
+  if(t==='nota'){const [P,Q]=[LT[0],LT[1]],k=R(0,3),a=[60,60],b=[200,60];let s='';
+   if(k===0)s=ln([20,60],[300,60]);if(k===1)s=ln(a,b);if(k===2)s=ln(a,[300,60]);if(k===3)s=ln([20,60],b);
+   s+=X(a,P)+X(b,Q);const ans=[`(${P}${Q})`,`[${P}${Q}]`,`[${P}${Q})`,`[${Q}${P})`][k];
+   const all=[`(${P}${Q})`,`[${P}${Q}]`,`[${P}${Q})`,`[${Q}${P})`];
+   return{fig:SV(320,90,s),e:'Comment se note l\'objet tracé ?',txt:1,ans:T(ans),ds:all.filter(x=>x!==ans).map(T),fix:[`${ans} : ${['droite (illimitée des deux côtés)','segment (limité par ses deux extrémités)','demi-droite d\'origine '+P,'demi-droite d\'origine '+Q][k]}`],sep:''}}
+  if(t==='app'){const [A_,B_,C_,D_]=LT;const pA=[50,70],pB=[150,70],pC=[250,70],pD=[190,25];
+   let s=ln([15,70],[305,70])+X(pA,A_)+X(pB,B_)+X(pC,C_)+X(pD,D_,[12,-8]);
+   const Q=pick([[`${C_} … (${A_}${B_})`,1],[`${D_} … (${A_}${C_})`,0],[`${C_} … [${A_}${B_}]`,0],[`${B_} … [${A_}${C_}]`,1],[`${C_} … [${A_}${B_})`,1],[`${A_} … [${B_}${C_})`,0],[`${A_} … [${C_}${B_})`,1],[`${B_} … [${C_}${A_}]`,1]]);
+   return{fig:SV(320,95,s),e:`Complète : ${Q[0]}`,txt:1,n:2,ans:T(Q[1]?'∈':'∉'),ds:[T(Q[1]?'∉':'∈')],fix:[Q[0].replace('…',Q[1]?'∈':'∉')],sep:''}}
+  if(t==='cerc'){const O=[160,95],r=70,k=R(0,2),a1=Math.random()*6.28;const pt=a=>[O[0]+r*Math.cos(a),O[1]+r*Math.sin(a)];
+   let s=`<circle cx="${O[0]}" cy="${O[1]}" r="${r}" fill="none" stroke="#2b1a12" stroke-width="2.5"/>`+X(O,'O',[-14,14]);let P,Q;
+   if(k===0){P=O;Q=pt(a1)}else if(k===1){P=pt(a1);Q=pt(a1+Math.PI)}else{P=pt(a1);Q=pt(a1+R(12,22)/10)}
+   s+=ln(P,Q,'#d1352b',3.5);const nm=['un rayon','un diamètre','une corde'][k];
+   return{fig:SV(320,190,s),e:'Le segment rouge est…',txt:1,n:3,ans:T(nm),ds:['un rayon','un diamètre','une corde'].filter(x=>x!==nm).map(T),fix:[['Il joint le centre à un point du cercle : c\'est un rayon.','Il joint deux points du cercle en passant par le centre : c\'est un diamètre.','Il joint deux points du cercle sans passer par le centre : c\'est une corde.'][k]],sep:''}}
+  if(t==='mil'){const [A_,B_]=LT,I=pick(['I','M','K']),v=rnd(R(4,30)/(Math.random()<.5?1:2),1);
+   if(Math.random()<.5)return{e:`${I} est le milieu de [${A_}${B_}] et ${A_}${B_} = ${nf(v)} cm. ${A_}${I} = ?`,txt:1,ans:Nu(rnd(v/2),'cm'),ds:[v,rnd(v*2),rnd(v/2+1),rnd(v-2)].filter(x=>x>0).map(x=>Nu(x,'cm')),fix:[`${A_}${I} = ${nf(v)} ÷ 2 = ${nf(rnd(v/2))} cm`],sep:''};
+   return{e:`${I} est le milieu de [${A_}${B_}] et ${A_}${I} = ${nf(v)} cm. ${A_}${B_} = ?`,txt:1,ans:Nu(rnd(v*2),'cm'),ds:[v,rnd(v/2),rnd(v+2),rnd(v*2+1)].map(x=>Nu(x,'cm')),fix:[`${A_}${B_} = 2 × ${nf(v)} = ${nf(rnd(v*2))} cm`],sep:''}}
+  const [A_,B_,C_]=LT,a=rnd(R(15,60)/10),b=rnd(R(15,60)/10),c=rnd(a+b);
+  const pA=[40,60],pB=[40+a/(a+b)*240,60],pC=[280,60];const fig=SV(320,80,ln([15,60],[305,60])+X(pA,A_)+X(pB,B_)+X(pC,C_));
+  if(Math.random()<.5)return{fig,e:`${A_}${B_} = ${nf(a)} cm et ${B_}${C_} = ${nf(b)} cm. ${A_}${C_} = ?`,txt:1,ans:Nu(c,'cm'),ds:[rnd(Math.abs(a-b)),rnd(c+1),rnd(a*b)].filter(x=>x!==c&&x>0).map(x=>Nu(x,'cm')),fix:[`${A_}${C_} = ${nf(a)} + ${nf(b)} = ${nf(c)} cm`],sep:''};
+  return{fig,e:`${A_}${C_} = ${nf(c)} cm et ${A_}${B_} = ${nf(a)} cm. ${B_}${C_} = ?`,txt:1,ans:Nu(b,'cm'),ds:[rnd(c+a),a,rnd(b+1),rnd(b-.5)].filter(x=>x!==b&&x>0).map(x=>Nu(x,'cm')),fix:[`${B_}${C_} = ${nf(c)} − ${nf(a)} = ${nf(b)} cm`],sep:''}
+ }});
+
+// 6e Ch03 Addition, soustraction et périmètres
+GAMES.push({id:'6e-addper',niv:'6e',chap:'Ch03 Addition, soustraction et périmètres',dir:'6e/Séquences 2026-2027/Ch03 Addition, soustraction et périmètres',
+ titre:'Le mur du jardin',pic:'mur',col:['#7cb342','#33691e'],unite:k=>`${k} rangée${k>1?'s':''} sur 8`,gagne:'Murs construits',
+ regle:'Chaque bonne réponse ajoute une rangée de briques au mur du jardin. 8 rangées = +50 points.',
+ themes:{ment:'Calcul mental',ordre:'Ordre de grandeur',conv:'Conversions de longueurs',peri:'Périmètres',barre:'Schémas en barres'},
+ hints:{ment:'Regroupe les nombres qui font des dizaines rondes, ou ajoute 100 puis enlève 1 pour + 99.',
+  ordre:'Arrondis chaque nombre au millier (ou à la centaine) le plus proche, puis calcule.',
+  conv:'1 km = 1 000 m ; 1 m = 100 cm ; 1 cm = 10 mm.',
+  peri:'On additionne toutes les longueurs du contour. Carré : 4 × c. Rectangle : 2 × L + 2 × l.',
+  barre:'Le tout = la somme des parties. Une partie = le tout − les autres parties.'},
+ gen(t){
+  if(t==='ment'){const k=R(0,3);let e,v;
+   if(k===0){const a=R(11,89),b=10*R(2,9)-a%10+(a%10?0:10),c=R(11,79);v=a+b+c;e=`${a} + ${c} + ${b}`}
+   else if(k===1){const a=R(120,880),d=pick([99,98,101,199]);v=a+d;e=`${a} + ${d}`}
+   else if(k===2){const a=R(150,950),d=pick([99,98,199,101]);v=a-d;e=`${a} − ${d}`}
+   else{const a=pick([1000,2000,500]),b=R(110,a-50);v=a-b;e=`${nf(a)} − ${b}`}
+   return{e:e+' = ?',txt:1,ans:N(v),ds:[v+10,v-10,v+1,v-1,v+100].map(x=>N(x)),fix:[`${e} = ${nf(v)}`],sep:''}}
+  if(t==='ordre'){const a=R(1100,9800),b=R(1100,9800),pl=Math.random()<.5;const x=Math.round(a/1000)*1000,y=Math.round(b/1000)*1000;
+   if(!pl&&a<=b)return this.gen(t);const v=pl?x+y:x-y;if(v<=0)return this.gen(t);
+   return{e:`Ordre de grandeur de ${nf(a)} ${pl?'+':'−'} ${nf(b)} ?`,txt:1,ans:N(v),ds:[v*10,v+2000,Math.abs(v-2000)||v+3000,v+1000].map(x=>N(x)),fix:[`${nf(x)} ${pl?'+':'−'} ${nf(y)} = ${nf(v)}`],sep:''}}
+  if(t==='conv'){const k=R(0,4);let e,v,u,ds;
+   if(k===0){const a=R(2,40);e=`${a} km = ? m`;v=a*1000;u='m';ds=[a*100,a*10,a*10000]}
+   else if(k===1){const a=R(2,30);e=`${a} m = ? cm`;v=a*100;u='cm';ds=[a*10,a*1000,a+100]}
+   else if(k===2){const a=10*R(2,40);e=`${a} mm = ? cm`;v=a/10;u='cm';ds=[a*10,a/100,a]}
+   else if(k===3){const a=R(2,9),b=R(1,99);e=`${a} m ${b} cm = ? cm`;v=a*100+b;u='cm';ds=[Number(`${a}${b}`),a*1000+b,a*100+b*10]}
+   else{const a=R(2,9),b=pick([5,40,80,250,600]);e=`${a} km ${b} m = ? m`;v=a*1000+b;u='m';ds=[Number(`${a}${b}`),a*100+b,a*10000+b]}
+   return{e,txt:1,ans:Nu(v,u),ds:ds.filter(x=>x!==v).map(x=>Nu(x,u)),fix:[e.replace('?',nf(v))],sep:''}}
+  if(t==='peri'){const k=R(0,2);
+   if(k===0){const c=R(3,25);const fig=SV(200,150,`<rect x="50" y="20" width="110" height="110" fill="#fff3d6" stroke="#2b1a12" stroke-width="2.5"/>`+tx([105,145],`${c} cm`,{s:15}));
+    return{fig,e:'Périmètre de ce carré ?',txt:1,ans:Nu(4*c,'cm'),ds:[2*c,c*c,c+4,3*c].map(x=>Nu(x,'cm')),fix:[`P = 4 × ${c} = ${4*c} cm`],sep:''}}
+   if(k===1){const L=R(6,30),l=R(2,L-1);const fig=SV(260,130,`<rect x="30" y="20" width="200" height="80" fill="#fff3d6" stroke="#2b1a12" stroke-width="2.5"/>`+tx([130,118],`${L} cm`,{s:15})+tx([246,60],`${l} cm`,{s:15,a:'start'}));
+    return{fig,e:'Périmètre de ce rectangle ?',txt:1,ans:Nu(2*L+2*l,'cm'),ds:[L+l,L*l,2*L+l,4*L].map(x=>Nu(x,'cm')),fix:[`P = 2 × ${L} + 2 × ${l} = ${2*L+2*l} cm`],sep:''}}
+   const s=[R(20,60),R(20,60),R(20,60),R(20,60)].map(x=>x/10),v=rnd(s.reduce((a,b)=>a+b,0));const P=[[40,110],[200,110],[230,40],[90,20]];
+   let sv=`<polygon points="${P.map(p=>p.join(',')).join(' ')}" fill="#fff3d6" stroke="#2b1a12" stroke-width="2.5"/>`;
+   const lp=[[120,128],[238,80],[160,18],[48,60]];s.forEach((x,i)=>sv+=tx(lp[i],nf(x)+' cm',{s:14,a:i===3?'end':'middle'}));
+   return{fig:SV(290,140,sv),e:'Périmètre de ce quadrilatère ?',txt:1,ans:Nu(v,'cm'),ds:[rnd(v+1),rnd(v-1),rnd(v+.5),rnd(v*2)].map(x=>Nu(x,'cm')),fix:[`P = ${s.map(nf).join(' + ')} = ${nf(v)} cm`],sep:''}}
+  const a=R(120,890),b=R(120,890),tot=a+b,miss=Math.random()<.5;
+  const bar=(la,lb,lt)=>{const W=300,x1=10+a/tot*280;return SV(W,90,`<line x1="10" y1="22" x2="290" y2="22" stroke="#2b3a55" stroke-width="2"/><path d="M10 22 l9 -5 v10z M290 22 l-9 -5 v10z" fill="#2b3a55"/>`+tx([150,10],lt,{s:15,c:/\?/.test(lt)?'#d1352b':'#2b1a12'})+
+   `<rect x="10" y="38" width="${x1-10}" height="38" fill="#dcebfa" stroke="#2b3a55" stroke-width="2"/><rect x="${x1}" y="38" width="${290-x1}" height="38" fill="${/\?/.test(lb)?'#fde2e2':'#fff3d6'}" stroke="#2b3a55" stroke-width="2"/>`+tx([(10+x1)/2,58],la,{s:15})+tx([(x1+290)/2,58],lb,{s:15,c:/\?/.test(lb)?'#d1352b':'#2b1a12'}))};
+  if(miss)return{fig:bar(String(a),'?',String(tot)),e:'Quelle est la valeur du « ? » ?',txt:1,ans:N(b),ds:[tot+a,b+10,b-10,b+100].map(x=>N(x)),fix:[`${tot} − ${a} = ${b}`],sep:''};
+  return{fig:bar(String(a),String(b),'?'),e:'Quelle est la valeur du « ? » ?',txt:1,ans:N(tot),ds:[Math.abs(a-b),tot+10,tot-10,tot+100].map(x=>N(x)),fix:[`${a} + ${b} = ${tot}`],sep:''}
+ }});
+
+// 6e Ch04 Nombres décimaux (1)
+GAMES.push({id:'6e-dec1',niv:'6e',chap:'Ch04 Nombres décimaux (1)',dir:'6e/Séquences 2026-2027/Ch04 Nombres décimaux (1)',
+ titre:'Le thermomètre des dixièmes',pic:'thermo',col:['#e53935','#8e0000'],unite:k=>`${k} degré${k>1?'s':''} sur 8`,gagne:'Thermomètres remplis',
+ regle:'Chaque bonne réponse fait monter le thermomètre. 8 graduations = +50 points.',
+ themes:{frac:'Fractions décimales',chif:'Valeur des chiffres',comp:'Comparer',arr:'Arrondir',dro:'Droite graduée'},
+ hints:{frac:'Sur 10 : le dernier chiffre est celui des dixièmes ; sur 100 : celui des centièmes ; sur 1 000 : celui des millièmes.',
+  chif:'Après la virgule : dixièmes, centièmes, millièmes.',
+  comp:'Compare les parties entières, puis les dixièmes, puis les centièmes. Ajoute des zéros pour avoir le même nombre de chiffres.',
+  arr:'Regarde le chiffre juste après celui qu\'on garde : de 0 à 4, on garde ; de 5 à 9, on augmente de 1.',
+  dro:'L\'unité est partagée en 10 : chaque graduation vaut 0,1 (ou 0,01 si on zoome).'},
+ gen(t){
+  if(t==='frac'){const d=pick([10,100,1000]),n=R(1,d===10?99:d===100?999:9999),v=rnd(n/d,4);
+   if(Math.random()<.5)return{e:`${frs(n,d)} = ?`,txt:1,ans:N(v),ds:[rnd(n/d*10),rnd(n/d/10,5),n/d===v?rnd(v+1):v].filter(x=>x!==v).concat([rnd(n/(d===10?100:10),5)]).map(x=>N(x,5)),fix:[`${frs(n,d)} = ${nf(v)}`],sep:''};
+   const ds=[[n,d*10],[n,d/10],[n*10,d]].filter(f=>f[1]>=10&&rnd(f[0]/f[1],5)!==v);
+   return{e:`${nf(v)} = ?`,txt:1,ans:O(frs(n,d),'f'+n+'/'+d),ds:ds.map(f=>O(frs(f[0],f[1]),'f'+f[0]+'/'+f[1])),fix:[`${nf(v)} = ${frs(n,d)}`],sep:''}}
+  if(t==='chif'){const n=R(100000,999999)/1000,s=nf(n),[ip,dp]=s.split(',');if(!dp||dp.length<3)return this.gen(t);
+   const NM=[['dixièmes',dp[0]],['centièmes',dp[1]],['millièmes',dp[2]],['unités',ip.slice(-1)],['dizaines',ip.slice(-2,-1)]],k=R(0,4),a=NM[k][1];
+   const oth=[...new Set(NM.map(x=>x[1]).filter(x=>x!==a))];if(oth.length<3)return this.gen(t);
+   return{e:`Dans ${s}, quel est le chiffre des ${NM[k][0]} ?`,txt:1,ans:T(a),ds:oth.slice(0,3).map(T),fix:[`${s} : chiffre des ${NM[k][0]} = ${a}`],sep:''}}
+  if(t==='comp'){const e=R(0,20),base=[e+R(1,9)/10,e+R(10,99)/100,e+R(100,999)/1000,e+R(1,9)/100].map(x=>rnd(x,3));const set=[...new Set(base)];if(set.length<4)return this.gen(t);
+   const gr=Math.random()<.5,a=gr?Math.max(...set):Math.min(...set);
+   return{e:`Quel est le plus ${gr?'grand':'petit'} de ces nombres ?`,txt:1,ans:N(a),ds:set.filter(x=>x!==a).map(x=>N(x)),fix:[`Même partie entière : on compare les dixièmes, puis les centièmes… : ${nf(a)}`],sep:''}}
+  if(t==='arr'){const k=R(0,2),n=R(1000,99999)/1000;const p=[0,1,2][k],nm=['à l\'unité','au dixième','au centième'][k];
+   const v=rnd(Math.round(n*10**p+1e-9)/10**p,3),tr=rnd(Math.floor(n*10**p+1e-9)/10**p,3);
+   const ds=[tr===v?rnd(v+10**-p,3):tr,rnd(v+10**-p,3),rnd(Math.round(n*10**(p+1))/10**(p+1),4),rnd(v-10**-p,3)].filter(x=>x!==v&&x>=0);
+   const fx=x=>p?x.toFixed(p).replace('.',','):nf(x);
+   return{e:`Arrondi ${nm} de ${nf(n)} ?`,txt:1,ans:O(fx(v),'n'+v),ds:[...new Set(ds)].map(x=>O(fx(x),'n'+x)),fix:[`${nf(n)} ≈ ${fx(v)} (${nm})`],sep:''}}
+  const zoom=Math.random()<.4,st=zoom?0.01:0.1,a=zoom?rnd(R(10,99)/10,2):R(0,9),k=pick([1,2,3,4,6,7,8,9]),v=rnd(a+k*st,3);
+  const W=340,X=u=>36+(u-a)/(10*st)*262;let sv=ln([14,40],[W-10,40],'#2b1a12',2.5)+`<path d="M${W-10} 40 l-9 -5 v10z" fill="#2b1a12"/>`;
+  for(let i=0;i<=10;i++)sv+=ln([X(a+i*st),33],[X(a+i*st),47],'#2b1a12',2);for(const u of [a,rnd(a+10*st,3)])sv+=tx([X(u),64],nf(u),{s:14,w:700});
+  sv+=dot([X(v),40],'#d1352b',5)+tx([X(v),18],'A',{s:17,c:'#d1352b'});
+  const ds=[rnd(a+k*st*10,3),rnd(a+k*st/10,4),rnd(a+(k+1)*st,3),rnd(a+(k-1)*st,3)].filter(x=>x!==v);
+  return{fig:SV(W,78,sv),e:'Quelle est l\'abscisse du point A ?',txt:1,ans:N(v),ds:[...new Set(ds)].map(x=>N(x)),fix:[`Chaque graduation vaut ${nf(st)} : A = ${nf(a)} + ${k} × ${nf(st)} = ${nf(v)}`],sep:''}
+ }});
+
+// 6e Ch05 Droites perpendiculaires et parallèles
+GAMES.push({id:'6e-perpar',niv:'6e',chap:'Ch05 Droites perpendiculaires et parallèles',dir:'6e/Séquences 2026-2027/Ch05 Droites perpendiculaires et parallèles',
+ titre:'Les rails du petit train',pic:'echelle',col:['#455a64','#1c313a'],unite:k=>`${k} traverse${k>1?'s':''} sur 8`,gagne:'Voies posées',
+ regle:'Chaque bonne réponse pose une traverse sur la voie du petit train. 8 traverses = +50 points.',
+ themes:{fig:'Lire une figure',prop:'Utiliser une propriété',voc:'Vocabulaire et symboles'},
+ hints:{fig:'Un petit carré code un angle droit : les droites sont perpendiculaires. Des droites qui ne se coupent pas sont parallèles.',
+  prop:'Deux droites ⊥ à une même droite sont // entre elles. Si deux droites sont //, une ⊥ à l\'une est ⊥ à l\'autre. Deux droites // à une même droite sont // entre elles.',
+  voc:'⊥ : perpendiculaires (angle droit). // : parallèles (ne se coupent pas). Sécantes : un seul point commun.'},
+ gen(t){
+  const D=['(d1)','(d2)','(d3)','(d)','(Δ)','(x)','(y)'];
+  if(t==='fig'){const k=R(0,2),a=R(-25,25)*Math.PI/180,c=[160,85];const u=[Math.cos(a),Math.sin(a)];let s='';
+   const L=(p,v,l)=>ln([p[0]-v[0]*l,p[1]-v[1]*l],[p[0]+v[0]*l,p[1]+v[1]*l],'#2b1a12',2.6);
+   if(k===0){const v=[-u[1],u[0]];s=L(c,u,130)+L(c,v,70);const q=12;s+=`<path d="M${c[0]+u[0]*q} ${c[1]+u[1]*q} L${c[0]+u[0]*q+v[0]*q} ${c[1]+u[1]*q+v[1]*q} L${c[0]+v[0]*q} ${c[1]+v[1]*q}" fill="none" stroke="#d1352b" stroke-width="2"/>`}
+   else if(k===1){const v=[-u[1],u[0]];s=L([c[0]-v[0]*28,c[1]-v[1]*28],u,130)+L([c[0]+v[0]*28,c[1]+v[1]*28],u,130)}
+   else{const b=a+(R(30,60)*(Math.random()<.5?1:-1))*Math.PI/180;s=L(c,u,130)+L(c,[Math.cos(b),Math.sin(b)],70)}
+   const nm=['perpendiculaires','parallèles','sécantes mais pas perpendiculaires'][k];
+   return{fig:SV(320,170,s),e:'Ces deux droites sont…',txt:1,n:3,ans:T(nm),ds:['perpendiculaires','parallèles','sécantes mais pas perpendiculaires'].filter(x=>x!==nm).map(T),fix:[['Le petit carré code un angle droit : elles sont perpendiculaires.','Elles ne se coupent pas : elles sont parallèles.','Elles se coupent sans angle droit codé : elles sont sécantes.'][k]],sep:''}}
+  if(t==='prop'){const [a,b,c]=shuf(D).slice(0,3);const k=R(0,2);let e,ans,why;
+   if(k===0){e=`${a} ⊥ ${c} et ${b} ⊥ ${c}. Donc…`;ans=`${a} // ${b}`;why='Deux droites perpendiculaires à une même droite sont parallèles.'}
+   else if(k===1){e=`${a} // ${b} et ${c} ⊥ ${a}. Donc…`;ans=`${c} ⊥ ${b}`;why='Si deux droites sont parallèles, toute perpendiculaire à l\'une est perpendiculaire à l\'autre.'}
+   else{e=`${a} // ${c} et ${b} // ${c}. Donc…`;ans=`${a} // ${b}`;why='Deux droites parallèles à une même droite sont parallèles.'}
+   const all=[`${a} // ${b}`,`${a} ⊥ ${b}`,`${c} ⊥ ${b}`,`${c} // ${b}`,'on ne peut rien dire'];
+   return{e,txt:1,ans:T(ans),ds:shuf(all.filter(x=>x!==ans)).slice(0,3).map(T),fix:[why],sep:''}}
+  const Q=pick([['Que signifie (d1) ⊥ (d2) ?','(d1) et (d2) sont perpendiculaires',['(d1) et (d2) sont parallèles','(d1) et (d2) sont égales','(d1) et (d2) ne se coupent pas']],
+   ['Que signifie (d1) // (d2) ?','(d1) et (d2) sont parallèles',['(d1) et (d2) sont perpendiculaires','(d1) et (d2) se coupent','(d1) et (d2) forment un angle droit']],
+   ['Deux droites qui ont un seul point commun sont…','sécantes',['parallèles','confondues','égales']],
+   ['Quel instrument sert à tracer une perpendiculaire ?','l\'équerre',['le compas','le rapporteur','la calculatrice']],
+   ['Deux droites perpendiculaires sont toujours…','sécantes',['parallèles','de même longueur','horizontales']],
+   ['Pour tracer la parallèle à (d) passant par M, on trace d\'abord…','une perpendiculaire à (d)',['un cercle de centre M','le milieu de (d)','une demi-droite']]]);
+  return{e:Q[0],txt:1,ans:T(Q[1]),ds:Q[2].map(T),fix:[Q[1]],sep:''}
+ }});
+
+// 6e Ch06 Multiplication et aires
+GAMES.push({id:'6e-multaire',niv:'6e',chap:'Ch06 Multiplication et aires',dir:'6e/Séquences 2026-2027/Ch06 Multiplication et aires',
+ titre:'Le carrelage magique',pic:'mur',col:['#00838f','#005662'],unite:k=>`${k} rangée${k>1?'s':''} de carreaux sur 8`,gagne:'Sols carrelés',
+ regle:'Chaque bonne réponse pose une rangée de carreaux. 8 rangées = +50 points.',
+ themes:{p10:'× 10, 100, 1 000',p01:'× 0,1 ; 0,01 ; 0,001',astu:'Calcul astucieux',aire:'Aires',conv:'Unités d\'aire'},
+ hints:{p10:'× 10 : la virgule va d\'un rang vers la droite ; × 100 : deux rangs ; × 1 000 : trois rangs.',
+  p01:'× 0,1 revient à diviser par 10 : la virgule va d\'un rang vers la gauche.',
+  astu:'Cherche les paires qui font 100 ou 1 000 : 25 × 4, 50 × 2, 125 × 8.',
+  aire:'Rectangle : longueur × largeur. Carré : côté × côté. Compte les carreaux si la figure est quadrillée.',
+  conv:'1 m² = 100 dm² ; 1 dm² = 100 cm² : on multiplie ou on divise par 100.'},
+ gen(t){
+  if(t==='p10'||t==='p01'){const m=t==='p10'?pick([10,100,1000]):pick([0.1,0.01,0.001]),a=pick([R(2,999),R(11,999)/10,R(101,9999)/100]),v=rnd(a*m,6);
+   const alt=t==='p10'?[a*m/10,a*m*10,a+m]:[a*m*10,a*m/10,a*m*100];
+   return{e:`${nf(a)} × ${nf(m)} = ?`,txt:1,ans:N(v,6),ds:alt.map(x=>rnd(x,6)).filter(x=>x!==v).map(x=>N(x,6)),fix:[`${nf(a)} × ${nf(m)} = ${nf(v,6)}`],sep:''}}
+  if(t==='astu'){const [p,q]=pick([[25,4],[50,2],[125,8],[20,5],[250,4]]),c=R(3,99),ord=shuf([p,q,c]),v=p*q*c;
+   return{e:ord.join(' × ')+' = ?',txt:1,ans:N(v),ds:[v/10,v*10,p*q+c,v+p].map(x=>N(x)),fix:[`${p} × ${q} = ${p*q} ; ${p*q} × ${c} = ${nf(v)}`],sep:''}}
+  if(t==='aire'){const k=R(0,2);
+   if(k===0){const w=R(2,7),h=R(2,5),c=20;let s='';for(let i=0;i<=8;i++)s+=ln([20+i*c,10],[20+i*c,10+6*c],'#c9d6e8',1);for(let j=0;j<=6;j++)s+=ln([20,10+j*c],[20+8*c,10+j*c],'#c9d6e8',1);
+    s+=`<rect x="${20+c}" y="${10+c*(6-h)/2|0}" width="${w*c}" height="${h*c}" fill="#9fd3c7" fill-opacity=".8" stroke="#2b3a55" stroke-width="2.5"/>`;
+    return{fig:SV(200,140,s),e:'Chaque carreau mesure 1 cm². Aire de la figure ?',txt:1,ans:Nu(w*h,'cm²'),ds:[2*(w+h),w*h+w,w+h,w*h-h].filter(x=>x!==w*h&&x>0).map(x=>Nu(x,'cm²')),fix:[`${w} × ${h} = ${w*h} cm²`],sep:''}}
+   if(k===1){const L=R(4,25),l=R(2,L-1);return{e:`Aire d'un rectangle de ${L} cm sur ${l} cm ?`,txt:1,ans:Nu(L*l,'cm²'),ds:[2*(L+l),L+l,L*l+L].map(x=>Nu(x,'cm²')).concat([Nu(L*l,'cm')]),fix:[`${L} × ${l} = ${L*l} cm²`],sep:''}}
+   const c=R(3,15);return{e:`Aire d'un carré de ${c} cm de côté ?`,txt:1,ans:Nu(c*c,'cm²'),ds:[4*c,2*c,c*c+c].map(x=>Nu(x,'cm²')).concat([Nu(c*c,'cm')]),fix:[`${c} × ${c} = ${c*c} cm²`],sep:''}}
+  const k=R(0,3),a=R(2,90);let e,v,u,ds;
+  if(k===0){e=`${a} m² = ? dm²`;v=a*100;u='dm²';ds=[a*10,a*1000,a*10000]}
+  else if(k===1){e=`${a} dm² = ? cm²`;v=a*100;u='cm²';ds=[a*10,a*1000,a/100]}
+  else if(k===2){e=`${nf(a*100)} cm² = ? dm²`;v=a;u='dm²';ds=[a*10,a*1000,a/10]}
+  else{e=`${a} m² = ? cm²`;v=a*10000;u='cm²';ds=[a*100,a*1000,a*100000]}
+  return{e,txt:1,ans:Nu(v,u),ds:ds.filter(x=>x!==v).map(x=>Nu(x,u)),fix:[e.replace('?',nf(v))],sep:''}
+ }});
+
+// 6e Ch07 Les angles
+GAMES.push({id:'6e-angles',niv:'6e',chap:'Ch07 Les angles',dir:'6e/Séquences 2026-2027/Ch07 Les angles',
+ titre:'La boussole du pirate',pic:'roue',col:['#6d4c41','#3e2723'],unite:k=>`${k} cap${k>1?'s':''} sur 8`,gagne:'Trésors trouvés',
+ regle:'Chaque bonne réponse fait avancer le bateau d\'un cap. 8 caps = +50 points.',
+ themes:{nat:'Aigu, droit, obtus, plat',mes:'Lire le rapporteur',nom:'Nommer un angle',part:'Angles particuliers'},
+ hints:{nat:'Aigu : moins de 90°. Droit : 90°. Obtus : entre 90° et 180°. Plat : 180°.',
+  mes:'Pars du zéro qui est sur un côté de l\'angle et lis sur la même échelle. Vérifie : aigu ou obtus ?',
+  nom:'La lettre du sommet est toujours au milieu.',
+  part:'Opposés par le sommet : même mesure. Supplémentaires : somme de 180°.'},
+ gen(t){
+  const ang=(a,b,lab)=>{const O=[160,140],L=120,r=34,p=d=>[O[0]+L*Math.cos(-d*Math.PI/180),O[1]+L*Math.sin(-d*Math.PI/180)];
+   const q=d=>[O[0]+r*Math.cos(-d*Math.PI/180),O[1]+r*Math.sin(-d*Math.PI/180)];
+   let s=ln(O,p(a))+ln(O,p(b));s+=`<path d="M${q(a).join(',')} A${r},${r} 0 ${b-a>180?1:0} 0 ${q(b).join(',')}" fill="none" stroke="#d1352b" stroke-width="2.5"/>`;return s};
+  if(t==='nat'){const k=R(0,3),m=[R(10,85),90,R(95,175),180][k],a=R(0,20)*(k===3?0:1);
+   const nm=['aigu','droit','obtus','plat'][k];
+   return{fig:SV(320,160,ang(a,a+m)),e:'Cet angle est…',txt:1,ans:T(nm),ds:['aigu','droit','obtus','plat'].filter(x=>x!==nm).map(T),fix:[['Moins de 90° : aigu.','90° : droit.','Entre 90° et 180° : obtus.','180° : plat.'][k]],sep:''}}
+  if(t==='mes'){const m=5*R(2,34),O=[160,150],R0=120;let s=`<path d="M${O[0]-R0} ${O[1]} A${R0} ${R0} 0 0 1 ${O[0]+R0} ${O[1]}Z" fill="#e3f0fb" stroke="#1d6fa5" stroke-width="2"/>`;
+   for(let d=0;d<=180;d+=10){const c=Math.cos(d*Math.PI/180),sn=Math.sin(d*Math.PI/180);s+=ln([O[0]+c*R0*.9,O[1]-sn*R0*.9],[O[0]+c*R0,O[1]-sn*R0],'#1d6fa5',d%30?1:2);
+    if(d%30===0){s+=tx([O[0]+c*R0*.76,O[1]-sn*R0*.76],d,{s:11,c:'#1d6fa5'})+tx([O[0]+c*R0*.55,O[1]-sn*R0*.55],180-d,{s:10,c:'#9a9a9a'})}}
+   s+=ln(O,[O[0]+R0+25,O[1]],'#d1352b',3)+ln(O,[O[0]+(R0+20)*Math.cos(m*Math.PI/180),O[1]-(R0+20)*Math.sin(m*Math.PI/180)],'#d1352b',3);
+   return{fig:SV(320,165,s),e:'Combien mesure l\'angle rouge ?',txt:1,ans:Nu(m,'°'),ds:[180-m,m+10,m-10].filter(x=>x!==m&&x>0&&x<180).map(x=>Nu(x,'°')),fix:[`On part du 0 de droite (échelle bleue) : ${m}°${m<90?' (angle aigu)':m>90?' (angle obtus)':''}`],sep:''}}
+  if(t==='nom'){const L=shuf('ABCDEFGHKLMNPRST'.split('')).slice(0,3),[P,S,Q]=L,H='̂';
+   const O=[110,130],p1=[290,130],p2=[230,30];const X=(p,n,d)=>ln([p[0]-5,p[1]-5],[p[0]+5,p[1]+5])+ln([p[0]-5,p[1]+5],[p[0]+5,p[1]-5])+tx([p[0]+d[0],p[1]+d[1]],n,{s:17});
+   const s=ln(O,p1)+ln(O,p2)+X(O,S,[-14,10])+X([260,130],P,[0,18])+X([200,55],Q,[-12,-14])+`<path d="M140 130 A30 30 0 0 0 134 112" fill="none" stroke="#d1352b" stroke-width="2.5"/>`;
+   const ok=`${P}${S}${H}${Q}`;return{fig:SV(320,160,s),e:'Comment se nomme l\'angle marqué ?',txt:1,ans:T(ok),ds:[`${S}${P}${H}${Q}`,`${P}${Q}${H}${S}`,`${S}${Q}${H}${P}`].map(T),fix:[`Le sommet ${S} est au milieu : ${ok} (ou ${Q}${S}${H}${P})`],sep:''}}
+  const m=R(20,160),k=R(0,1);
+  if(k===0)return{e:`Deux angles sont opposés par le sommet. L'un mesure ${m}°. L'autre mesure…`,txt:1,ans:Nu(m,'°'),ds:[180-m,90-m>0?90-m:m+10,360-m].filter(x=>x!==m).map(x=>Nu(x,'°')),fix:['Deux angles opposés par le sommet ont la même mesure.'],sep:''};
+  return{e:`Quel est le supplémentaire d'un angle de ${m}° ?`,txt:1,ans:Nu(180-m,'°'),ds:[m,Math.abs(90-m)||45,360-m].filter(x=>x!==180-m).map(x=>Nu(x,'°')),fix:[`180° − ${m}° = ${180-m}°`],sep:''}
+ }});
+
+// 6e Ch08 Division euclidienne et durées
+GAMES.push({id:'6e-diveucl',niv:'6e',chap:'Ch08 Division euclidienne et durées',dir:'6e/Séquences 2026-2027/Ch08 Division euclidienne et durées',
+ titre:'Le sablier des partages',pic:'mur',col:['#6a1b9a','#38006b'],unite:k=>`${k} grain${k>1?'s':''} de sable sur 8`,gagne:'Sabliers remplis',
+ regle:'Chaque bonne réponse fait couler un grain du sablier. 8 grains = +50 points.',
+ themes:{div:'Division euclidienne',crit:'Critères de divisibilité',mult:'Multiples et diviseurs',conv:'Conversions de durées',dur:'Calculs de durées'},
+ hints:{div:'a = b × q + r avec r < b. Cherche le plus grand multiple de b inférieur à a.',
+  crit:'Par 2 : pair ; par 5 : finit par 0 ou 5 ; par 3 ou 9 : somme des chiffres divisible par 3 ou 9.',
+  mult:'a est un multiple de b si la division de a par b tombe juste (reste 0).',
+  conv:'1 h = 60 min ; 1 min = 60 s. Pour convertir des minutes en heures, divise par 60.',
+  dur:'Passe par l\'heure ronde : d\'abord jusqu\'à l\'heure pile, puis jusqu\'à l\'arrivée.'},
+ gen(t){
+  const hm=(h,m)=>`${h} h${m?' '+String(m).padStart(2,'0'):''}`,du=m=>{const h=Math.floor(m/60),r=m%60;return h?`${h} h${r?' '+r+' min':''}`:`${r} min`};
+  if(t==='div'){const b=R(3,12),q=R(12,99),r=R(0,b-1),a=b*q+r,k=R(0,1);
+   if(k===0)return{e:`Division euclidienne de ${nf(a)} par ${b} : quotient ?`,txt:1,ans:N(q),ds:[q+1,q-1,q+r,r].filter(x=>x!==q&&x>=0).map(x=>N(x)),fix:[`${nf(a)} = ${b} × ${q} + ${r}`],sep:''};
+   return{e:`Division euclidienne de ${nf(a)} par ${b} : reste ?`,txt:1,ans:N(r),ds:[r+b,(r+1)%b,b-r,q].filter(x=>x!==r).map(x=>N(x)),fix:[`${nf(a)} = ${b} × ${q} + ${r} avec ${r} < ${b}`],sep:''}}
+  if(t==='crit'){const d=pick([2,3,5,9,10]);let n;do{n=R(100,9999)}while(false);
+   const ok=pick([true,false]);if(ok){n=d*R(Math.ceil(100/d),Math.floor(9999/d))}else{while(n%d===0)n++}
+   const s=String(n).split('').reduce((a,c)=>a+ +c,0);
+   const why=d===2?(ok?'son chiffre des unités est pair':'son chiffre des unités est impair'):d===5?(ok?'il finit par 0 ou 5':'il ne finit ni par 0 ni par 5'):d===10?(ok?'il finit par 0':'il ne finit pas par 0'):`la somme des chiffres vaut ${s}${ok?'':', qui n\'est pas'} divisible par ${d}`;
+   return{e:`${nf(n)} est-il divisible par ${d} ?`,txt:1,n:2,ans:T(ok?'Oui':'Non'),ds:[T(ok?'Non':'Oui')],fix:[`${ok?'Oui':'Non'} : ${why}.`],sep:''}}
+  if(t==='mult'){const k=R(0,1);
+   if(k===0){const b=R(3,9),m=b*R(3,12),w=[m+1,m+2,m-1,m+b-1].filter(x=>x%b!==0);return{e:`Lequel est un multiple de ${b} ?`,txt:1,ans:N(m),ds:w.slice(0,3).map(x=>N(x)),fix:[`${m} = ${b} × ${m/b}`],sep:''}}
+   const n=pick([12,18,20,24,30,36]),dv=[];for(let i=1;i<=n;i++)if(n%i===0)dv.push(i);const nd=[];for(let i=2;i<n;i++)if(n%i)nd.push(i);
+   const g=pick(dv.filter(x=>x>1&&x<n));return{e:`Lequel est un diviseur de ${n} ?`,txt:1,ans:N(g),ds:shuf(nd).slice(0,3).map(x=>N(x)),fix:[`${n} = ${g} × ${n/g}. Diviseurs de ${n} : ${dv.join(' ; ')}`],sep:''}}
+  if(t==='conv'){const k=R(0,3);
+   if(k===0){const h=R(2,6),m=R(5,55);const v=h*60+m;return{e:`${h} h ${m} min = ? min`,txt:1,ans:T(v+' min'),ds:[h*100+m,h*60,h+m].map(x=>T(x+' min')),fix:[`${h} × 60 + ${m} = ${v} min`],sep:''}}
+   if(k===1){const v=R(65,300);if(v%60===0)throw Error('r');const h=Math.floor(v/60),r=v%60;return{e:`${v} min = ?`,txt:1,ans:T(`${h} h ${r} min`),ds:[`${Math.floor(v/100)} h ${v%100} min`,`${h+1} h ${r} min`,`${h} h ${60-r} min`,`${h-1} h ${r} min`].map(T),fix:[`${v} = 60 × ${h} + ${r}`],sep:''}}
+   if(k===2){const m=R(2,9),s=R(5,55),v=m*60+s;return{e:`${m} min ${s} s = ? s`,txt:1,ans:T(v+' s'),ds:[m*100+s,m+s,m*60].map(x=>T(x+' s')),fix:[`${m} × 60 + ${s} = ${v} s`],sep:''}}
+   const h=R(1,4);return{e:`${h} h = ? s`,txt:1,ans:T(nf(h*3600)+' s'),ds:[h*60,h*600,h*36000].map(x=>T(nf(x)+' s')),fix:[`1 h = 3 600 s donc ${h} h = ${nf(h*3600)} s`],sep:''}}
+  const h1=R(7,18),m1=R(5,55),d=R(25,200),t1=h1*60+m1,t2=t1+d,k=R(0,1),h2=Math.floor(t2/60),m2=t2%60;
+  if(k===0){const r=60-m1;return{e:`Départ ${hm(h1,m1)}, arrivée ${hm(h2,m2)}. Durée ?`,txt:1,ans:T(du(d)),ds:[du(d+40),du(d+60),du(Math.abs(d-60)||5),du(d+10)].map(T),fix:[`${hm(h1,m1)} → ${h1+1} h : ${r} min ; puis ${du(d-r)}. Total : ${du(d)}`],sep:''}}
+  return{e:`Départ ${hm(h1,m1)}, le trajet dure ${du(d)}. Heure d'arrivée ?`,txt:1,ans:T(hm(h2,m2)),ds:[hm(h2+1,m2),hm(h2,(m2+40)%60),hm(Math.max(h2-1,0),m2),hm(h2,(m2+10)%60)].map(T),fix:[`${hm(h1,m1)} + ${du(d)} = ${hm(h2,m2)}`],sep:''}
+ }});
+
+// 6e Ch09 Fractions (1)
+GAMES.push({id:'6e-frac1',niv:'6e',chap:'Ch09 Fractions (1)',dir:'6e/Séquences 2026-2027/Ch09 Fractions (1)',
+ titre:'La pizzeria des fractions',pic:'mur',col:['#ef6c00','#b53d00'],unite:k=>`${k} part${k>1?'s':''} de pizza sur 8`,gagne:'Pizzas servies',
+ regle:'Chaque bonne réponse sert une part de pizza. 8 parts = +50 points.',
+ themes:{lire:'Lire une fraction',quot:'Fraction quotient',dec:'Écriture décimale',dro:'Droite graduée',eg:'Fractions égales'},
+ hints:{lire:'Le dénominateur = nombre de parts égales ; le numérateur = nombre de parts coloriées.',
+  quot:'b × (a/b) = a : le nombre manquant dans b × … = a est a/b.',
+  dec:'1/2 = 0,5 ; 1/4 = 0,25 ; 3/4 = 0,75 ; 1/5 = 0,2. Sinon, pose la division a ÷ b.',
+  dro:'Compte en combien de parts est partagée chaque unité : c\'est le dénominateur.',
+  eg:'On multiplie (ou on divise) le numérateur et le dénominateur par le même nombre.'},
+ gen(t){
+  const Fo=(n,d)=>O(frs(n,d),'f'+n+'/'+d);
+  if(t==='lire'){const n=pick([3,4,5,6,8]),k=R(1,n-1),kind=R(0,1);let s='';
+   if(kind===0){const cx=70,cy=60,r=48;for(let i=0;i<n;i++){const a1=-Math.PI/2+2*Math.PI*i/n,a2=-Math.PI/2+2*Math.PI*(i+1)/n;
+     s+=`<path d="M${cx},${cy} L${cx+r*Math.cos(a1)},${cy+r*Math.sin(a1)} A${r},${r} 0 0 1 ${cx+r*Math.cos(a2)},${cy+r*Math.sin(a2)} Z" fill="${i<k?'#ffb74d':'#fff'}" stroke="#2b3a55" stroke-width="2"/>`}}
+   else{const w=180/n;for(let i=0;i<n;i++)s+=`<rect x="${10+i*w}" y="40" width="${w}" height="40" fill="${i<k?'#ffb74d':'#fff'}" stroke="#2b3a55" stroke-width="2"/>`}
+   return{fig:SV(kind?200:140,120,s),e:'Quelle fraction est coloriée ?',txt:1,ans:Fo(k,n),ds:[Fo(n,k),Fo(n-k,n),Fo(k,n+1),Fo(k+1,n)],fix:[`${n} parts égales, ${k} coloriée${k>1?'s':''} : ${k}/${n}`],sep:''}}
+  if(t==='quot'){const b=R(3,9);let a=R(2,20);if(a%b===0)a++;const k=R(0,1);
+   if(k===0)return{e:`${b} × … = ${a}`,txt:1,ans:Fo(a,b),ds:[Fo(b,a),N(a-b),Fo(a,b+1)].concat([N(a*b)]),fix:[`${b} × ${a}/${b} = ${a}`],sep:''};
+   return{e:`${frs(a,b)} × ${b} = ?`,txt:1,ans:N(a),ds:[N(b),N(a*b),Fo(a,b),N(a+b)],fix:[`(a/b) × b = a, donc ${a}`],sep:''}}
+  if(t==='dec'){const [n,d]=pick([[1,2],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[7,10],[3,2],[5,4],[7,4],[9,4],[7,2],[1,8],[3,8],[13,10],[9,5],[11,4]]),v=n/d;
+   return{e:`${frs(n,d)} = ?`,txt:1,ans:N(v),ds:[Number(n+'.'+d),Number(d+'.'+n),rnd(d/n,3),rnd(v*10,3)].filter(x=>x!==v).map(x=>N(x)),fix:[`${n} ÷ ${d} = ${nf(v)}`],sep:''}}
+  if(t==='dro'){const d=pick([2,3,4,5,6]),U=Math.ceil(10/d)>3?3:2,k=R(1,U*d-1);if(k%d===0)throw Error('r');const W=40+U*d*22;let s=ln([15,50],[W-10,50],'#222',2)+`<path d="M${W-10},45 L${W-2},50 L${W-10},55Z" fill="#222"/>`;
+   for(let i=0;i<=U*d;i++){const x=20+i*22,big=i%d===0;s+=ln([x,big?40:44],[x,big?60:56],'#222',big?2:1.2);if(big)s+=`<text x="${x}" y="78" text-anchor="middle" font-size="15">${i/d}</text>`}
+   s+=`<circle cx="${20+k*22}" cy="50" r="5" fill="#d32f2f"/><text x="${20+k*22}" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#d32f2f">A</text>`;
+   return{fig:SV(W,90,s),e:'Abscisse du point A ?',txt:1,ans:Fo(k,d),ds:[Fo(k,d+1),Fo(k+1,d),Fo(d,k),Fo(k-1,d)].filter(o=>o.k!=='f0/'+d),fix:[`Chaque unité est partagée en ${d} ; A est à ${k} graduations de 0 : ${k}/${d}`],sep:''}}
+  const [n,d]=pick([[1,2],[1,3],[2,3],[1,4],[3,4],[2,5],[3,5],[5,6],[3,7]]),m=R(2,6),k=R(0,1);
+  if(k===0)return{e:`${frs(n,d)} = ${frs('?',d*m)}`,txt:1,ans:N(n*m),ds:[N(n+m),N(n*m+1),N(d*m-n),N(n*(m+1))],fix:[`${d} × ${m} = ${d*m}, donc ${n} × ${m} = ${n*m}`],sep:''};
+  return{e:`${frs(n*m,d*m)} = ?`,txt:1,ans:Fo(n,d),ds:[Fo(n+1,d),Fo(n,d+1),Fo(d,n),Fo(n*m-1,d*m)],fix:[`On divise en haut et en bas par ${m} : ${n}/${d}`],sep:''}
+ }});
+
+// 6e Ch10 Pensée informatique (1)
+GAMES.push({id:'6e-algo1',niv:'6e',chap:'Ch10 Pensée informatique (1)',dir:'6e/Séquences 2026-2027/Ch10 Pensée informatique (1)',
+ titre:'Le robot du labyrinthe',pic:'mur',col:['#3949ab','#00227b'],unite:k=>`${k} case${k>1?'s':''} parcourue${k>1?'s':''} sur 8`,gagne:'Labyrinthes réussis',
+ regle:'Chaque bonne réponse fait avancer le robot d\'une case. 8 cases = +50 points.',
+ themes:{suiv:'Suivre un programme',court:'Chemin le plus court',boucle:'Boucles',poly:'Tracer des polygones',compte:'Compter les actions'},
+ hints:{suiv:'Déplace le robot case par case en suivant les flèches dans l\'ordre.',
+  court:'Compte les cases à parcourir horizontalement, puis verticalement, et additionne.',
+  boucle:'« répéter 3 fois (→ ↑) » = → ↑ → ↑ → ↑ : on recopie le bloc autant de fois que demandé.',
+  poly:'Pour un polygone régulier à n côtés : on tourne de 360 ÷ n degrés à chaque sommet.',
+  compte:'Dans une boucle « répéter n fois », chaque instruction est exécutée n fois.'},
+ gen(t){
+  const A={'→':[1,0],'←':[-1,0],'↑':[0,1],'↓':[0,-1]},C=7,Rw=5,c=26;
+  const grid=(st,lets,path)=>{let s='';for(let i=0;i<=C;i++)s+=ln([10+i*c,10],[10+i*c,10+Rw*c],'#b0c4de',1);for(let j=0;j<=Rw;j++)s+=ln([10,10+j*c],[10+C*c,10+j*c],'#b0c4de',1);
+   const P=p=>[10+(p[0]+.5)*c,10+(Rw-1-p[1]+.5)*c];
+   for(const [l,p] of lets){const q=P(p);s+=`<text x="${q[0]}" y="${q[1]+6}" text-anchor="middle" font-size="17" font-weight="bold" fill="#1b5e20">${l}</text>`}
+   const q=P(st);s+=`<path d="M${q[0]+9},${q[1]} L${q[0]-8},${q[1]-8} L${q[0]-8},${q[1]+8}Z" fill="#1565c0" stroke="#000"/>`;return SV(20+C*c,20+Rw*c,s)};
+  if(t==='suiv'){const st=[R(0,2),R(0,1)];let p=[...st],prog=[];
+   for(let i=0;i<R(4,7);i++){const opts=Object.keys(A).filter(k=>{const n=[p[0]+A[k][0],p[1]+A[k][1]];return n[0]>=0&&n[0]<C&&n[1]>=0&&n[1]<Rw&&!(n[0]===st[0]&&n[1]===st[1])});const k=pick(opts);prog.push(k);p=[p[0]+A[k][0],p[1]+A[k][1]]}
+   const L=['A','B','C','D'],others=[];while(others.length<3){const q=[R(0,C-1),R(0,Rw-1)];if((q[0]!==p[0]||q[1]!==p[1])&&(q[0]!==st[0]||q[1]!==st[1])&&!others.some(o=>o[0]===q[0]&&o[1]===q[1]))others.push(q)}
+   const pos=shuf([p,...others]),lets=pos.map((q,i)=>[L[i],q]),good=L[pos.indexOf(p)];
+   return{fig:grid(st,lets),e:`Programme : ${prog.join(' ')}. Où arrive le robot ?`,txt:1,ans:T(good),ds:L.filter(x=>x!==good).map(T),fix:[`En suivant ${prog.join(' ')}, le robot arrive en ${good}.`],sep:''}}
+  if(t==='court'){const st=[R(0,2),R(0,2)],g=[R(st[0]+1,C-1),R(0,Rw-1)];if(g[1]===st[1])throw Error('r');const dx=g[0]-st[0],dy=Math.abs(g[1]-st[1]),v=dx+dy;
+   return{fig:grid(st,[['★',g]]),e:'Nombre minimal de flèches pour atteindre l\'étoile ?',txt:1,ans:N(v),ds:[v+1,v-1,v+2,dx*dy].filter(x=>x!==v&&x>0).map(x=>N(x)),fix:[`${dx} vers la droite + ${dy} vers ${g[1]>st[1]?'le haut':'le bas'} = ${v}`],sep:''}}
+  if(t==='boucle'){const ks=Object.keys(A),op={'→':'←','←':'→','↑':'↓','↓':'↑'},b=[pick(ks)];b.push(pick(ks.filter(x=>x!==op[b[0]])));if(b[0]===b[1])b.push(pick(ks.filter(x=>x!==op[b[0]]&&x!==b[0])));const n=R(2,4),full=Array(n).fill(b.join(' ')).join(' ');
+   const k=R(0,1);
+   if(k===0)return{e:`répéter ${n} fois (${b.join(' ')}) = ?`,txt:1,ans:T(full),ds:[Array(n+1).fill(b.join(' ')).join(' '),b.map(x=>Array(n).fill(x).join(' ')).join(' '),b.join(' '),Array(n-1).fill(b.join(' ')).join(' ')].map(T),fix:[`On écrit ${n} fois « ${b.join(' ')} »`],sep:''};
+   return{e:`${full} = ?`,txt:1,ans:T(`répéter ${n} fois (${b.join(' ')})`),ds:[`répéter ${n+1} fois (${b.join(' ')})`,`répéter ${n*b.length} fois (${b.join(' ')})`,`répéter ${n} fois (${b[0]})`,`répéter ${n-1} fois (${b.join(' ')})`].map(T),fix:[`Le bloc « ${b.join(' ')} » apparaît ${n} fois`],sep:''}}
+  if(t==='poly'){const [n,nm]=pick([[3,'un triangle équilatéral'],[4,'un carré'],[5,'un pentagone régulier'],[6,'un hexagone régulier'],[8,'un octogone régulier'],[10,'un décagone régulier']]),a=360/n,k=R(0,1);
+   if(k===0)return{e:`Pour tracer ${nm} : répéter ${n} fois (avancer ; tourner de ? degrés)`,txt:1,ans:N(a),ds:[180/n,90,a*2,180-a].filter(x=>x!==a).map(x=>N(rnd(x,2))),fix:[`360 ÷ ${n} = ${a}°`],sep:''};
+   return{e:`répéter ${n} fois (avancer de 50 ; tourner de ${a} degrés). Figure tracée ?`,txt:1,ans:T(nm.replace(/^un /,'')),ds:['triangle équilatéral','carré','pentagone régulier','hexagone régulier','octogone régulier','décagone régulier'].filter(x=>x!==nm.replace(/^un /,'')).slice(0,4).map(T),fix:[`${n} côtés et ${n} × ${a} = 360°`],sep:''}}
+  const n=R(3,10),p=pick([10,20,25,30,50]),k=R(0,1);
+  if(k===0)return{e:`répéter ${n} fois (avancer de ${p} pas ; dire « Bip »). Distance totale ?`,txt:1,ans:T(nf(n*p)+' pas'),ds:[n+p,p,n*p+p,(n-1)*p].map(x=>T(nf(x)+' pas')),fix:[`${n} × ${p} = ${nf(n*p)} pas`],sep:''};
+  return{e:`répéter ${n} fois (avancer de ${p} pas ; dire « Bip »). Combien de « Bip » ?`,txt:1,ans:N(n),ds:[n+1,n-1,n*p,2*n].map(x=>N(x)),fix:[`Le bloc est exécuté ${n} fois : ${n} « Bip »`],sep:''}
+ }});
+
+// 6e Ch11 Multiplication des décimaux
+GAMES.push({id:'6e-multdec',niv:'6e',chap:'Ch11 Multiplication des décimaux',dir:'6e/Séquences 2026-2027/Ch11 Multiplication des décimaux',
+ titre:'Le marché aux virgules',pic:'mur',col:['#2e7d32','#005005'],unite:k=>`${k} cagette${k>1?'s':''} sur 8`,gagne:'Étals remplis',
+ regle:'Chaque bonne réponse remplit une cagette du marché. 8 cagettes = +50 points.',
+ themes:{virg:'Placer la virgule',ment:'Calcul mental',og:'Ordre de grandeur',comp:'Plus grand ou plus petit ?',pb:'Prix et aires'},
+ hints:{virg:'Le produit a autant de chiffres après la virgule que les deux facteurs réunis.',
+  ment:'0,5 × 8 = 4 (la moitié) ; 0,1 × a = a ÷ 10 ; 0,25 × 4 = 1.',
+  og:'Arrondis chaque facteur à un nombre simple, puis multiplie.',
+  comp:'Multiplier par un nombre plus grand que 1 agrandit ; par un nombre plus petit que 1 diminue.',
+  pb:'Prix = prix au kg × masse ; aire du rectangle = longueur × largeur.'},
+ gen(t){
+  if(t==='virg'){const a=R(11,99),b=R(11,99),p=a*b,da=R(0,2),db=R(1,2);const x=a/10**da,y=b/10**db,v=rnd(p/10**(da+db),6);
+   return{e:`${a} × ${b} = ${nf(p)}, donc ${nf(x)} × ${nf(y)} = ?`,txt:1,ans:N(v,6),ds:[v*10,v/10,v*100,v/100].map(z=>N(rnd(z,7),7)),fix:[`${da+db} chiffre${da+db>1?'s':''} après la virgule : ${nf(v,6)}`],sep:''}}
+  if(t==='ment'){const [a,b]=pick([[0.5,R(2,40)*2],[0.1,R(2,99)],[0.2,R(2,9)/10],[0.3,R(2,9)/10],[0.25,4*R(1,9)],[1.5,R(2,9)*2],[0.4,R(2,9)/10],[0.5,R(3,9)/10]]),v=rnd(a*b,6);
+   return{e:`${nf(a)} × ${nf(b)} = ?`,txt:1,ans:N(v),ds:[v*10,v/10,a+b,v*100].map(z=>N(rnd(z,6))),fix:[`${nf(a)} × ${nf(b)} = ${nf(v)}`],sep:''}}
+  if(t==='og'){const a=R(2,9)*10-R(1,4)/10+0.0,b=R(2,9)+pick([-0.1,0.1,-0.2,0.2]),v=rnd(a*b,4),A=Math.round(a/10)*10,B=Math.round(b);
+   return{e:`${nf(rnd(a,1))} × ${nf(rnd(b,1))} est proche de :`,txt:1,ans:N(A*B),ds:[A*B*10,A*B/10,A+B,A*B*100].map(z=>N(z)),fix:[`≈ ${A} × ${B} = ${A*B} (valeur exacte : ${nf(rnd(rnd(a,1)*rnd(b,1),4))})`],sep:''}}
+  if(t==='comp'){const a=R(12,95),b=pick([0.2,0.5,0.9,0.99,1.01,1.1,1.5,2.3,0.05]),g=b>1;
+   return{e:`${a} × ${nf(b)} est…`,txt:1,n:2,ans:T(g?`plus grand que ${a}`:`plus petit que ${a}`),ds:[T(g?`plus petit que ${a}`:`plus grand que ${a}`)],fix:[`On multiplie par ${nf(b)}, ${g?'plus grand':'plus petit'} que 1.`],sep:''}}
+  const k=R(0,1);
+  if(k===0){const p=pick([1.5,2.4,3.2,4.5,2.8,6.5]),m=pick([0.5,1.5,2,2.5,0.25,3]),v=rnd(p*m,4);return{e:`${nf(m)} kg à ${nf(p,2)} € le kg. Prix ?`,txt:1,ans:Nu(v,'€'),ds:[p+m,v*10,v/10,p*m+p].map(z=>Nu(rnd(z,4),'€')),fix:[`${nf(p)} × ${nf(m)} = ${nf(v)} €`],sep:''}}
+  const L=R(21,60)/10,l=R(11,40)/10,v=rnd(L*l,4);return{e:`Aire d'un rectangle de ${nf(L)} m sur ${nf(l)} m ?`,txt:1,ans:Nu(v,'m²'),ds:[rnd(2*(L+l),4),rnd(L+l,4),rnd(v*10,4),rnd(v/10,4)].map(z=>Nu(z,'m²')),fix:[`${nf(L)} × ${nf(l)} = ${nf(v)} m²`],sep:''}
+ }});
+
+// 6e Ch12 Triangles
+GAMES.push({id:'6e-tri',niv:'6e',chap:'Ch12 Triangles',dir:'6e/Séquences 2026-2027/Ch12 Triangles',
+ titre:'Les voiles du catamaran',pic:'mur',col:['#0277bd','#004c8c'],unite:k=>`${k} voile${k>1?'s':''} hissée${k>1?'s':''} sur 8`,gagne:'Régates gagnées',
+ regle:'Chaque bonne réponse hisse une voile triangulaire. 8 voiles = +50 points.',
+ themes:{somme:'Somme des angles',iso:'Triangle isocèle',rect:'Triangle rectangle',nat:'Nature d\'un triangle',ineg:'Construire ou pas ?'},
+ hints:{somme:'La somme des trois angles d\'un triangle vaut 180°.',
+  iso:'Dans un triangle isocèle, les deux angles à la base sont égaux.',
+  rect:'Dans un triangle rectangle, les deux angles aigus font 90° à eux deux.',
+  nat:'Isocèle : 2 côtés (ou 2 angles) égaux ; équilatéral : 3 ; rectangle : un angle droit.',
+  ineg:'Possible si la plus grande longueur est plus petite que la somme des deux autres.'},
+ gen(t){const Dg=x=>O(x+'°','d'+x);
+  const tri=(a,b,lab)=>{const ta=Math.tan(a*Math.PI/180),tb=Math.tan(b*Math.PI/180),L=Math.min(210,115*(ta+tb)/(ta*tb)),x0=130-L/2,x1=x0+L,x=x0+L*tb/(ta+tb),y=(x-x0)*ta;
+   const Q=[[x0,132],[x1,132],[x,132-y]];
+   let s2=`<polygon points="${Q.map(p=>p.join(',')).join(' ')}" fill="#e3f2fd" stroke="#1e3a5f" stroke-width="2.5"/>`;
+   lab.forEach((l,i)=>{if(!l)return;const c=[(Q[0][0]+Q[1][0]+Q[2][0])/3,(Q[0][1]+Q[1][1]+Q[2][1])/3],p=Q[i],d=[c[0]-p[0],c[1]-p[1]],n=Math.hypot(...d);s2+=`<text x="${p[0]+d[0]/n*30}" y="${p[1]+d[1]/n*30+5}" text-anchor="middle" font-size="15" font-weight="bold" fill="${l==='?'?'#d32f2f':'#1565c0'}">${l}</text>`});
+   return SV(260,145,s2)};
+  if(t==='somme'){const a=R(30,80),b=R(30,80),c=180-a-b;return{fig:tri(a,b,[a+'°',b+'°','?']),e:'Mesure de l\'angle marqué « ? » ?',txt:1,ans:Dg(c),ds:[360-a-b,90-Math.min(a,b)+5,c+10,c-10].filter(x=>x>0&&x!==c).map(x=>Dg(x)),fix:[`180 − ${a} − ${b} = ${c}°`],sep:''}}
+  if(t==='iso'){const k=R(0,1);if(k===0){const s=2*R(10,70),b=(180-s)/2;return{e:`Triangle isocèle, angle au sommet ${s}°. Angle à la base ?`,txt:1,ans:Dg(b),ds:[180-s,s,b+10,(180-s)].map(x=>Dg(x)).concat([Dg(s/2)]),fix:[`(180 − ${s}) ÷ 2 = ${b}°`],sep:''}}
+   const b=R(25,85),s=180-2*b;return{fig:tri(b,b,[b+'°','','?']),e:'Triangle isocèle : angle au sommet ?',txt:1,ans:Dg(s),ds:[180-b,b,90-b+1,s+20].filter(x=>x!==s&&x>0).map(x=>Dg(x)),fix:[`180 − 2 × ${b} = ${s}°`],sep:''}}
+  if(t==='rect'){const a=R(15,75),v=90-a;return{e:`Triangle rectangle avec un angle de ${a}°. Le troisième angle ?`,txt:1,ans:Dg(v),ds:[180-a,180-90-a+10,a,90+a].filter(x=>x!==v).map(x=>Dg(x)),fix:[`90 − ${a} = ${v}°`],sep:''}}
+  if(t==='nat'){const c=pick([['60°, 60° et 60°','équilatéral'],['90°, 45° et 45°','rectangle isocèle'],['30°, 75° et 75°','isocèle'],['90°, 30° et 60°','rectangle'],['40°, 70° et 70°','isocèle'],['90°, 35° et 55°','rectangle'],['50°, 60° et 70°','quelconque'],['20°, 80° et 80°','isocèle']]);
+   return{e:`Angles : ${c[0]}. Nature du triangle ?`,txt:1,ans:T(c[1]),ds:['équilatéral','rectangle isocèle','isocèle','rectangle','quelconque'].filter(x=>x!==c[1]).map(T),fix:[`Angles ${c[0]} : ${c[1]}.`],sep:''}}
+  let a=R(2,9),b=R(2,9),c=pick([a+b-R(1,3),a+b+R(1,3),a+b]);if(c<=Math.max(a,b)-0)c=a+b+1;const ok=c<a+b;
+  return{e:`Peut-on construire un triangle de côtés ${a} cm, ${b} cm et ${c} cm ?`,txt:1,n:2,ans:T(ok?'Oui':'Non'),ds:[T(ok?'Non':'Oui')],fix:[ok?`${c} < ${a} + ${b} = ${a+b} : oui.`:`${c} ${c===a+b?'=':'>'} ${a} + ${b} : non${c===a+b?' (points alignés)':''}.`],sep:''}
+ }});
+
+// 6e Ch13 Statistiques
+GAMES.push({id:'6e-stats',niv:'6e',chap:'Ch13 Statistiques',dir:'6e/Séquences 2026-2027/Ch13 Statistiques',
+ titre:'Le sondage de la cour',pic:'mur',col:['#ad1457','#78002e'],unite:k=>`${k} bulletin${k>1?'s':''} dépouillé${k>1?'s':''} sur 8`,gagne:'Sondages terminés',
+ regle:'Chaque bonne réponse dépouille un bulletin. 8 bulletins = +50 points.',
+ themes:{barre:'Lire un diagramme',total:'Effectif total',manq:'Effectif manquant',cell:'Le tableur',type:'Choisir un graphique'},
+ hints:{barre:'Lis la hauteur de la barre sur l\'axe vertical (attention à la graduation).',
+  total:'L\'effectif total est la somme de tous les effectifs.',
+  manq:'Effectif manquant = effectif total − somme des autres effectifs.',
+  cell:'La lettre donne la colonne, le nombre donne la ligne.',
+  type:'Comparer : diagramme en barres. Évolution dans le temps : graphique en ligne.'},
+ gen(t){
+  const cats=pick([['Foot','Judo','Danse','Tennis'],['Bleu','Rouge','Vert','Noir'],['Chien','Chat','Lapin','Poisson'],['Bus','Vélo','À pied','Voiture']]);
+  if(t==='barre'){const st=pick([1,2,5]),v=cats.map(()=>st*R(1,8)),i=R(0,3),M=Math.max(...v),H=120,sc=H/(M+st);let s='';
+   for(let y=0;y<=M+st;y+=st){const Y=140-y*sc;s+=ln([40,Y],[250,Y],'#ddd',1)+`<text x="34" y="${Y+4}" text-anchor="end" font-size="11">${y}</text>`}
+   v.forEach((h,j)=>{s+=`<rect x="${55+j*50}" y="${140-h*sc}" width="32" height="${h*sc}" fill="${j===i?'#ef6c00':'#64b5f6'}"/><text x="${71+j*50}" y="156" text-anchor="middle" font-size="11">${cats[j]}</text>`});
+   return{fig:SV(260,165,s),e:`Effectif de « ${cats[i]} » ?`,txt:1,ans:N(v[i]),ds:[v[i]+st,v[i]-st,v[i]/st,v[i]+2*st].filter(x=>x>0&&x!==v[i]).map(x=>N(x)),fix:[`La barre « ${cats[i]} » monte à ${v[i]}.`],sep:''}}
+  if(t==='total'){const v=cats.map(()=>R(2,15)),s=v.reduce((a,b)=>a+b);return{e:cats.map((c,j)=>`${c} : ${v[j]}`).join(' ; ')+'. Effectif total ?',txt:1,ans:N(s),ds:[s+1,s-1,s+10,Math.max(...v)].filter(x=>x!==s).map(x=>N(x)),fix:[v.join(' + ')+' = '+s],sep:''}}
+  if(t==='manq'){const v=cats.map(()=>R(2,12)),s=v.reduce((a,b)=>a+b),i=R(0,3);return{e:cats.map((c,j)=>`${c} : ${j===i?'?':v[j]}`).join(' ; ')+`. Total : ${s}. Valeur de « ? » ?`,txt:1,ans:N(v[i]),ds:[v[i]+1,v[i]-1,v[i]+2,s-v[i]].filter(x=>x>0&&x!==v[i]).map(x=>N(x)),fix:[`${s} − ${v.filter((_,j)=>j!==i).join(' − ')} = ${v[i]}`],sep:''}}
+  if(t==='cell'){const P=['Inès','Yanis','Léa','Adam','Maya'],ag=P.map(()=>R(10,12)),col=R(0,1),row=R(2,6),L='AB'[col];
+   let s='';const cw=[0,24,84];['','A','B'].forEach((h,j)=>{s+=`<rect x="${10+[0,24,104][j]}" y="8" width="${[24,80,60][j]}" height="20" fill="#e0e0e0" stroke="#999"/><text x="${10+[0,24,104][j]+[12,40,30][j]}" y="22" text-anchor="middle" font-size="12">${h}</text>`});
+   for(let r=1;r<=6;r++){const y=8+r*20;const vals=[r,r===1?'Prénom':P[r-2],r===1?'Âge':ag[r-2]];vals.forEach((v,j)=>{s+=`<rect x="${10+[0,24,104][j]}" y="${y}" width="${[24,80,60][j]}" height="20" fill="${j===0?'#e0e0e0':'#fff'}" stroke="#999"/><text x="${10+[0,24,104][j]+[12,40,30][j]}" y="${y+14}" text-anchor="middle" font-size="12">${v}</text>`})}
+   const good=col===0?P[row-2]:String(ag[row-2]);const opts=col===0?P.filter(x=>x!==good):[...new Set(P.slice(0,3).concat(['10','11','12']).filter(x=>x!==good))];
+   return{fig:SV(180,150,s),e:`Que contient la cellule ${L}${row} ?`,txt:1,ans:T(good),ds:shuf(opts).map(T),fix:[`Colonne ${L}, ligne ${row} : ${good}.`],sep:''}}
+  const c=pick([['l\'évolution de la température dans la journée','un graphique en ligne'],['le nombre d\'élèves par sport préféré','un diagramme en barres'],['l\'évolution du nombre d\'habitants d\'une ville de 1950 à 2020','un graphique en ligne'],['les ventes de quatre parfums de glace','un diagramme en barres'],['la taille d\'un enfant mois après mois','un graphique en ligne'],['le nombre de médailles de cinq pays','un diagramme en barres']]);
+  return{e:`Pour représenter ${c[0]}, on choisit plutôt :`,txt:1,n:2,ans:T(c[1]),ds:[T(c[1]==='un graphique en ligne'?'un diagramme en barres':'un graphique en ligne')],fix:[c[1]==='un graphique en ligne'?'C\'est une évolution dans le temps.':'On compare des effectifs.'],sep:''}
+ }});
+
+// 6e Ch14 Pré-algèbre
+GAMES.push({id:'6e-prealg',niv:'6e',chap:'Ch14 Pré-algèbre',dir:'6e/Séquences 2026-2027/Ch14 Pré-algèbre',
+ titre:'Les allumettes du magicien',pic:'mur',col:['#6d4c41','#40241a'],unite:k=>`${k} tour${k>1?'s':''} de magie sur 8`,gagne:'Spectacles réussis',
+ regle:'Chaque bonne réponse réussit un tour de magie. 8 tours = +50 points.',
+ themes:{suite:'Étape suivante',etape:'Étape lointaine',trou:'Égalités à trou',prog:'Programme à l\'envers',barre:'Schémas en barres'},
+ hints:{suite:'Cherche ce qu\'on ajoute à chaque étape.',
+  etape:'Valeur de l\'étape 1 + (numéro − 1) × ce qu\'on ajoute.',
+  trou:'Utilise l\'opération inverse : + ↔ −, × ↔ ÷.',
+  prog:'Remonte le programme en faisant les opérations inverses dans l\'ordre inverse.',
+  barre:'Retire d\'abord la partie connue, puis partage en parts égales.'},
+ gen(t){
+  if(t==='suite'||t==='etape'){const a=R(2,9),d=R(2,7),L=[0,1,2,3].map(i=>a+i*d);
+   if(t==='suite'){const v=a+4*d;return{e:`Motif : ${L.join(' ; ')} ; … Étape suivante ?`,txt:1,ans:N(v),ds:[v+1,v-1,v+d,L[3]+a].filter(x=>x!==v).map(x=>N(x)),fix:[`On ajoute ${d} : ${L[3]} + ${d} = ${v}`],sep:''}}
+   const n=pick([10,12,15,20,25]),v=a+(n-1)*d;return{e:`Étape 1 : ${a} allumettes, puis on en ajoute ${d} à chaque étape. Étape ${n} ?`,txt:1,ans:N(v),ds:[a+n*d,n*d,a*n,v+d].filter(x=>x!==v).map(x=>N(x)),fix:[`${a} + ${n-1} × ${d} = ${v}`],sep:''}}
+  if(t==='trou'){const k=R(0,3),x=R(3,60),b=R(3,12);let e,fx;
+   if(k===0){const c=x+b*7;e=`… + ${b*7} = ${c}`;fx=`${c} − ${b*7} = ${x}`}
+   else if(k===1){e=`${b} × … = ${b*x}`;fx=`${b*x} ÷ ${b} = ${x}`}
+   else if(k===2){e=`… − ${b*3} = ${x}`;fx=`${x} + ${b*3} = ${x+b*3}`}
+   else{e=`… ÷ ${b} = ${x}`;fx=`${x} × ${b} = ${x*b}`}
+   const v=k===2?x+b*3:k===3?x*b:x;return{e,txt:1,ans:N(v),ds:[v+1,v-1,v+b,Math.abs(v-2*b)+1,v*2].filter(z=>z!==v&&z>0).map(z=>N(z)),fix:[fx],sep:''}}
+  if(t==='prog'){const m=R(2,9),a=R(1,15),x=R(2,20),r=m*x+a;return{e:`Je choisis un nombre, je le multiplie par ${m}, puis j'ajoute ${a}. J'obtiens ${r}. Mon nombre ?`,txt:1,ans:N(x),ds:[x+1,(r+a)/m,r-a,Math.round(r/m)].filter(z=>z!==x&&Number.isInteger(z)).map(z=>N(z)),fix:[`${r} − ${a} = ${r-a} ; ${r-a} ÷ ${m} = ${x}`],sep:''}}
+  const k=R(0,1);
+  if(k===0){const n=R(3,6),p=R(4,25),c=R(3,20),tot=n*p+c;let s='';const W=240,w=(W-40)/(n+0.8);for(let i=0;i<n;i++)s+=`<rect x="${10+i*w}" y="40" width="${w}" height="30" fill="#fde2e2" stroke="#2b3a55" stroke-width="2"/><text x="${10+i*w+w/2}" y="60" text-anchor="middle" font-size="14" fill="#d32f2f" font-weight="bold">?</text>`;
+   s+=`<rect x="${10+n*w}" y="40" width="${0.8*w}" height="30" fill="#fff3d6" stroke="#2b3a55" stroke-width="2"/><text x="${10+n*w+0.4*w}" y="60" text-anchor="middle" font-size="12">${c} €</text>`+`<text x="${10+(n+0.8)*w/2}" y="28" text-anchor="middle" font-size="14" font-weight="bold">${tot} €</text>`;
+   return{fig:SV(W,85,s),e:`${n} objets identiques et un article à ${c} € coûtent ${tot} €. Prix d'un objet ?`,txt:1,ans:Nu(p,'€'),ds:[Math.round(tot/n),p+c,tot-c,p+1].filter(z=>z!==p).map(z=>Nu(z,'€')),fix:[`${tot} − ${c} = ${tot-c} ; ${tot-c} ÷ ${n} = ${p} €`],sep:''}}
+  const a=R(5,30),d=R(2,12),s=2*a+d;return{e:`Deux enfants ont ${s} billes à eux deux. L'un en a ${d} de plus que l'autre. Combien en a le plus petit ?`,txt:1,ans:N(a),ds:[a+d,s/2,a-1,s-d].filter(z=>z!==a&&Number.isInteger(z)).map(z=>N(z)),fix:[`${s} − ${d} = ${s-d} ; ${s-d} ÷ 2 = ${a}`],sep:''}
+ }});
+
+// 6e Ch15 Fractions (2)
+GAMES.push({id:'6e-frac2',niv:'6e',chap:'Ch15 Fractions (2)',dir:'6e/Séquences 2026-2027/Ch15 Fractions (2)',
+ titre:'La boulangerie des parts',pic:'mur',col:['#c2185b','#8c0032'],unite:k=>`${k} tarte${k>1?'s':''} vendue${k>1?'s':''} sur 8`,gagne:'Fournées vendues',
+ regle:'Chaque bonne réponse vend une tarte. 8 tartes = +50 points.',
+ themes:{comp:'Comparer',add:'Additionner, soustraire',mult:'Multiplier par un entier',qte:'Fraction d\'une quantité',pb:'Problèmes'},
+ hints:{comp:'Même dénominateur : compare les numérateurs. Sinon, écris-les avec le même dénominateur.',
+  add:'Même dénominateur : on additionne les numérateurs et on garde le dénominateur.',
+  mult:'On multiplie seulement le numérateur.',
+  qte:'Divise par le dénominateur, puis multiplie par le numérateur.',
+  pb:'Cherche d\'abord ce que vaut une part.'},
+ gen(t){
+  const Fo=(n,d)=>O(frs(n,d),'f'+n+'/'+d);
+  if(t==='comp'){const d=pick([2,3,4,5]),m=pick([2,3]),D=d*m,a=R(1,d-1)||1,b=R(1,D-1);if(a*m===b)throw Error('r');const g=a*m>b;
+   return{e:`Quelle est la plus grande fraction ?`,txt:1,n:2,ans:g?Fo(a,d):Fo(b,D),ds:[g?Fo(b,D):Fo(a,d)],fix:[`${a}/${d} = ${a*m}/${D}, à comparer à ${b}/${D}`],sep:''}}
+  if(t==='add'){const d=pick([5,7,8,9,10,11,12]),k=R(0,2);
+   if(k<2){const a=R(1,d-2),b=R(1,d-1-a),s=k===0;if(!s&&a<=b)throw Error('r');const v=s?a+b:a-b;return{e:`${frs(a,d)} ${s?'+':'−'} ${frs(b,d)} = ?`,txt:1,ans:Fo(v,d),ds:[Fo(v,2*d),Fo(v,d*d),Fo(s?a*b:a+b,d),Fo(v+1,d)],fix:[`On garde ${d} : ${s?a+'+'+b:a+'−'+b} = ${v}`],sep:''}}
+   const dd=pick([2,3,4,5]),m=2,D=dd*m,a=R(1,dd-1),b=R(1,D-1-a*m);const v=a*m+b;return{e:`${frs(a,dd)} + ${frs(b,D)} = ?`,txt:1,ans:Fo(v,D),ds:[Fo(a+b,dd+D),Fo(a+b,D),Fo(v,dd),Fo(v+1,D)],fix:[`${a}/${dd} = ${a*m}/${D} ; ${a*m} + ${b} = ${v}`],sep:''}}
+  if(t==='mult'){const n=R(2,6),a=R(1,4),d=R(5,13);return{e:`${n} × ${frs(a,d)} = ?`,txt:1,ans:Fo(n*a,d),ds:[Fo(n*a,n*d),Fo(a,n*d),Fo(n+a,d),Fo(n*a,d+n)],fix:[`On multiplie le numérateur : ${n} × ${a} = ${n*a}`],sep:''}}
+  if(t==='qte'){const d=pick([2,3,4,5,6,8,10]),a=R(1,d-1),u=R(2,12),q=u*d,v=a*u;return{e:`${frs(a,d)} de ${q} = ?`,txt:1,ans:N(v),ds:[u,q-v,v+u,q*a].filter(x=>x!==v).map(x=>N(x)),fix:[`${q} ÷ ${d} = ${u} ; ${u} × ${a} = ${v}`],sep:''}}
+  const d=pick([3,4,5]),a=R(1,d-1),u=R(3,15),q=u*d,v=q-a*u,k=R(0,1);
+  if(k===0)return{e:`Un pull à ${q} € est soldé de ${frs(a,d)}. Nouveau prix ?`,txt:1,ans:Nu(v,'€'),ds:[a*u,q-a,v+u,q-d].filter(x=>x!==v).map(x=>Nu(x,'€')),fix:[`Réduction : ${q} ÷ ${d} × ${a} = ${a*u} € ; ${q} − ${a*u} = ${v} €`],sep:''};
+  return{e:`Dans une classe de ${q} élèves, ${frs(a,d)} sont externes. Combien de demi-pensionnaires ?`,txt:1,ans:N(v),ds:[a*u,u,v+1,q-a].filter(x=>x!==v).map(x=>N(x)),fix:[`Externes : ${a*u} ; ${q} − ${a*u} = ${v}`],sep:''}
+ }});
+
+// 6e Ch16 Médiatrice et bissectrice
+GAMES.push({id:'6e-medbis',niv:'6e',chap:'Ch16 Médiatrice et bissectrice',dir:'6e/Séquences 2026-2027/Ch16 Médiatrice et bissectrice',
+ titre:'Le phare entre deux ports',pic:'mur',col:['#00695c','#003d33'],unite:k=>`${k} signal${k>1?'aux':''} lumineux sur 8`,gagne:'Bateaux guidés',
+ regle:'Chaque bonne réponse allume un signal du phare. 8 signaux = +50 points.',
+ themes:{def:'Définitions',dist:'Égale distance',bis:'Bissectrice',reco:'Reconnaître la figure',circ:'Cercle circonscrit'},
+ hints:{def:'Médiatrice : perpendiculaire au segment, passant par son milieu.',
+  dist:'Un point de la médiatrice de [AB] est à la même distance de A et de B.',
+  bis:'La bissectrice partage l\'angle en deux angles égaux : on divise par 2.',
+  reco:'Cherche le codage : angle droit + milieu = médiatrice ; deux angles égaux = bissectrice.',
+  circ:'Le centre du cercle circonscrit est à l\'intersection des médiatrices.'},
+ gen(t){
+  if(t==='def'){const q=pick([['La médiatrice d\'un segment est…','perpendiculaire au segment en son milieu',['parallèle au segment','une demi-droite partant d\'une extrémité','un cercle de centre le milieu']],['La bissectrice d\'un angle…','le partage en deux angles égaux',['est perpendiculaire à un côté','passe par le milieu d\'un côté','mesure 90°']],['Le centre du cercle circonscrit est le point d\'intersection…','des médiatrices',['des bissectrices','des côtés','des hauteurs']],['Pour construire une médiatrice au compas, on trace des arcs…','de même rayon centrés en A et en B',['de rayons différents','centrés au milieu','de rayon AB ÷ 4']]]);
+   return{e:q[0],txt:1,ans:T(q[1]),ds:q[2].map(T),fix:[q[1]],sep:''}}
+  if(t==='dist'){const d=R(21,79)/10,k=R(0,1);if(k===0)return{e:`M est sur la médiatrice de [AB] et MA = ${nf(d)} cm. MB = ?`,txt:1,ans:Nu(d,'cm'),ds:[d*2,d/2,d+1].map(x=>Nu(rnd(x,2),'cm')).concat([T('on ne peut pas savoir')]),fix:[`M est à égale distance de A et B : MB = ${nf(d)} cm`],sep:''};
+   const a=R(20,60)/10,b=pick([a,a,rnd(a+R(1,9)/10,1)]),ok=a===b;return{e:`PA = ${nf(a)} cm et PB = ${nf(b)} cm. P est-il sur la médiatrice de [AB] ?`,txt:1,n:2,ans:T(ok?'Oui':'Non'),ds:[T(ok?'Non':'Oui')],fix:[ok?'PA = PB : oui.':'PA ≠ PB : non.'],sep:''}}
+  if(t==='bis'){const a=2*R(10,85),k=R(0,1);if(k===0)return{e:`On trace la bissectrice d'un angle de ${a}°. Chaque angle obtenu mesure :`,txt:1,ans:O(a/2+'°','d'+a/2),ds:[a,a*2,90-a/2,180-a].filter(x=>x>0&&x!==a/2).map(x=>O(x+'°','d'+x)),fix:[`${a} ÷ 2 = ${a/2}°`],sep:''};
+   return{e:`La bissectrice forme deux angles de ${a/2}°. L'angle mesure :`,txt:1,ans:O(a+'°','d'+a),ds:[a/2,a/4,180-a,a+90].filter(x=>x>0&&x!==a).map(x=>O(x+'°','d'+x)),fix:[`2 × ${a/2} = ${a}°`],sep:''}}
+  if(t==='reco'){const k=R(0,2);let s='';
+   if(k===0){s=ln([30,100],[210,100],'#222',2.5)+ln([120,15],[120,140],'#1565c0',2.5)+'<path d="M120,100 h10 v-10 h-10" fill="none" stroke="#222" stroke-width="1.5"/>'+ln([72,94],[78,106],'#d32f2f',2)+ln([76,94],[82,106],'#d32f2f',2)+ln([162,94],[168,106],'#d32f2f',2)+ln([166,94],[172,106],'#d32f2f',2)}
+   else if(k===1){s=ln([30,130],[220,130],'#222',2.5)+ln([30,130],[170,30],'#222',2.5)+ln([30,130],[215,75],'#1565c0',2.5)+'<path d="M80,130 A50,50 0 0 0 77,113" fill="none" stroke="#d32f2f" stroke-width="2"/><path d="M85,113 A58,58 0 0 0 78,97" fill="none" stroke="#d32f2f" stroke-width="2"/>'}
+   else{s=ln([30,100],[210,100],'#222',2.5)+ln([90,15],[150,140],'#1565c0',2.5)+ln([72,94],[78,106],'#d32f2f',2)+ln([162,94],[168,106],'#d32f2f',2)}
+   const nm=['la médiatrice du segment','la bissectrice de l\'angle','ni l\'une ni l\'autre'][k];
+   return{fig:SV(240,150,s),e:'La droite bleue est…',txt:1,ans:T(nm),ds:['la médiatrice du segment','la bissectrice de l\'angle','ni l\'une ni l\'autre'].filter(x=>x!==nm).map(T).concat([T('une parallèle au segment')]),fix:[['Angle droit et milieu : médiatrice.','Deux angles égaux : bissectrice.','Pas d\'angle droit : ce n\'est pas une médiatrice.'][k]],sep:''}}
+  const r=R(25,70)/10;return{e:`O est le centre du cercle circonscrit au triangle ABC et OA = ${nf(r)} cm. OC = ?`,txt:1,ans:Nu(r,'cm'),ds:[r*2,r/2,r+1].map(x=>Nu(rnd(x,2),'cm')),fix:[`O est à égale distance des trois sommets : OC = ${nf(r)} cm`],sep:''}
+ }});
+
+// 6e Ch17 Division décimale
+GAMES.push({id:'6e-divdec',niv:'6e',chap:'Ch17 Division décimale',dir:'6e/Séquences 2026-2027/Ch17 Division décimale',
+ titre:'Le partage des pirates',pic:'mur',col:['#4e342e','#260e04'],unite:k=>`${k} pièce${k>1?'s':''} d'or sur 8`,gagne:'Trésors partagés',
+ regle:'Chaque bonne réponse rapporte une pièce d\'or. 8 pièces = +50 points.',
+ themes:{dec:'Décimal ÷ entier',quot:'Quotient décimal',p10:'÷ 10, 100, 1 000',appr:'Valeur approchée',pb:'Partages'},
+ hints:{dec:'Pose la division ; place la virgule au quotient quand tu abaisses les dixièmes.',
+  quot:'Ajoute des zéros après la virgule : 7 = 7,00.',
+  p10:'÷ 10 : la virgule recule d\'un rang ; ÷ 100 : de deux rangs ; ÷ 1 000 : de trois.',
+  appr:'Calcule un chiffre de plus que demandé, puis arrondis.',
+  pb:'Partager équitablement = diviser.'},
+ gen(t){
+  if(t==='dec'){const b=R(2,9),q=R(11,99)/10*pick([1,1,0.1]),a=rnd(b*q,4),v=rnd(q,4);return{e:`${nf(a)} ÷ ${b} = ?`,txt:1,ans:N(v),ds:[v*10,v/10,a-b,v+0.1].map(x=>N(rnd(x,5))),fix:[`${b} × ${nf(v)} = ${nf(a)}`],sep:''}}
+  if(t==='quot'){const [a,b]=pick([[7,4],[9,4],[3,4],[13,8],[3,5],[27,6],[9,2],[11,4],[1,8],[17,5],[21,8],[5,2]]),v=a/b;return{e:`${a} ÷ ${b} = ?`,txt:1,ans:N(v),ds:[Number(Math.floor(v)+'.'+(a%b)),rnd(b/a,3),v*10,v+1].filter(x=>x!==v).map(x=>N(x)),fix:[`${a} ÷ ${b} = ${nf(v)} (car ${b} × ${nf(v)} = ${a})`],sep:''}}
+  if(t==='p10'){const a=pick([R(11,999)/10,R(1,99),R(101,9999)/100]),d=pick([10,100,1000]),v=rnd(a/d,7);return{e:`${nf(a)} ÷ ${nf(d)} = ?`,txt:1,ans:N(v,7),ds:[a*d,v*10,v/10,a/d*100].map(x=>N(rnd(x,7),7)),fix:[`La virgule recule de ${String(d).length-1} rang${d>10?'s':''} : ${nf(v,7)}`],sep:''}}
+  if(t==='appr'){const [a,b]=pick([[10,3],[20,3],[20,7],[5,6],[17,3],[19,6],[22,7],[2,3],[11,6],[25,7]]),x=a/b,v=Math.round(x*100)/100,tr=Math.floor(x*100)/100;return{e:`Valeur approchée au centième de ${a} ÷ ${b} :`,txt:1,ans:N(v),ds:[tr!==v?tr:v+0.01,Math.round(x*10)/10,rnd(v+0.1,2),rnd(b/a,2)].filter(z=>z!==v).map(z=>N(z)),fix:[`${a} ÷ ${b} = ${nf(Math.floor(x*1000)/1000)}… ≈ ${nf(v)}`],sep:''}}
+  const n=R(3,8),p=R(501,2999)/100,tot=rnd(n*p,2),k=R(0,1);
+  if(k===0)return{e:`${n} amis partagent une addition de ${nf(tot,2)} €. Part de chacun ?`,txt:1,ans:Nu(rnd(p,2),'€'),ds:[p*10,p/10,tot-n,p+1].map(x=>Nu(rnd(x,2),'€')),fix:[`${nf(tot,2)} ÷ ${n} = ${nf(p,2)} €`],sep:''};
+  const L=R(12,90)/10*n,m=rnd(L/n,3);return{e:`Un ruban de ${nf(rnd(L,2))} m est coupé en ${n} morceaux égaux. Longueur d'un morceau ?`,txt:1,ans:Nu(m,'m'),ds:[m*10,m/10,rnd(L-n,2),m+1].map(x=>Nu(rnd(x,3),'m')),fix:[`${nf(rnd(L,2))} ÷ ${n} = ${nf(m)} m`],sep:''}
+ }});
+
+// 6e Ch18 Proportionnalité
+GAMES.push({id:'6e-prop',niv:'6e',chap:'Ch18 Proportionnalité',dir:'6e/Séquences 2026-2027/Ch18 Proportionnalité',
+ titre:'La cuisine du grand chef',pic:'mur',col:['#e65100','#ac1900'],unite:k=>`${k} plat${k>1?'s':''} servi${k>1?'s':''} sur 8`,gagne:'Services réussis',
+ regle:'Chaque bonne réponse sert un plat. 8 plats = +50 points.',
+ themes:{reco:'Proportionnel ou pas ?',mult:'Linéarité multiplicative',add:'Linéarité additive',unite:'Retour à l\'unité',kilo:'Prix au kilo'},
+ hints:{reco:'Si une grandeur double, l\'autre doit doubler aussi.',
+  mult:'Si on prend 3 fois plus d\'une grandeur, l\'autre est 3 fois plus grande.',
+  add:'Additionne deux colonnes connues.',
+  unite:'Calcule d\'abord la valeur pour 1, puis multiplie.',
+  kilo:'Prix = prix au kilo × masse.'},
+ gen(t){
+  if(t==='reco'){const c=pick([['le prix et le nombre de baguettes',1],['le périmètre d\'un carré et son côté',1],['l\'âge et la taille d\'un enfant',0],['la masse de farine et le nombre de crêpes',1],['le prix d\'un taxi (prise en charge + prix au km) et la distance',0],['la pointure et l\'âge',0],['la distance parcourue à vitesse constante et la durée',1],['la note à un contrôle et le temps de révision',0]]);
+   return{e:`Proportionnalité entre ${c[0]} ?`,txt:1,n:2,ans:T(c[1]?'Oui':'Non'),ds:[T(c[1]?'Non':'Oui')],fix:[c[1]?'Oui : si l\'une double, l\'autre double.':'Non : ces grandeurs ne varient pas dans le même rapport.'],sep:''}}
+  if(t==='mult'){const a=R(2,6),p=R(2,12)*pick([1,0.5]),k=R(2,5),v=rnd(p*k,2);return{e:`${a} cahiers coûtent ${nf(p)} €. Prix de ${a*k} cahiers ?`,txt:1,ans:Nu(v,'€'),ds:[p+k,p*a*k,v+p,rnd(p*k*a,2)].filter(x=>x!==v).map(x=>Nu(rnd(x,2),'€')),fix:[`${a*k} = ${k} × ${a} : ${k} × ${nf(p)} = ${nf(v)} €`],sep:''}}
+  if(t==='add'){const a=R(2,5),b=R(2,6),u=R(2,9),pa=a*u,pb=b*u;return{e:`${a} kg → ${pa} € ; ${b} kg → ${pb} €. Prix de ${a+b} kg ?`,txt:1,ans:Nu(pa+pb,'€'),ds:[pa*pb,pa+pb+u,(a+b)*a,pb+a].filter(x=>x!==pa+pb).map(x=>Nu(x,'€')),fix:[`${a+b} = ${a} + ${b} : ${pa} + ${pb} = ${pa+pb} €`],sep:''}}
+  if(t==='unite'){const n=R(3,8),u=R(3,30)/10,m=R(2,15);if(m===n)throw Error('r');const tot=rnd(n*u,2),v=rnd(m*u,2);return{e:`${n} croissants coûtent ${nf(tot,2)} €. Prix de ${m} croissants ?`,txt:1,ans:Nu(v,'€'),ds:[tot+m-n,rnd(tot*m,2),rnd(u*(m+1),2),rnd(tot/m,2)].filter(x=>x!==v).map(x=>Nu(rnd(x,2),'€')),fix:[`1 croissant : ${nf(tot,2)} ÷ ${n} = ${nf(u,2)} € ; ${m} × ${nf(u,2)} = ${nf(v,2)} €`],sep:''}}
+  const p=R(2,20),m=pick([0.5,1.5,2,2.5,0.25,0.75,3]),v=rnd(p*m,2),k=R(0,1);
+  if(k===0)return{e:`${nf(m)} kg à ${p} € le kg. Prix ?`,txt:1,ans:Nu(v,'€'),ds:[p+m,p/m,v+p,p*10].filter(x=>x!==v).map(x=>Nu(rnd(x,2),'€')),fix:[`${nf(m)} × ${p} = ${nf(v)} €`],sep:''};
+  const q=R(2,6),tot=q*p;return{e:`${q} kg coûtent ${tot} €. Prix au kilo ?`,txt:1,ans:Nu(p,'€'),ds:[tot*q,tot-q,p+1,rnd(q/tot,2)].filter(x=>x!==p).map(x=>Nu(x,'€')),fix:[`${tot} ÷ ${q} = ${p} €`],sep:''}
+ }});
+
+// 6e Ch19 Symétrie axiale
+GAMES.push({id:'6e-sym',niv:'6e',chap:'Ch19 Symétrie axiale',dir:'6e/Séquences 2026-2027/Ch19 Symétrie axiale',
+ titre:'Le miroir du papillon',pic:'mur',col:['#7b1fa2','#4a0072'],unite:k=>`${k} aile${k>1?'s':''} colorée${k>1?'s':''} sur 8`,gagne:'Papillons complétés',
+ regle:'Chaque bonne réponse colore une aile du papillon. 8 ailes = +50 points.',
+ themes:{img:'Image d\'un point',axes:'Axes de symétrie',cons:'Ce qui est conservé',reco:'Symétriques ou pas ?',lett:'Lettres symétriques'},
+ hints:{img:'Compte les carreaux jusqu\'à l\'axe et reporte-les de l\'autre côté.',
+  axes:'Plie mentalement la figure : les deux moitiés doivent se superposer.',
+  cons:'La symétrie conserve les longueurs, les angles, les aires.',
+  reco:'Les deux figures doivent être à la même distance de l\'axe, de part et d\'autre.',
+  lett:'Imagine un miroir posé sur l\'axe.'},
+ gen(t){
+  const c=20,G=(w,h,extra)=>{let s='';for(let i=0;i<=w;i++)s+=ln([10+i*c,10],[10+i*c,10+h*c],'#c5d3e3',1);for(let j=0;j<=h;j++)s+=ln([10,10+j*c],[10+w*c,10+j*c],'#c5d3e3',1);return SV(20+w*c,20+h*c,s+extra)};
+  if(t==='img'){const W=11,H=6,ax=R(4,7),px=R(0,ax-1),py=R(1,H-1),ix=2*ax-px;if(ix>W)throw Error('r');const L=['A','B','C','D'],cand=[[ix,py],[ix,H-py],[ax+(ax-px)-1,py],[Math.min(W,ix+1),py]].filter((p,i,a)=>a.findIndex(q=>q[0]===p[0]&&q[1]===p[1])===i&&p[1]<=H-1&&p[1]>=1).slice(0,4);
+   if(cand.length<3)throw Error('r');const pos=shuf(cand.map((p,i)=>({p,g:i===0})));let s=ln([10+ax*c,5],[10+ax*c,15+H*c],'#1565c0',3)+`<circle cx="${10+px*c}" cy="${10+(H-py)*c}" r="5" fill="#d32f2f"/><text x="${10+px*c-12}" y="${10+(H-py)*c-8}" font-size="14" font-weight="bold" fill="#d32f2f">M</text>`;
+   pos.forEach((o,i)=>{s+=`<circle cx="${10+o.p[0]*c}" cy="${10+(H-o.p[1])*c}" r="4" fill="#2e7d32"/><text x="${10+o.p[0]*c+6}" y="${10+(H-o.p[1])*c-6}" font-size="13" font-weight="bold" fill="#2e7d32">${L[i]}</text>`});
+   const g=L[pos.findIndex(o=>o.g)];return{fig:G(W,H,s),e:'Quel point est le symétrique de M par rapport à la droite bleue ?',txt:1,ans:T(g),ds:L.slice(0,pos.length).filter(x=>x!==g).map(T),fix:[`M est à ${ax-px} carreau${ax-px>1?'x':''} de l'axe : son symétrique est ${g}.`],sep:''}}
+  if(t==='axes'){const f=pick([['un carré','4'],['un rectangle','2'],['un triangle équilatéral','3'],['un triangle isocèle','1'],['un losange','2'],['un cercle','une infinité'],['un parallélogramme quelconque','0'],['un segment','2'],['un angle','1'],['un hexagone régulier','6']]);
+   return{e:`Nombre d'axes de symétrie pour ${f[0]} ?`,txt:1,ans:T(f[1]),ds:['0','1','2','3','4','6','une infinité'].filter(x=>x!==f[1]).slice(0,5).map(T),fix:[`${f[0]} : ${f[1]} axe${f[1]==='0'||f[1]==='1'?'':'s'}`],sep:''}}
+  if(t==='cons'){const k=R(0,2);if(k===0){const d=R(21,89)/10;return{e:`[AB] mesure ${nf(d)} cm. Son symétrique [A'B'] mesure :`,txt:1,ans:Nu(d,'cm'),ds:[d*2,d/2,d+1].map(x=>Nu(rnd(x,2),'cm')),fix:['La symétrie conserve les longueurs.'],sep:''}}
+   if(k===1){const a=R(20,160);return{e:`Un angle mesure ${a}°. Son symétrique mesure :`,txt:1,ans:O(a+'°','d'+a),ds:[180-a,360-a,a/2].filter(x=>x!==a).map(x=>O(rnd(x,1)+'°','d'+x)).concat([T('on ne peut pas savoir')]),fix:['La symétrie conserve les angles.'],sep:''}}
+   const a=R(5,40);return{e:`Une figure a une aire de ${a} cm². Son symétrique a une aire de :`,txt:1,ans:Nu(a,'cm²'),ds:[a*2,a/2,a+4].map(x=>Nu(x,'cm²')),fix:['La symétrie conserve les aires.'],sep:''}}
+  if(t==='reco'){const W=12,H=6,ax=6,ok=R(0,1);const F=[[2,1],[4,1],[4,3],[3,4],[2,3]],dx=ok?0:pick([1,-1]),dy=ok?0:pick([0,1]);const im=F.map(([x,y])=>[2*ax-x+dx,y+dy]);
+   const P=a=>a.map(([x,y])=>`${10+x*c},${10+(H-y)*c}`).join(' ');const s=ln([10+ax*c,5],[10+ax*c,15+H*c],'#1565c0',3)+`<polygon points="${P(F)}" fill="#9fd3c7" stroke="#1e3a5f" stroke-width="2"/><polygon points="${P(im)}" fill="#f8bbd0" stroke="#1e3a5f" stroke-width="2"/>`;
+   return{fig:G(W,H,s),e:'Les deux figures sont-elles symétriques par rapport à la droite bleue ?',txt:1,n:2,ans:T(ok?'Oui':'Non'),ds:[T(ok?'Non':'Oui')],fix:[ok?'Chaque sommet est à la même distance de l\'axe, de l\'autre côté.':'Les distances à l\'axe ne sont pas les mêmes : ce n\'est pas symétrique.'],sep:''}}
+  const q=pick([['A','vertical'],['H','vertical et horizontal'],['T','vertical'],['E','horizontal'],['B','horizontal'],['N','aucun'],['S','aucun'],['O','vertical et horizontal'],['M','vertical'],['Z','aucun'],['D','horizontal'],['X','vertical et horizontal'],['F','aucun']]);
+  return{e:`Quel(s) axe(s) de symétrie pour la lettre <b style="font-size:1.6em">${q[0]}</b> ?`,txt:1,ans:T(q[1]),ds:['vertical','horizontal','vertical et horizontal','aucun'].filter(x=>x!==q[1]).map(T),fix:[`${q[0]} : ${q[1]}`],sep:''}
+ }});
+
+// 6e Ch20 Pourcentages et échelles
+GAMES.push({id:'6e-pourc',niv:'6e',chap:'Ch20 Pourcentages et échelles',dir:'6e/Séquences 2026-2027/Ch20 Pourcentages et échelles',
+ titre:'Les soldes du centre commercial',pic:'mur',col:['#d81b60','#a00037'],unite:k=>`${k} sac${k>1?'s':''} de courses sur 8`,gagne:'Journées de soldes',
+ regle:'Chaque bonne réponse remplit un sac de courses. 8 sacs = +50 points.',
+ themes:{sens:'Sens d\'un pourcentage',ment:'Calcul mental',sold:'Soldes',prop:'Exprimer en %',ech:'Échelles'},
+ hints:{sens:'50 % = la moitié ; 25 % = le quart ; 75 % = les trois quarts ; 10 % = le dixième.',
+  ment:'10 % : ÷ 10 ; 50 % : ÷ 2 ; 25 % : ÷ 4 ; 20 % : ÷ 5.',
+  sold:'Calcule la réduction, puis soustrais-la du prix de départ.',
+  prop:'Écris la fraction avec 100 au dénominateur.',
+  ech:'Échelle 1/200 : 1 cm sur le plan représente 200 cm en vrai.'},
+ gen(t){
+  if(t==='sens'){const c=pick([['50 %','la moitié'],['25 %','le quart'],['75 %','les trois quarts'],['10 %','le dixième'],['100 %','le tout'],['20 %','le cinquième']]);return{e:`${c[0]} d'une quantité, c'est…`,txt:1,ans:T(c[1]),ds:['la moitié','le quart','les trois quarts','le dixième','le tout','le cinquième'].filter(x=>x!==c[1]).slice(0,4).map(T),fix:[`${c[0]} = ${c[1]}`],sep:''}}
+  if(t==='ment'){const [p,d]=pick([[10,10],[50,2],[25,4],[20,5],[75,0],[1,100]]);let q=R(2,30)*(d||4)*(p===1?1:1);if(p===1)q=R(1,9)*100;const v=p===75?q*3/4:q/d;return{e:`${p} % de ${q} = ?`,txt:1,ans:N(v),ds:[q-v,v*2,q/10===v?q/2:q/10,v+p].filter(x=>x!==v).map(x=>N(rnd(x,2))),fix:[p===75?`${q} ÷ 4 × 3 = ${nf(v)}`:`${q} ÷ ${d} = ${nf(v)}`],sep:''}}
+  if(t==='sold'){const [p,d]=pick([[50,2],[25,4],[10,10],[20,5]]),P=R(2,30)*d*(d===10?1:1),r=P/d,v=P-r;return{e:`Article à ${P} € soldé à − ${p} %. Nouveau prix ?`,txt:1,ans:Nu(v,'€'),ds:[r,P-p,v-r,P+r].filter(x=>x!==v&&x>0).map(x=>Nu(x,'€')),fix:[`Réduction : ${P} ÷ ${d} = ${r} € ; ${P} − ${r} = ${v} €`],sep:''}}
+  if(t==='prop'){const d=pick([2,4,5,10,20,25,50]),n=R(1,d-1),v=n*100/d;return{e:`${n} élèves sur ${d}, cela fait :`,txt:1,ans:O(v+' %','p'+v),ds:[n,100-v,v/2,n*10].filter(x=>x!==v&&x>0&&x<=100).map(x=>O(x+' %','p'+x)),fix:[`${n}/${d} = ${v}/100 = ${v} %`],sep:''}}
+  const e=pick([100,200,500,1000]),k=R(0,1);
+  if(k===0){const p=R(2,15)/(e>=500?2:1),r=p*e;return{e:`Échelle 1/${nf(e)} : ${nf(p)} cm sur le plan. Longueur réelle ?`,txt:1,ans:Nu(rnd(r/100,2),'m'),ds:[r/1000,r/10,r/10000,r/100+1].map(x=>Nu(rnd(x,3),'m')),fix:[`${nf(p)} × ${nf(e)} = ${nf(r)} cm = ${nf(rnd(r/100,2))} m`],sep:''}}
+  const m=R(2,20),L=m*100/e;return{e:`Échelle 1/${nf(e)} : un mur de ${m} m. Longueur sur le plan ?`,txt:1,ans:Nu(rnd(L,3),'cm'),ds:[L*10,L/10,m*e,L*100].map(x=>Nu(rnd(x,3),'cm')),fix:[`${m} m = ${m*100} cm ; ${m*100} ÷ ${nf(e)} = ${nf(rnd(L,3))} cm`],sep:''}
+ }});
+
+// 6e Ch21 Probabilités
+GAMES.push({id:'6e-proba',niv:'6e',chap:'Ch21 Probabilités',dir:'6e/Séquences 2026-2027/Ch21 Probabilités',
+ titre:'La fête foraine',pic:'mur',col:['#f9a825','#c17900'],unite:k=>`${k} ticket${k>1?'s':''} gagnant${k>1?'s':''} sur 8`,gagne:'Manèges gagnés',
+ regle:'Chaque bonne réponse rapporte un ticket. 8 tickets = +50 points.',
+ themes:{voc:'Vocabulaire',de:'Le dé',roue:'La roue',urne:'L\'urne',freq:'Fréquences'},
+ hints:{voc:'Probabilité 0 : impossible ; 1 : certain ; 0,5 : une chance sur deux.',
+  de:'Un dé a 6 issues équiprobables : compte les issues favorables.',
+  roue:'Compte les secteurs de la couleur, et divise par le nombre total de secteurs.',
+  urne:'Probabilité = nombre de boules de la couleur ÷ nombre total de boules.',
+  freq:'Fréquence = nombre d\'apparitions ÷ nombre total d\'essais.'},
+ gen(t){
+  const Fo=(n,d)=>O(frs(n,d),'f'+n+'/'+d);const g=(a,b)=>b?g(b,a%b):a;const Fs=(n,d)=>{const k=g(n,d);return Fo(n/k,d/k)};
+  if(t==='voc'){const c=pick([['obtenir 7 avec un dé à 6 faces','impossible'],['obtenir un nombre entre 1 et 6 avec un dé','certain'],['obtenir « pile » avec une pièce','une chance sur deux'],['tirer une boule rouge dans un sac de boules rouges','certain'],['tirer une boule verte dans un sac de boules bleues','impossible'],['obtenir un nombre pair avec un dé','une chance sur deux']]);
+   return{e:`« ${c[0]} » est un événement…`,txt:1,ans:T(c[1]),ds:['impossible','certain','une chance sur deux','très probable'].filter(x=>x!==c[1]).map(T),fix:[c[1]],sep:''}}
+  if(t==='de'){const c=pick([['obtenir 5',1],['obtenir un nombre pair',3],['obtenir un nombre impair',3],['obtenir un multiple de 3',2],['obtenir un nombre inférieur à 3',2],['obtenir au moins 5',2],['obtenir un nombre premier',3],['obtenir 1, 2, 3 ou 4',4]]);
+   return{e:`Dé équilibré à 6 faces : probabilité de ${c[0]} ?`,txt:1,ans:Fs(c[1],6),ds:[Fo(c[1],5),Fo(6,c[1]),Fs(c[1]+1,6),Fs(Math.max(1,c[1]-1),6)].filter(o=>o.k!==Fs(c[1],6).k),fix:[`${c[1]} issue${c[1]>1?'s':''} favorable${c[1]>1?'s':''} sur 6`],sep:''}}
+  if(t==='roue'){const n=pick([4,5,6,8,10]),k=R(1,n-1),cols=shuf(Array(n).fill(0).map((_,i)=>i<k?'#ef5350':pick(['#fdd835','#42a5f5','#66bb6a'])));let s='';const cx=70,cy=70,r=58;
+   cols.forEach((c,i)=>{const a1=-Math.PI/2+2*Math.PI*i/n,a2=-Math.PI/2+2*Math.PI*(i+1)/n;s+=`<path d="M${cx},${cy} L${cx+r*Math.cos(a1)},${cy+r*Math.sin(a1)} A${r},${r} 0 0 1 ${cx+r*Math.cos(a2)},${cy+r*Math.sin(a2)} Z" fill="${c}" stroke="#1e3a5f" stroke-width="2"/>`});
+   return{fig:SV(140,140,s),e:'Probabilité de tomber sur le rouge ?',txt:1,ans:Fs(k,n),ds:[Fo(k,n-k),Fo(n,k),Fs(n-k,n),Fo(1,k)].filter(o=>o.k!==Fs(k,n).k),fix:[`${k} secteur${k>1?'s':''} rouge${k>1?'s':''} sur ${n}`],sep:''}}
+  if(t==='urne'){const a=R(1,8),b=R(1,8),c=R(1,5),tot=a+b+c;return{e:`Urne : ${a} rouges, ${b} bleues, ${c} vertes. P(bleue) ?`,txt:1,ans:Fs(b,tot),ds:[Fo(b,a+c),Fo(1,3),Fs(a,tot),Fo(b,10)].filter(o=>o.k!==Fs(b,tot).k),fix:[`${b} bleues sur ${tot} boules`],sep:''}}
+  const n=pick([20,50,100,200,500]),k=R(1,n-1),f=rnd(k/n,4);return{e:`On lance ${n} fois une pièce : ${k} fois « pile ». Fréquence de « pile » ?`,txt:1,ans:N(f,4),ds:[rnd((n-k)/n,4),k,rnd(n/k,2),0.5].filter(x=>x!==f).map(x=>N(x,4)),fix:[`${k} ÷ ${n} = ${nf(f,4)}`],sep:''}
+ }});
+
+// 6e Ch22 Cercle, volumes et solides
+GAMES.push({id:'6e-solides',niv:'6e',chap:'Ch22 Cercle, volumes et solides',dir:'6e/Séquences 2026-2027/Ch22 Cercle, volumes et solides',
+ titre:'La tour de cubes',pic:'mur',col:['#283593','#001064'],unite:k=>`${k} étage${k>1?'s':''} de la tour sur 8`,gagne:'Tours construites',
+ regle:'Chaque bonne réponse ajoute un étage à la tour. 8 étages = +50 points.',
+ themes:{perim:'Périmètre du cercle',cub:'Compter les cubes',pave:'Volume d\'un pavé',sol:'Reconnaître un solide',elem:'Faces, arêtes, sommets'},
+ hints:{perim:'Périmètre = π × diamètre (π ≈ 3,14). Si on donne le rayon, le diamètre est le double.',
+  cub:'Compte étage par étage, sans oublier les cubes cachés.',
+  pave:'Nombre de cubes = longueur × largeur × hauteur.',
+  sol:'Pense à la forme de l\'objet : rond, pointu, à faces rectangulaires…',
+  elem:'Pavé et cube : 6 faces, 12 arêtes, 8 sommets.'},
+ gen(t){
+  if(t==='perim'){const r=pick([R(1,20),R(1,20)]),k=R(0,1),d=k?2*r:r*2,v=rnd(3.14*d,2);return{e:k?`Périmètre d'un cercle de rayon ${r} cm (π ≈ 3,14) ?`:`Périmètre d'un cercle de diamètre ${d} cm (π ≈ 3,14) ?`,txt:1,ans:Nu(v,'cm'),ds:[rnd(3.14*d/2,2),rnd(3.14*d*2,2),rnd(3.14*r*r,2),rnd(d+3.14,2)].filter(x=>x!==v).map(x=>Nu(x,'cm')),fix:[`3,14 × ${d} = ${nf(v)} cm`],sep:''}}
+  if(t==='cub'){const L=R(2,4),h=R(1,3),dx=12,dy=9,c=22;let s='',n=0;const W=L*c+dx+30,H=h*c+dy+20;
+   for(let z=0;z<h;z++)for(let x=0;x<L;x++){if(z>0&&x>=L-z)continue;n++;const X=10+x*c,Y=H-10-(z+1)*c;s+=`<polygon points="${X+c},${Y+c} ${X+c+dx},${Y+c-dy} ${X+c+dx},${Y-dy} ${X+c},${Y}" fill="#5c93c4" stroke="#1e3a5f"/><polygon points="${X},${Y} ${X+c},${Y} ${X+c+dx},${Y-dy} ${X+dx},${Y-dy}" fill="#bbdefb" stroke="#1e3a5f"/><rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="#90caf9" stroke="#1e3a5f"/>`}
+   return{fig:SV(W,H,s),e:'Combien de cubes (une seule rangée en profondeur) ?',txt:1,ans:N(n),ds:[n+1,n-1,L*h,n+2].filter(x=>x>0&&x!==n).map(x=>N(x)),fix:[`On compte étage par étage : ${n} cubes.`],sep:''}}
+  if(t==='pave'){const a=R(2,6),b=R(2,5),c=R(1,4),v=a*b*c;return{e:`Combien de cubes de 1 cm³ pour remplir un pavé de ${a} cm × ${b} cm × ${c} cm ?`,txt:1,ans:Nu(v,'cm³'),ds:[a+b+c,a*b,2*(a*b+b*c+a*c),v+a].filter(x=>x!==v).map(x=>Nu(x,'cm³')),fix:[`${a} × ${b} = ${a*b} par étage ; × ${c} = ${v} cm³`],sep:''}}
+  if(t==='sol'){const c=pick([['une boîte de conserve','cylindre'],['un ballon de foot','boule'],['un cornet de glace','cône'],['une brique de lait','pavé droit'],['un dé à jouer','cube'],['une tente indienne (tipi)','cône'],['une bille','boule'],['un rouleau d\'essuie-tout','cylindre'],['la pyramide de Khéops','pyramide'],['une boîte à chaussures','pavé droit']]);
+   return{e:`${c[0][0].toUpperCase()+c[0].slice(1)}  : quel solide ?`,txt:1,ans:T(c[1]),ds:['cylindre','boule','cône','pavé droit','cube','pyramide'].filter(x=>x!==c[1]).slice(0,4).map(T),fix:[c[1]],sep:''}}
+  const q=pick([['Nombre de faces d\'un cube ?',6],['Nombre d\'arêtes d\'un pavé droit ?',12],['Nombre de sommets d\'un cube ?',8],['Nombre d\'arêtes cachées d\'un cube en perspective cavalière ?',3],['Nombre de faces d\'une pyramide à base carrée ?',5],['Nombre de sommets d\'une pyramide à base carrée ?',5]]);
+  return{e:q[0],txt:1,ans:N(q[1]),ds:[4,6,8,12,3,5].filter(x=>x!==q[1]).slice(0,4).map(x=>N(x)),fix:[`Réponse : ${q[1]}`],sep:''}
+ }});
+
+// 6e Ch23 Pensée informatique (2)
+GAMES.push({id:'6e-algo2',niv:'6e',chap:'Ch23 Pensée informatique (2)',dir:'6e/Séquences 2026-2027/Ch23 Pensée informatique (2)',
+ titre:'Le tableur magique',pic:'mur',col:['#00838f','#005662'],unite:k=>`${k} cellule${k>1?'s':''} remplie${k>1?'s':''} sur 8`,gagne:'Tableaux complétés',
+ regle:'Chaque bonne réponse remplit une cellule. 8 cellules = +50 points.',
+ themes:{orient:'Orientation du lutin',form:'Formules',suite:'Suites au tableur',recop:'Recopier une formule',prog:'Lire un programme'},
+ hints:{orient:'90 : droite ; 0 : haut ; 180 : bas ; −90 : gauche.',
+  form:'Remplace la cellule par sa valeur, puis calcule (× avant +).',
+  suite:'On ajoute toujours le même nombre d\'une cellule à la suivante.',
+  recop:'En recopiant vers le bas, le numéro de ligne augmente de 1.',
+  prog:'Dans une boucle « répéter n fois », les instructions sont faites n fois.'},
+ gen(t){
+  if(t==='orient'){const D={0:'en haut',90:'à droite',180:'en bas','-90':'à gauche'};const a=pick([0,90,180,-90]),k=R(0,1);
+   if(k===0)return{e:`Après « s'orienter à ${a} », le lutin regarde…`,txt:1,ans:T(D[a]),ds:Object.values(D).filter(x=>x!==D[a]).map(T),fix:[`${a} : ${D[a]}`],sep:''};
+   const tr=pick([90,-90]),b=(((a+tr)%360)+360)%360,bb=b===270?-90:b;return{e:`« s'orienter à ${a} » puis « tourner ${tr>0?'↻':'↺'} de 90 degrés » : le lutin regarde…`,txt:1,ans:T(D[bb]),ds:Object.values(D).filter(x=>x!==D[bb]).map(T),fix:[`${tr>0?'Un quart de tour vers la droite':'Un quart de tour vers la gauche'} : ${D[bb]}`],sep:''}}
+  if(t==='form'){const a=R(2,12),k=R(0,3);let f,v;
+   if(k===0){const b=R(2,20);f=`=A1+${b}`;v=a+b}else if(k===1){const b=R(2,9);f=`=${b}*A1`;v=a*b}else if(k===2){const b=R(2,5),c=R(1,9);f=`=${b}*A1+${c}`;v=a*b+c}else{f='=A1*A1';v=a*a}
+   return{e:`A1 contient ${a}. Que donne ${f} ?`,txt:1,ans:N(v),ds:[v+1,v-1,v+a,v*2].filter(x=>x!==v).map(x=>N(x)),fix:[`${f.slice(1).replace(/A1/g,a)} = ${v}`],sep:''}}
+  if(t==='suite'){const a=R(1,10),d=R(2,9),n=R(5,10),v=a+(n-2)*d;return{e:`B2 contient ${a}, B3 contient =B2+${d}, recopié vers le bas. Valeur en B${n} ?`,txt:1,ans:N(v),ds:[a+(n-1)*d,a+(n-3)*d,a*n,v+1].filter(x=>x!==v).map(x=>N(x)),fix:[`${a} + ${n-2} × ${d} = ${v}`],sep:''}}
+  if(t==='recop'){const L=pick(['B','C']),r=R(2,6),d=R(2,9),k=R(1,4);return{e:`On recopie =${L}${r}+${d} (écrite en ${L}${r+1}) jusqu'en ${L}${r+1+k}. Formule en ${L}${r+1+k} ?`,txt:1,ans:T(`=${L}${r+k}+${d}`),ds:[`=${L}${r}+${d}`,`=${L}${r+k+1}+${d}`,`=${L}${r+k}+${d+k}`].map(T),fix:[`La ligne augmente de ${k} : =${L}${r+k}+${d}`],sep:''}}
+  const n=R(2,6),a=R(2,9)*10,b=R(1,5)*10,k=R(0,1);
+  if(k===0)return{e:`répéter ${n} fois (avancer de ${a} ; tourner ↻ de 90 ; avancer de ${b} ; tourner ↺ de 90). Distance parcourue ?`,txt:1,ans:O(nf(n*(a+b))+' pas','p'+n*(a+b)),ds:[n*a,a+b,n*(a+b)+a,2*n*(a+b)].map(x=>O(nf(x)+' pas','p'+x)),fix:[`${n} × (${a} + ${b}) = ${nf(n*(a+b))} pas`],sep:''};
+  return{e:`répéter ${n} fois (avancer de ${a} ; tourner ↻ de 90 ; avancer de ${b} ; tourner ↺ de 90). Combien de virages ?`,txt:1,ans:N(2*n),ds:[n,2*n+1,n+2,4*n].filter(x=>x!==2*n).map(x=>N(x)),fix:[`2 virages par tour de boucle : 2 × ${n} = ${2*n}`],sep:''}
+ }});
+
 // ===== indices (affichés si l'élève hésite) =====
 const HINTS={
 '4e-relatifs':{signe:'Compte les facteurs négatifs : nombre pair → positif, nombre impair → négatif.',prod:'Détermine d\'abord le signe (règle des signes), puis multiplie les distances à zéro.',quot:'Même règle des signes que pour le produit : même signe → positif, signes contraires → négatif.',enc:'Priorités : d\'abord × et ÷, ensuite + et −.'},
@@ -1266,9 +1980,9 @@ const HINTS={
 '3e-calcul':{rel:'Soustraire un nombre, c\'est ajouter son opposé.',sig:'Compte les facteurs négatifs : nombre pair → positif, impair → négatif.',pri:'Ordre : parenthèses, puissances, × et ÷, puis + et −.',fadd:'Mets les fractions au même dénominateur avant d\'additionner les numérateurs.',fmul:'× : on multiplie haut et bas. ÷ : on multiplie par l\'inverse. Puis on simplifie.'}};
 const HINT_DELAI=15000;let hintT=null;
 function hintOff(){clearTimeout(hintT);hintT=null}
-function hintArm(g,q){hintOff();const t=(q.hint)||(g.hints||{})[q.t]||(HINTS[g.id]||{})[q.t];if(!t)return;
+function hintArm(g,q){hintOff();const t=(q.hint)||(g.hints||{})[q.t]||(HINTS[g.id]||{})[q.t];if(!t||(G&&G.lv===3))return;
   hintT=setTimeout(()=>{if(!G||G.q!==q)return;const f=$('#fx');if(!f||f.innerHTML)return;
-    f.innerHTML=`<div class="hint" role="status"><b>💡 Indice</b> ${t}</div>`;try{SND.play('hint')}catch(e){}},HINT_DELAI)}
+    f.innerHTML=`<div class="hint" role="status"><b>💡 Indice</b> ${t}</div>`;try{SND.play('hint')}catch(e){}},G&&G.lv===1?5000:HINT_DELAI)}
 const SND=(()=>{let ctx=null,timer=null,gainM=null,step=0;const on={s:true,m:true};
  try{Object.assign(on,JSON.parse(localStorage.getItem('jeu_son')||'{}'))}catch(e){}
  const ac=()=>{if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx};
@@ -1301,10 +2015,10 @@ function colors(g){const r=document.documentElement.style;r.setProperty('--bg',g
 function hub(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
   const list=GAMES.filter(g=>g.niv===ST.niv);
   $('#app').innerHTML=`<header class="hh"><h1>Jeux de révision</h1><p>Choisis ton chapitre. Chaque bonne réponse fait avancer ton dessin ; une erreur te montre la correction.</p>
-  <div class="chips" id="nv">${['5e','4e','3e'].map(n=>`<button data-n="${n}" aria-pressed="${ST.niv===n}">${n}</button>`).join('')}</div></header>
-  <div class="grid">${list.map(g=>`<button class="tile" data-id="${g.id}" style="--t:${g.col[0]};--t2:${g.col[1]}">${pic(g,6)}<span><b>${g.titre}</b><small>${CT(g.chap)}${BEST(g.id)?` · record ${BEST(g.id)}`:''}</small></span></button>`).join('')}</div>`;
+  <div class="chips" id="nv">${['6e','5e','4e','3e'].map(n=>`<button data-n="${n}" aria-pressed="${ST.niv===n}">${n}</button>`).join('')}</div></header>
+  <div class="grid"><button class="tile" data-id="tables" style="--t:#5e35b1;--t2:#311b92"><span style="font:700 30px Fredoka,sans-serif;min-width:64px;text-align:center">7×8</span><span><b>Tables éclair</b><small>Tous niveaux · 20 s${BEST('tables')?` · record ${BEST('tables')}`:''}</small></span></button>${list.map(g=>`<button class="tile" data-id="${g.id}" style="--t:${g.col[0]};--t2:${g.col[1]}">${pic(g,6)}<span><b>${g.titre}</b><small>${CT(g.chap)}${BEST(g.id)?` · record ${BEST(g.id)}`:''}</small></span></button>`).join('')}</div>`;
   $('#nv').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.niv=b.dataset.n;try{localStorage.setItem('jeu_niv',ST.niv)}catch(e){}hub()};
-  document.querySelector('.grid').onclick=e=>{const b=e.target.closest('.tile');if(b)menu(GAMES.find(g=>g.id===b.dataset.id))};
+  document.querySelector('.grid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;if(b.dataset.id==='tables')return tablesMenu();menu(GAMES.find(g=>g.id===b.dataset.id))};
 }
 function menu(g){clearInterval(tick);G=null;SND.stopMusic();CUR=g;colors(g);const th=ST.th[g.id]||(ST.th[g.id]=Object.keys(g.themes));
   $('#app').innerHTML=`${SINGLE?'':'<button class="back" id="bk">← Tous les chapitres</button>'}
@@ -1319,7 +2033,7 @@ function menu(g){clearInterval(tick);G=null;SND.stopMusic();CUR=g;colors(g);cons
   $('#md').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.mode=b.dataset.m;menu(g)};
   $('#sn').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.s;SND.set(k,!SND.on[k]);if(k==='m')SND.stopMusic();menu(g)};$('#go').onclick=start;
 }
-function start(){G={score:0,combo:0,parts:0,wins:0,n:0,ok:0,left:90,errs:[],ls:99};SND.startMusic();clearInterval(tick);
+function start(){G={score:0,combo:0,parts:0,wins:0,n:0,ok:0,left:90,errs:[],ls:99,lv:1,lvc:0,na:0,th:{}};LVL=1;SND.startMusic();clearInterval(tick);
   if(ST.mode==='chrono')tick=setInterval(()=>{if(!G)return;G.left-=.25;{const s=Math.ceil(G.left);if(s<=5&&s>0&&s!==G.ls){G.ls=s;SND.play('tick')}}const t=$('#tm');if(t)t.style.width=Math.max(0,G.left/90*100)+'%';const s=$('#sec');if(s)s.textContent=Math.ceil(Math.max(0,G.left))+' s';if(G.left<=0)end()},250);
   ask()}
 function ask(){const g=CUR;try{window.scrollTo(0,0)}catch(e){}if(ST.mode==='zen'&&G.n>=15)return end();
@@ -1328,15 +2042,16 @@ function ask(){const g=CUR;try{window.scrollTo(0,0)}catch(e){}if(ST.mode==='zen'
   const long=q.opts.some(o=>o.h.replace(/<[^>]+>/g,'').length>12&&!o.h.includes('class="fr"'));
   $('#app').innerHTML=`<div class="top"><div class="pill">Score <b>${G.score}</b></div><button class="quit" id="qt">Abandonner</button>${sndBtn()}<div class="pill">${ST.mode==='chrono'?`<span id="sec">${Math.ceil(G.left)} s</span>`:G.n+'/15'}</div></div>
   ${ST.mode==='chrono'?`<div class="timer"><i id="tm" style="width:${G.left/90*100}%"></i></div>`:''}
-  <div class="stage">${pic(g,G.parts)}<div class="pzinfo">${g.unite(G.parts)}<small>${g.gagne} : ${G.wins}</small>${mult>1?`<span class="combo">Série ×${mult}</span>`:''}</div></div>
+  <div class="stage">${pic(g,G.parts)}<div class="pzinfo">${g.unite(G.parts)}<small>${g.gagne} : ${G.wins} · Niveau ${G.lv}/3</small>${mult>1?`<span class="combo">Série ×${mult}</span>`:''}${G.up?`<span class="lvup">Niveau ${G.lv} !</span>`:''}</div></div>
   <div class="card" id="cd"><div class="lab">${q.lab||g.themes[q.t]}</div>${q.fig?`<div class="figw">${q.fig}</div>`:''}<div class="expr${q.txt?' txt':''}">${q.named?L+' = ':''}${q.e}</div></div>
   <div class="ans${long?' one':''}" id="an">${q.opts.map((o,i)=>`<button data-i="${i}"><span>${o.h}</span></button>`).join('')}</div><div id="fx"></div>`;
   sndWire();$('#qt').onclick=()=>{if(G){G.quit=1;end()}};hintArm(g,q);$('#an').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;answer(+b.dataset.i,b)};
 }
 const fixHtml=q=>`<div class="fix">${q.fix.join(q.sep??' = ')}</div>`;
-function answer(i,b){hintOff();const q=G.q,good=q.opts[i].k===q.ans.k;
+function answer(i,b){hintOff();const q=G.q,good=q.opts[i].k===q.ans.k;G.na++;G.up=0;{const s=G.th[q.t]||(G.th[q.t]={n:0,ok:0});s.n++;if(good)s.ok++}
+  if(good){G.lvc++;if(G.lvc>=4&&G.lv<3){G.lv++;G.lvc=0;LVL=G.lv;G.up=1}}else G.lvc=0;
   document.querySelectorAll('#an button').forEach((x,j)=>{x.disabled=true;if(q.opts[j].k===q.ans.k)x.classList.add('ok')});
-  if(good){SND.play('ok');G.ok++;G.combo++;const mult=Math.min(4,1+Math.floor((G.combo-1)/3));G.score+=10*mult;G.parts++;
+  if(good){SND.play('ok');G.ok++;G.combo++;const mult=Math.min(4,1+Math.floor((G.combo-1)/3));G.score+=10*mult+5*(G.lv-1);G.parts++;
     if(G.parts===8){G.parts=0;G.wins++;G.score+=50;setTimeout(()=>SND.play('win'),180)}
     setTimeout(()=>{if(G&&(ST.mode!=='chrono'||G.left>0))ask()},550)}
   else{SND.play('ko');b.classList.add('ko');$('#cd').classList.add('shake');G.combo=0;if(ST.mode==='chrono')G.left=Math.max(0,G.left-3);G.errs.push(q);
@@ -1346,13 +2061,57 @@ function answer(i,b){hintOff();const q=G.q,good=q.opts[i].k===q.ans.k;
 function end(){clearInterval(tick);hintOff();if(!G)return;const g=CUR,r=G;G=null;
   SND.stopMusic();const rec=r.score>BEST(g.id);if(rec)setBest(g.id,r.score);SND.play(rec&&r.score>0?'rec':'end');
   $('#app').innerHTML=`<div class="res"><h2>${r.quit?'Partie abandonnée':rec?'Nouveau record !':'Partie terminée'}</h2>
-  <div class="hero">${pic(g,r.wins?8:r.parts)}<div><div class="big">${r.score}</div><div>points · ${r.ok} bonne${r.ok>1?'s':''} réponse${r.ok>1?'s':''} sur ${r.n} · ${g.gagne.toLowerCase()} : ${r.wins}</div></div></div>
+  <div class="hero">${pic(g,r.wins?8:r.parts)}<div><div class="big">${r.score}</div><div>points · ${r.ok} bonne${r.ok>1?'s':''} réponse${r.ok>1?'s':''} sur ${r.n} · ${g.gagne.toLowerCase()} : ${r.wins}</div></div></div>${compBlock(r,g)}
   ${r.errs.length?`<div class="sec dark">À revoir</div><ul>${r.errs.map(q=>`<li><em>${q.lab||g.themes[q.t]}</em>${q.fig&&q.figEnd?`<div class="figw">${q.fig}</div>`:''}<div>${q.e.replace(/<svg[\s\S]*?<\/svg>/g,'')}</div>${fixHtml(q)}</li>`).join('')}</ul>`:'<p>Aucune erreur, bravo !</p>'}</div>
   <button class="next" id="re">Rejouer</button><button class="next alt" id="mn">Changer de thèmes</button>${SINGLE?'':'<button class="next alt" id="hb">Autres chapitres</button>'}`;
   $('#re').onclick=start;$('#mn').onclick=()=>menu(g);if(!SINGLE)$('#hb').onclick=hub;
 }
+
+// ===== mini-jeu : tables éclair (20 s, clavier numérique) =====
+const TB={tab:[2,3,4,5,6,7,8,9,10],T:null};
+const COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']];
+function compOf(p){return COMPL.find(c=>p>=c[0])}
+function tablesMenu(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors({col:['#5e35b1','#311b92']});
+  $('#app').innerHTML=`${SINGLE?'':'<button class="back" id="bk">← Tous les chapitres</button>'}
+  <div class="hero"><div class="big" style="color:#fff">7×8</div><div><div class="chap">Tous niveaux · calcul mental</div><h1>Tables éclair</h1><div class="best">Record : ${BEST('tables')} bonnes réponses</div></div></div>
+  <p>Le maximum de multiplications en <b>20 secondes</b> ! Tape le résultat sur le clavier, il est validé tout seul.</p>
+  <div class="sec">Tables</div><div class="chips" id="tt">${[2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" aria-pressed="${TB.tab.includes(n)}">× ${n}</button>`).join('')}</div>
+  <button class="next" id="go">C'est parti !</button>`;
+  if(!SINGLE)$('#bk').onclick=hub;
+  $('#tt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;let t=TB.tab.includes(n)?TB.tab.filter(x=>x!==n):[...TB.tab,n];TB.tab=t.length?t.sort((a,b)=>a-b):[n];tablesMenu()};
+  $('#go').onclick=tablesPlay}
+function tablesPlay(){const T=TB.T={left:20,ok:0,n:0,errs:[],cur:null,typed:'',lock:false};SND.startMusic();clearInterval(tick);
+  $('#app').innerHTML=`<div class="top"><div class="pill">Bonnes <b id="tok">0</b></div><button class="quit" id="qt">Arrêter</button>${sndBtn()}<div class="pill"><span id="sec">20 s</span></div></div>
+  <div class="timer"><i id="tm" style="width:100%"></i></div><div class="card"><div class="tbq" id="q"></div></div>
+  <div class="pad" id="pad">${[7,8,9,4,5,6,1,2,3].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del">⌫</button><button data-k="0">0</button><button data-k="ok" class="v">OK</button></div>`;
+  sndWire();$('#qt').onclick=()=>tablesEnd(1);
+  const nq=()=>{let a,b;do{a=pick(TB.tab);b=R(2,10)}while(T.cur&&T.cur[0]===a&&T.cur[1]===b);if(Math.random()<.5)[a,b]=[b,a];T.cur=[a,b];T.typed='';draw()};
+  const draw=(c)=>{const q=$('#q');if(!q)return;q.className='tbq'+(c?' '+c:'');q.innerHTML=`${T.cur[0]} × ${T.cur[1]} = <u>${T.typed||'&nbsp;'}</u>`};
+  const check=()=>{if(T.lock||!T.typed)return;const v=T.cur[0]*T.cur[1],good=+T.typed===v;T.n++;T.lock=true;
+    if(good){T.ok++;SND.play('ok');$('#tok').textContent=T.ok;draw('ok');setTimeout(()=>{T.lock=false;if(TB.T===T&&T.left>0)nq()},180)}
+    else{SND.play('ko');T.errs.push(`${T.cur[0]} × ${T.cur[1]} = ${v} (tu as tapé ${T.typed})`);T.typed=String(v);draw('ko');setTimeout(()=>{T.lock=false;if(TB.T===T&&T.left>0)nq()},700)}};
+  const key=k=>{if(T.lock||TB.T!==T)return;if(k==='del'){T.typed=T.typed.slice(0,-1);return draw()}if(k==='ok')return check();
+    if(T.typed.length>=3)return;T.typed+=k;draw();if(T.typed.length>=String(T.cur[0]*T.cur[1]).length)check()};
+  $('#pad').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
+  document.onkeydown=e=>{if(TB.T!==T)return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter')key('ok')};
+  tick=setInterval(()=>{if(TB.T!==T)return;T.left-=.25;const t=$('#tm');if(t)t.style.width=Math.max(0,T.left/20*100)+'%';const s=$('#sec');if(s)s.textContent=Math.ceil(Math.max(0,T.left))+' s';
+    {const sc=Math.ceil(T.left);if(sc<=5&&sc>0&&sc!==T.ls){T.ls=sc;SND.play('tick')}}if(T.left<=0)tablesEnd()},250);
+  nq()}
+function tablesEnd(quit){clearInterval(tick);const T=TB.T;if(!T)return;TB.T=null;document.onkeydown=null;SND.stopMusic();
+  const rec=T.ok>BEST('tables');if(rec&&!quit)setBest('tables',T.ok);SND.play(rec?'rec':'end');
+  const p=T.ok>=15?90:T.ok>=10?70:T.ok>=6?50:20,c=compOf(T.errs.length>T.ok?Math.min(p,20):p);
+  $('#app').innerHTML=`<div class="res"><h2>${quit?'Partie arrêtée':rec?'Nouveau record !':'Temps écoulé !'}</h2>
+  <div class="hero"><div class="big">${T.ok}</div><div>bonne${T.ok>1?'s':''} réponse${T.ok>1?'s':''} en 20 s · ${T.errs.length} erreur${T.errs.length>1?'s':''}</div></div>
+  <div class="comp"><span class="dot" style="background:${c[2]}"></span><div><b>${c[1]}</b><br><small>Repères : 15 et plus → très satisfaisant ; 10 à 14 → satisfaisant ; 6 à 9 → fragile ; moins de 6 → insuffisant</small></div></div>
+  ${T.errs.length?`<div class="sec dark">À revoir</div><ul>${T.errs.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>
+  <button class="next" id="re">Rejouer</button><button class="next alt" id="mn">Choisir les tables</button>${SINGLE?'':'<button class="next alt" id="hb">Autres jeux</button>'}`;
+  $('#re').onclick=tablesPlay;$('#mn').onclick=tablesMenu;if(!SINGLE)$('#hb').onclick=hub}
+function compBlock(r,g){const n=r.na||0,p=n?Math.round(100*r.ok/n):0,c=compOf(p);
+  const ths=Object.entries(r.th||{});
+  return `<div class="comp"><span class="dot" style="background:${c[2]}"></span><div><b>Niveau de compétence : ${c[1]}</b><br><small>${p} % de réussite sur ${n} question${n>1?'s':''} · niveau atteint : ${r.lv}/3${n<6?' · trop peu de questions pour être fiable':''}</small></div></div>
+  ${ths.length>1?`<div class="compth">${ths.map(([k,v])=>{const q=compOf(Math.round(100*v.ok/v.n));return `<span><i style="background:${q[2]}"></i>${g.themes[k]||k} : ${v.ok}/${v.n} (${q[1].toLowerCase()})</span>`}).join('')}</div>`:''}`}
 if(typeof window!=='undefined')window.__J={GAMES,makeQ};
-if(SINGLE)menu(GAMES.find(g=>g.id===SINGLE));else hub();
+if(SINGLE==='tables')tablesMenu();else if(SINGLE)menu(GAMES.find(g=>g.id===SINGLE));else hub();
 
 }
 </script>
