@@ -36,6 +36,7 @@ h1{font:700 clamp(28px,7.5vw,40px)/1.05 Fredoka,sans-serif;letter-spacing:-.02em
 .back{align-self:flex-start;border:0;background:rgba(0,0,0,.22);color:#fff;border-radius:999px;padding:8px 14px;font:700 15px Nunito,sans-serif;cursor:pointer;min-height:40px}
 .chap{font:700 14px Nunito,sans-serif;opacity:.9;margin-bottom:2px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.quit{border:0;background:rgba(0,0,0,.22);color:#fff;border-radius:999px;padding:6px 12px;font:700 14px Nunito,sans-serif;cursor:pointer;min-height:36px}.quit:hover{background:rgba(198,40,40,.85)}
 .pill{background:rgba(0,0,0,.22);border-radius:999px;padding:6px 14px;font:600 18px Fredoka,sans-serif;white-space:nowrap}
 .pill b{color:var(--cheese)}
 .timer{height:10px;border-radius:99px;background:rgba(0,0,0,.25);overflow:hidden}
@@ -64,6 +65,7 @@ sup{font-size:.6em;line-height:0}
 .ans button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
 .ans button.ok{background:var(--basil);color:#fff}
 .ans button.ko{background:var(--bad);color:#fff}
+.hint{background:#e3f0ff;color:var(--ink);border:3px solid #1f6fb2;border-radius:14px;padding:10px 12px;font:600 17px/1.45 Nunito,sans-serif;animation:hin .35s ease-out}.hint b{color:#1f6fb2;margin-right:4px}@keyframes hin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .fix{background:#fff3d6;color:var(--ink);border-radius:14px;padding:10px 12px;font:600 18px/1.9 Fredoka,sans-serif;text-align:center}
 .fix .fr>span:first-child,.res .fr>span:first-child{border-bottom-width:2px}
 .next{width:100%;min-height:52px;border:0;border-radius:16px;background:var(--cheese);color:var(--ink);font:700 20px Fredoka,sans-serif;box-shadow:0 5px 0 rgba(0,0,0,.25);cursor:pointer;margin-top:4px}
@@ -146,7 +148,7 @@ function triFig(P,lens={},right=null,w=300,h=200){const ks=Object.keys(P),G=[0,1
   let b=poly(ks.map(k=>P[k]),'#fff3d6');
   if(right){const o=ks.filter(k=>k!==right);b+=rightMark(P[right],P[o[0]],P[o[1]])}
   for(const [s,v] of Object.entries(lens))b+=tx(off(P[s[0]],P[s[1]],G,15,String(v).length*8),v,{s:15,w:600});
-  for(const k of ks)b+=tx(away(P[k],G,15),k);return SV(w,h,b)}
+  for(const k of ks)b+=tx(away(P[k],G,15),k);return `<svg class="fig" viewBox="-26 -4 ${w+52} ${h+8}" width="${w+52}" height="${h+8}">${b}</svg>`}
 // ===== images de progression (8 étapes) =====
 const PIC={
  pizza(k){let s='';for(let i=0;i<8;i++){const a0=i/8*2*Math.PI-Math.PI/2,a1=(i+1)/8*2*Math.PI-Math.PI/2,p=(a,r)=>[60+r*Math.cos(a),60+r*Math.sin(a)].map(v=>v.toFixed(1)).join(','),on=i<k,m=(a0+a1)/2;
@@ -183,6 +185,128 @@ const PIC={
 };
 const pic=(g,k)=>`<svg viewBox="0 0 120 120" class="pz" aria-label="${k} sur 8">${PIC[g.pic](k)}</svg>`;
 // ===== registre des jeux =====
+const CT=c=>String(c).replace(/^(Ch\d+|P\d+-[a-z]|ACCPE-\d+)\s+/,'');
+// ===== figures géométrie (v2) =====
+const RED='#d1352b',BLU='#1d6fa5',INK='#2b1a12';
+const fitP=(P,W=300,H=200,m=38)=>{const ks=Object.keys(P),xs=ks.map(k=>P[k][0]),ys=ks.map(k=>P[k][1]),x0=Math.min(...xs),y0=Math.min(...ys),
+  w=Math.max(...xs)-x0||1,h=Math.max(...ys)-y0||1,s=Math.min((W-2*m)/w,(H-2*m)/h),ox=(W-w*s)/2,oy=(H-h*s)/2,o={};
+  ks.forEach(k=>o[k]=[Math.round(ox+(P[k][0]-x0)*s),Math.round(oy+(P[k][1]-y0)*s)]);return o};
+// triangle à partir des 3 longueurs [AB,BC,AC] (noms nm = 'ABC')
+function triS(nm,ab,bc,ac,W=300,H=200,m=38,fl=Math.random()<.5){const [A,B,C]=nm.split('');const x=(ab*ab+ac*ac-bc*bc)/(2*ab),y=Math.sqrt(Math.max(ac*ac-x*x,0.01));
+  const P={};P[A]=[fl?ab:0,0];P[B]=[fl?0:ab,0];P[C]=[fl?ab-x:x,-y];
+  const Q={};for(const k in P)Q[k]=[P[k][0],P[k][1]];return fitP(Q,W,H,m)}
+// triangle à partir de 2 angles (en A et B), base AB horizontale
+function triA(nm,a,b,W=300,H=200,m=38){const [A,B,C]=nm.split(''),ra=a*Math.PI/180,rb=b*Math.PI/180,t=Math.sin(rb)/Math.sin(ra+rb);
+  const P={};P[A]=[0,0];P[B]=[1,0];P[C]=[t*Math.cos(ra),-t*Math.sin(ra)];return fitP(P,W,H,m)}
+// arc d'angle en V entre [VP) et [VQ), avec étiquette
+function arcL(V,P,Q,r=26,lab='',c=RED,gap=15){const a1=Math.atan2(P[1]-V[1],P[0]-V[0]),a2=Math.atan2(Q[1]-V[1],Q[0]-V[0]);let s=a1,d=((a2-a1)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+  if(d>Math.PI){s=a2;d=2*Math.PI-d}const p=a=>[V[0]+r*Math.cos(a),V[1]+r*Math.sin(a)],m=s+d/2,L=r+gap+String(lab).length*2.5;
+  let o=`<path d="M${p(s).join(',')} A${r},${r} 0 0 1 ${p(s+d).join(',')}" fill="none" stroke="${c}" stroke-width="2.5"/>`;
+  if(lab)o+=txh([V[0]+L*Math.cos(m),V[1]+L*Math.sin(m)],lab,{s:15,c});return o}
+const txh=(p,t,o={})=>tx(p,t,o).replace('<text ','<text stroke="#fff8e7" stroke-width="5" stroke-linejoin="round" paint-order="stroke" ');
+const addS=(svg,extra)=>svg.replace(/<\/svg>$/,extra+'</svg>');
+// petites marques de codage sur [pq] (n traits)
+const ticks=(p,q,n=1,c=BLU)=>{const m=mid(p,q),dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;let s='';
+  for(let i=0;i<n;i++){const o=(i-(n-1)/2)*5;s+=ln([m[0]+ux*o-nx*7,m[1]+uy*o-ny*7],[m[0]+ux*o+nx*7,m[1]+uy*o+ny*7],c,2.2)}return s};
+// cote (ligne de mesure) parallèle à [pq], décalée de d vers l'extérieur (loin de c)
+function coteL(p,q,c,lab,d=30,col=INK){let nx=-(q[1]-p[1]),ny=q[0]-p[0];const L=Math.hypot(nx,ny);nx/=L;ny/=L;const m=mid(p,q);
+  if((c[0]-m[0])*nx+(c[1]-m[1])*ny>0){nx=-nx;ny=-ny}const a=[p[0]+nx*d,p[1]+ny*d],b=[q[0]+nx*d,q[1]+ny*d];
+  const tw=String(lab).length*8;const lp=[(a[0]+b[0])/2+nx*(10+Math.abs(nx)*tw/2),(a[1]+b[1])/2+ny*(10+Math.abs(ny)*4)];
+  return ln(a,b,'#8a5a2b',1.4,'4 3')+ln([a[0]-nx*5,a[1]-ny*5],[a[0]+nx*5,a[1]+ny*5],'#8a5a2b',1.6)+ln([b[0]-nx*5,b[1]-ny*5],[b[0]+nx*5,b[1]+ny*5],'#8a5a2b',1.6)
+    +txh(lp,lab,{s:15,w:700,c:/\?/.test(lab)?RED:col})}
+// enveloppe convexe (indices)
+function hullI(pts){const id=pts.map((p,i)=>i).sort((i,j)=>pts[i][0]-pts[j][0]||pts[i][1]-pts[j][1]);const cr=(o,a,b)=>(pts[a][0]-pts[o][0])*(pts[b][1]-pts[o][1])-(pts[a][1]-pts[o][1])*(pts[b][0]-pts[o][0]);
+  const lo=[],up=[];for(const i of id){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],i)<=0)lo.pop();lo.push(i)}
+  for(const i of id.slice().reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],i)<=0)up.pop();up.push(i)}return new Set(lo.concat(up))}
+// pyramide régulière à base n-gone, en perspective ; opt.c (étiquette côté avant), opt.h (hauteur)
+function pyrFig(n,opt={}){const cx=150,cy=158,rx=112,ry=30,S=[cx,22],off=n===4?0.38:n===3?0:0.22;
+  const B=[];for(let k=0;k<n;k++){const t=Math.PI/2+Math.PI/n+2*Math.PI*k/n+off;B.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)])}
+  const H=hullI(B.concat([S]));const hid=B.map((p,i)=>p[1]<cy-1&&!H.has(i));let s=`<polygon points="${B.map(p=>p.join(',')).join(' ')}" fill="#fff3d6" stroke="none"/>`;
+  for(let k=0;k<n;k++){const j=(k+1)%n;s+=ln(B[k],B[j],INK,2.5,hid[k]||hid[j]?'6 5':'')}
+  B.forEach((p,k)=>s+=ln(S,p,INK,2.5,hid[k]?'6 5':''));
+  if(opt.h){const C=[cx,cy];s+=ln(S,C,BLU,2,'5 4')+dot(C,BLU,3)+rightMark(C,S,B[0],9)+txh([cx-8,(S[1]+cy)/2+10],opt.h,{s:15,c:/\?/.test(opt.h)?RED:BLU,a:'end'})}
+  if(opt.c){let fi=0;for(let k=0;k<n;k++){const m=(B[k][1]+B[(k+1)%n][1])/2;if(m>(B[fi][1]+B[(fi+1)%n][1])/2)fi=k}s+=tx([mid(B[fi],B[(fi+1)%n])[0],mid(B[fi],B[(fi+1)%n])[1]+17],opt.c,{s:15,c:/\?/.test(opt.c)?RED:INK})}
+  return SV(300,206,s)}
+// cône de révolution
+function coneFig(rl,hl){const cx=150,cy=160,rx=88,ry=22,S=[cx,22];
+  let s=`<path d="M${cx-rx},${cy} L${S.join(',')} L${cx+rx},${cy} A${rx},${ry} 0 0 1 ${cx-rx},${cy}Z" fill="#fff3d6" stroke="none"/>`;
+  s+=`<path d="M${cx-rx},${cy} A${rx},${ry} 0 0 1 ${cx+rx},${cy}" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="6 5"/>`;
+  s+=`<path d="M${cx-rx},${cy} A${rx},${ry} 0 0 0 ${cx+rx},${cy}" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
+  s+=ln(S,[cx-rx,cy])+ln(S,[cx+rx,cy])+ln(S,[cx,cy],BLU,2,'5 4')+ln([cx,cy],[cx+rx,cy],RED,2.5)+dot([cx,cy],INK,3)+rightMark([cx,cy],S,[cx+rx,cy],9);
+  s+=txh([cx-8,(S[1]+cy)/2+8],hl,{s:15,c:/\?/.test(hl)?RED:BLU,a:'end'})+txh([cx+rx/2,cy-11],rl,{s:15,c:RED});return SV(300,192,s)}
+// cylindre
+function cylFig(rl,hl){const cx=150,top=42,bot=158,rx=80,ry=20;
+  let s=`<rect x="${cx-rx}" y="${top}" width="${2*rx}" height="${bot-top}" fill="#fff3d6"/><ellipse cx="${cx}" cy="${bot}" rx="${rx}" ry="${ry}" fill="#fff3d6"/>`;
+  s+=`<ellipse cx="${cx}" cy="${top}" rx="${rx}" ry="${ry}" fill="#fdebc4" stroke="${INK}" stroke-width="2.5"/>`;
+  s+=`<path d="M${cx-rx},${bot} A${rx},${ry} 0 0 1 ${cx+rx},${bot}" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="6 5"/>`;
+  s+=`<path d="M${cx-rx},${bot} A${rx},${ry} 0 0 0 ${cx+rx},${bot}" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
+  s+=ln([cx-rx,top],[cx-rx,bot])+ln([cx+rx,top],[cx+rx,bot])+ln([cx,top],[cx+rx,top],RED,2.5)+dot([cx,top],INK,3)+txh([cx+rx/2,top-9],rl,{s:15,c:RED});
+  s+=coteL([cx+rx,top],[cx+rx,bot],[cx,100],hl,18,BLU);return SV(300,192,s)}
+// pavé droit avec dimensions
+function paveD(a,b,c){const L=130,H=82,dx=56,dy=34,x0=62,y0=168;const p=(x,y)=>[x0+x,y0-y];
+  const F=[p(0,0),p(L,0),p(L,H),p(0,H)],K=[p(dx,dy),p(L+dx,dy),p(L+dx,H+dy),p(dx,H+dy)];
+  let s=poly(F,'#fff3d6')+`<polygon points="${[F[3],F[2],K[2],K[3]].map(q=>q.join(',')).join(' ')}" fill="#fdebc4" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`
+   +`<polygon points="${[F[1],K[1],K[2],F[2]].map(q=>q.join(',')).join(' ')}" fill="#f6dfb0" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  s+=ln(F[0],K[0],INK,2,'6 5')+ln(K[0],K[1],INK,2,'6 5')+ln(K[0],K[3],INK,2,'6 5');
+  s+=tx([x0+L/2,y0+16],a,{s:15})+tx([x0-8,y0-H/2],c,{s:15,a:'end'})+tx([x0+L+dx/2+14,y0-dy/2+8],b,{s:15,a:'start'});return SV(300,192,s)}
+// disque (rayon ou diamètre)
+function diskFig(lab,dia){const c=[150,96],r=78;let s=`<circle cx="${c[0]}" cy="${c[1]}" r="${r}" fill="#fff3d6" stroke="${INK}" stroke-width="2.5"/>`+dot(c);
+  s+=dia?ln([c[0]-r,c[1]],[c[0]+r,c[1]],RED,2.5)+tx([c[0],c[1]-13],lab,{s:15,c:RED}):ln(c,[c[0]+r*.8,c[1]-r*.6],RED,2.5)+tx([c[0]+r*.48,c[1]-r*.36-14],lab,{s:15,c:RED});
+  return SV(300,192,s)}
+// boule / sphère
+function sphFig(lab,dia){const c=[150,96],r=80,ry=20;let s=`<circle cx="${c[0]}" cy="${c[1]}" r="${r}" fill="#e3f0fb" stroke="${INK}" stroke-width="2.5"/>`;
+  s+=`<path d="M${c[0]-r},${c[1]} A${r},${ry} 0 0 1 ${c[0]+r},${c[1]}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-dasharray="6 5"/><path d="M${c[0]-r},${c[1]} A${r},${ry} 0 0 0 ${c[0]+r},${c[1]}" fill="none" stroke="${INK}" stroke-width="1.8"/>`+dot(c);
+  s+=dia?ln([c[0]-r,c[1]],[c[0]+r,c[1]],RED,2.5)+txh([c[0],c[1]-14],lab,{s:15,c:RED}):ln(c,[c[0]+r,c[1]],RED,2.5)+txh([c[0]+r/2,c[1]-14],lab,{s:15,c:RED});
+  return SV(300,192,s)}
+// section d'une sphère à la distance d du centre
+function secFig(R,d){const O=[150,118],r=84,dp=d/R*r,rr=Math.sqrt(r*r-dp*dp),Hh=[O[0],O[1]-dp],M=[O[0]+rr,O[1]-dp];
+  let s=`<circle cx="${O[0]}" cy="${O[1]}" r="${r}" fill="#e3f0fb" stroke="${INK}" stroke-width="2.5"/>`;
+  s+=`<ellipse cx="${Hh[0]}" cy="${Hh[1]}" rx="${rr}" ry="12" fill="#bcd8f2" fill-opacity=".7" stroke="${BLU}" stroke-width="2.2"/>`;
+  s+=ln(O,Hh,INK,2.2)+ln(O,M,INK,2.2)+ln(Hh,M,RED,2.5)+rightMark(Hh,O,M,8)+dot(O)+dot(Hh)+dot(M);
+  s+=tx([O[0]-10,O[1]+6],'O',{s:15,a:'end'})+tx([Hh[0]-10,Hh[1]-6],'H',{s:15,a:'end'})+tx([M[0]+12,M[1]],'M',{s:15,a:'start'});
+  s+=txh([O[0]-10,(O[1]+Hh[1])/2],d+' cm',{s:14,a:'end'})+txh([(O[0]+M[0])/2+10,(O[1]+M[1])/2+12],R+' cm',{s:14,a:'start'})+txh([(Hh[0]+M[0])/2+4,Hh[1]-15],'r = ?',{s:15,c:RED});
+  return SV(300,210,s)}
+// configuration de Thalès (triangle) ; L : {AM:'3',AB:'6',...}
+function thFig(L={}){const A=[150,22],B=[40,178],C=[262,178],k=.45,M=[A[0]+k*(B[0]-A[0]),A[1]+k*(B[1]-A[1])],N=[A[0]+k*(C[0]-A[0]),A[1]+k*(C[1]-A[1])],G=[150,120];
+  let s=poly([A,B,C],'#fff3d6')+ln(M,N,BLU,2.8)+dot(M,BLU)+dot(N,BLU);
+  s+=tx(away(A,G,14),'A')+tx([B[0]-12,B[1]+8],'B')+tx([C[0]+12,C[1]+8],'C')+tx([M[0]-14,M[1]],'M',{c:BLU})+tx([N[0]+14,N[1]],'N',{c:BLU});
+  const col=v=>/\?/.test(v)?RED:INK;
+  if(L.AM)s+=tx(off(A,M,G,10,String(L.AM).length*8),L.AM,{s:15,c:col(L.AM)});if(L.AN)s+=tx(off(A,N,G,10,String(L.AN).length*8),L.AN,{s:15,c:col(L.AN)});
+  if(L.AB)s+=coteL(A,B,G,L.AB,34);if(L.AC)s+=coteL(A,C,G,L.AC,34);
+  if(L.MN)s+=tx([(M[0]+N[0])/2,M[1]+15],L.MN,{s:15,c:col(L.MN)});if(L.BC)s+=tx([(B[0]+C[0])/2,B[1]+16],L.BC,{s:15,c:col(L.BC)});
+  return SV(300,206,s)}
+// deux triangles côte à côte : T = [{P, lens, angs}] (angs : {sommet:'40°'})
+function twoTri(T){let s='';const G=P=>[0,1].map(i=>Object.values(P).reduce((a,p)=>a+p[i],0)/3);
+  T.forEach(({P,lens={},angs={}},i)=>{const ks=Object.keys(P),g=G(P);s+=poly(ks.map(k=>P[k]),i?'#e3f0fb':'#fff3d6');
+    for(const [sd,v] of Object.entries(lens))s+=tx(off(P[sd[0]],P[sd[1]],g,12,String(v).length*8),v,{s:14,w:600,c:/\?/.test(v)?RED:INK});
+    for(const [k,v] of Object.entries(angs)){const o=ks.filter(x=>x!==k);s+=arcL(P[k],P[o[0]],P[o[1]],16,v,RED,8)}
+    for(const k of ks)s+=tx(away(P[k],g,13),k,{s:15})});return `<svg class="fig" viewBox="-16 -8 362 212" width="362" height="212">${s}</svg>`}
+const shiftP=(P,dx,dy=0)=>{const o={};for(const k in P)o[k]=[P[k][0]+dx,P[k][1]+dy];return o};
+// rosace à n motifs
+function rosFig(n){const c=[150,100],r1=40,r2=86,w=Math.min(360/n*.42,34)*Math.PI/180;let s='';
+  for(let k=0;k<n;k++){const t=-Math.PI/2+2*Math.PI*k/n,P=[[c[0],c[1]],[c[0]+r1*Math.cos(t-w),c[1]+r1*Math.sin(t-w)],[c[0]+r2*Math.cos(t),c[1]+r2*Math.sin(t)],[c[0]+r1*Math.cos(t+w),c[1]+r1*Math.sin(t+w)]];
+    s+=poly(P,k===0?'#f4a29b':k%2?'#bcd8f2':'#fff3d6',k===0?RED:INK,1.6)}
+  return SV(300,200,s+dot(c,INK,4))}
+// symétrie centrale : segment et angle
+const crossO=O=>ln([O[0]-6,O[1]-6],[O[0]+6,O[1]+6],RED,3)+ln([O[0]-6,O[1]+6],[O[0]+6,O[1]-6],RED,3)+tx([O[0],O[1]-17],'O',{c:RED});
+function symSeg(lab){const O=[150,100],A=[48,58],B=[118,150],A2=[2*O[0]-A[0],2*O[1]-A[1]],B2=[2*O[0]-B[0],2*O[1]-B[1]];
+  let s=ln(A,A2,'#b9a98f',1.2,'3 4')+ln(B,B2,'#b9a98f',1.2,'3 4')+ln(A,B,INK,3)+ln(A2,B2,BLU,3)+dot(A)+dot(B)+dot(A2,BLU)+dot(B2,BLU)+crossO(O);
+  s+=tx([A[0]-12,A[1]-8],'A')+tx([B[0]-12,B[1]+12],'B')+tx([A2[0]+14,A2[1]+8],"A'",{c:BLU})+tx([B2[0]+12,B2[1]-12],"B'",{c:BLU});
+  s+=tx(off(A,B,O,12,44),lab,{s:15})+tx(off(A2,B2,O,12,14),'?',{s:18,c:RED});return SV(300,200,s)}
+function symAng(an){const O=[150,100],V=[84,100],V2=[216,100],r=60,h=an/2*Math.PI/180,c=Math.cos(h)*r,d=Math.sin(h)*r;
+  const P1=[V[0]-c,V[1]-d],P2=[V[0]-c,V[1]+d],Q1=[V2[0]+c,V2[1]+d],Q2=[V2[0]+c,V2[1]-d];
+  return SV(300,200,ln(V,P1,INK,3)+ln(V,P2,INK,3)+ln(V2,Q1,BLU,3)+ln(V2,Q2,BLU,3)+arcL(V,P1,P2,22,an+'°',INK)+arcL(V2,Q1,Q2,22,'?',RED)+crossO(O))}
+// parallélogramme codé (figure à main levée)
+function paraCode(t){const P={A:[40,150],B:[210,150],C:[260,50],D:[90,50]},O=[150,100];let s='';
+  if(/perpendiculaires/.test(t))s+=rightMark(O,P.C,P.B,12);
+  if(/diagonales/.test(t)&&/même longueur/.test(t))for(const k of 'ABCD')s+=ticks(P[k],O,2,RED);
+  if(/angle droit/.test(t))s+=rightMark(P.A,P.B,P.D,13);
+  if(/consécutifs/.test(t))s+=ticks(P.A,P.B,1,RED)+ticks(P.A,P.D,1,RED);
+  return addS(paraFig({},{}),s)}
+// triangle rectangle (trigo) : longueurs L ('?' en rouge), angle en a étiqueté al
+function trFig(P,L,r,a,b,al){const G=[0,1].map(i=>Object.values(P).reduce((s,p)=>s+p[i],0)/3),L1={};let ex='';
+  for(const k in L){if(L[k]==='?')ex+=txh(off(P[k[0]],P[k[1]],G,15,12),'?',{s:18,c:RED});else L1[k]=L[k]}
+  return addS(triFig(P,L1,r),ex+arcL(P[a],P[r],P[b],32,al,al==='?'?RED:'#c2185b'))}
 const GAMES=[];
 function makeQ(g,t){for(let tries=0;tries<30;tries++){let q;try{q=g.gen(t)}catch(e){console.error(e);continue}
   const opts=[q.ans];for(const d of q.ds||[]){if(d&&d.h!=null&&!/NaN|undefined|Infinity/.test(d.h)&&!opts.some(o=>o.k===d.k))opts.push(d);if(opts.length===4)break}
@@ -275,12 +399,12 @@ GAMES.push({id:'4e-reciproque',niv:'4e',chap:'Ch03 Réciproque de Pythagore',dir
     const n=R(2,140);if(Math.sqrt(n)%1===0)return this.gen('rac');const f=Math.floor(Math.sqrt(n));
     return{e:`√${n}`,lab:'Entre quels entiers consécutifs se trouve',ans:T(`${f} et ${f+1}`),ds:[T(`${f-1} et ${f}`),T(`${f+1} et ${f+2}`),T(`${Math.floor(n/2)} et ${Math.floor(n/2)+1}`)].filter(x=>!x.h.startsWith('0 ')),fix:[`${f}${sup(2)} = ${f*f} < ${n} < ${(f+1)**2} = ${f+1}${sup(2)}`]}}
   const nm=pick(['ABC','EFG','RST','KLM','DEF','IJK']),[A,B,C]=nm.split('');
-  if(t==='hyp'){const [a,b,c]=shuf([R(3,12),R(3,12),R(3,12)]),L={[A+B]:a,[B+C]:b,[A+C]:c};const mx=Math.max(a,b,c);if([a,b,c].filter(x=>x===mx).length>1)return this.gen('hyp');
+  if(t==='hyp'){const [a,b,c]=shuf([R(3,12),R(3,12),R(3,12)]),L={[A+B]:a,[B+C]:b,[A+C]:c};const mx=Math.max(a,b,c);if([a,b,c].filter(x=>x===mx).length>1||2*mx>=a+b+c)return this.gen('hyp');
     const big=Object.keys(L).find(k=>L[k]===mx);
-    return{e:`${A}${B} = ${a} cm, ${B}${C} = ${b} cm, ${A}${C} = ${c} cm`,txt:1,lab:'Pour tester si le triangle est rectangle, quel côté sert d\'hypoténuse possible ?',
+    return{fig:triFig(triS(nm,a,b,c),{[A+B]:a+' cm',[B+C]:b+' cm',[A+C]:c+' cm'}),figEnd:1,e:'Pour tester si ce triangle est rectangle, quel côté sert d\'hypoténuse possible ?',txt:1,lab:'Réciproque de Pythagore',
       ans:T(`[${big}]`),ds:Object.keys(L).filter(k=>k!==big).map(k=>T(`[${k}]`)).concat([T('On ne peut pas savoir')]),fix:[`Le plus grand côté est [${big}] (${mx} cm) : c'est lui qu'on teste comme hypoténuse.`]}}
-  if(t==='rect'){let [a,b,c]=pick(TRIP);const k=pick([1,1,1,2,0.5]);[a,b,c]=[a*k,b*k,c*k];const ok=Math.random()<.5;if(!ok)c=c+pick([1,-1,2]);
-    const P=triRand(nm),sides=shuf([[A+B,a],[B+C,b],[A+C,c]]);const lens={};sides.forEach(([s,v])=>lens[s]=nf(v)+' cm');
+  if(t==='rect'){let [a,b,c]=pick(TRIP.filter(x=>x[0]/x[1]>.3&&x[1]/x[0]>.3));const k=pick([1,1,1,2,0.5]);[a,b,c]=[a*k,b*k,c*k];const ok=Math.random()<.5;if(!ok)c=c+pick([1,-1,2]);
+    const sides=shuf([[A+B,a],[B+C,b],[A+C,c]]);const lens={},LV={};sides.forEach(([s,v])=>{lens[s]=nf(v)+' cm';LV[s]=v});const P=triS(nm,LV[A+B],LV[B+C],LV[A+C]);
     const big=sides.find(s=>s[1]===Math.max(a,b,c))[0],oth=sides.filter(s=>s[0]!==big),s2=oth[0][1]**2+oth[1][1]**2,c2=Math.max(a,b,c)**2;
     const sommet=[A,B,C].find(x=>!big.includes(x));
     return{fig:triFig(P,lens),figEnd:1,e:`Le triangle ${nm} est-il rectangle ?`,txt:1,lab:'Réciproque de Pythagore',
@@ -315,12 +439,15 @@ GAMES.push({id:'4e-puissances',niv:'4e',chap:'Ch04 Puissances',dir:'4e/Séquence
  }});
 
 const BASE={3:'triangulaire',4:'carrée',5:'pentagonale',6:'hexagonale',8:'octogonale'};
-function paveFig(L,l,h,pt,nm){const u=Math.min(56,200/(L+l*0.7),140/(h+l*0.4)),ox=46,oy=178,dx=.5*u*Math.cos(Math.PI/4),dy=.5*u*Math.sin(Math.PI/4);const p=(x,y,z)=>[ox+x*u+y*dx*2,oy-z*u-y*dy*2];
+function paveFig(L,l,h,pt,nm){const u=Math.min(56,190/(L+l*0.75),128/(h+l*0.75)),ox=46,oy=178,dx=.5*u*Math.cos(Math.PI/4),dy=.5*u*Math.sin(Math.PI/4);const p=(x,y,z)=>[ox+x*u+y*dx*2,oy-z*u-y*dy*2];
   const V=[[0,0,0],[L,0,0],[L,l,0],[0,l,0],[0,0,h],[L,0,h],[L,l,h],[0,l,h]].map(v=>p(...v));let s='';const E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
   const hid=e=>e.includes(3);E.forEach(e=>s+=ln(V[e[0]],V[e[1]],'#2b1a12',2,hid(e)?'5 4':''));
   for(let i=1;i<L;i++)s+=ln(p(i,0,0),p(i,0,0).map((v,j)=>j?v+5:v),'#2b1a12',1.5);for(let i=1;i<h;i++)s+=ln(p(0,0,i),p(0,0,i).map((v,j)=>j?v:v-5),'#2b1a12',1.5);for(let i=1;i<l;i++)s+=ln(p(0,i,0),p(0,i,0).map((v,j)=>j?v+5:v-3),'#8a5a2b',1.5,'2 2');
   s+=tx(p(0,0,0).map((v,i)=>v+(i?14:-12)),'O',{s:15});s+=dot(p(...pt),'#d1352b',6)+tx(p(...pt).map((v,i)=>v+(i?-14:14)),nm,{s:17,c:'#d1352b'});
-  s+=tx(p(L,0,0).map((v,i)=>v+(i?16:10)),'x',{s:13,c:'#8a5a2b'})+tx(p(0,0,h).map((v,i)=>v+(i?-12:-12)),'z',{s:13,c:'#8a5a2b'})+tx(p(0,l,0).map((v,i)=>v+(i?6:-14)),'y',{s:13,c:'#8a5a2b'});
+  {const AC='#c2185b',O0=p(0,0,0),hd=(q,d)=>{const L2=Math.hypot(d[0],d[1]),ux=d[0]/L2,uy=d[1]/L2;return `<path d="M${q[0]},${q[1]} L${q[0]-ux*12-uy*6},${q[1]-uy*12+ux*6} L${q[0]-ux*12+uy*6},${q[1]-uy*12-ux*6}Z" fill="${AC}"/>`};
+  const ax=(E,k,dash)=>{const d=[E[0]-O0[0],E[1]-O0[1]],Ld=Math.hypot(...d),T=[E[0]+d[0]/Ld*k,E[1]+d[1]/Ld*k];return [ln(O0,E,AC,3,dash?'6 4':'')+ln(E,T,AC,3)+hd(T,d),T]};
+  const [sx,X]=ax(p(L,0,0),30),[sy,Y]=ax(p(0,l,0),44,1),[sz,Z]=ax(p(0,0,h),28);
+  s+=sx+sy+sz+tx([X[0]+4,X[1]+15],'x',{s:16,c:AC})+tx([Y[0]+13,Y[1]+5],'y',{s:16,c:AC})+tx([Z[0]-13,Z[1]+4],'z',{s:16,c:AC});}
   return SV(300,212,s)}
 GAMES.push({id:'4e-pyramides',niv:'4e',chap:'Ch05 Pyramide, cône, repérage',dir:'4e/Séquences 2026-2027/Ch05 Pyramide, cône et repérage dans le pavé',
  titre:'La pyramide de blocs',pic:'pyra',col:['#a1662f','#5e3810'],unite:k=>`${k} bloc${k>1?'s':''} sur 8`,gagne:'Pyramides bâties',
@@ -328,7 +455,7 @@ GAMES.push({id:'4e-pyramides',niv:'4e',chap:'Ch05 Pyramide, cône, repérage',di
  themes:{compte:'Faces, arêtes, sommets',voc:'Vocabulaire',rep:'Repérage dans le pavé'},
  gen(t){
   if(t==='compte'){const n=pick([3,4,5,6,8]),w=pick(['faces','arêtes','sommets']),v={faces:n+1,arêtes:2*n,sommets:n+1}[w];
-    return{txt:1,e:`Combien de ${w} a une pyramide à base ${BASE[n]} ?`,ans:N(v),ds:[N(n),N(v+1),N(w==='arêtes'?n+1:2*n),N(3*n)],fix:[{faces:`${n} faces latérales + 1 base = ${n+1}`,arêtes:`${n} arêtes de la base + ${n} arêtes latérales = ${2*n}`,sommets:`${n} sommets de la base + le sommet principal = ${n+1}`}[w]],sep:''}}
+    return{fig:pyrFig(n),figEnd:1,txt:1,e:`Combien de ${w} a cette pyramide à base ${BASE[n]} ?`,ans:N(v),ds:[N(n),N(v+1),N(w==='arêtes'?n+1:2*n),N(3*n)],fix:[{faces:`${n} faces latérales + 1 base = ${n+1}`,arêtes:`${n} arêtes de la base + ${n} arêtes latérales = ${2*n}`,sommets:`${n} sommets de la base + le sommet principal = ${n+1}`}[w]],sep:''}}
   if(t==='voc'){const it=pick([['La base d\'un cône de révolution est…','un disque',['un cercle','un triangle','un carré']],['Les faces latérales d\'une pyramide sont des…','triangles',['rectangles','carrés','disques']],['Dans une pyramide régulière, la base est…','un polygone régulier',['toujours un carré','un disque','un triangle rectangle']],['La hauteur d\'une pyramide est…','perpendiculaire à la base',['parallèle à la base','une arête latérale','toujours égale au côté de la base']],['Un cône de révolution est obtenu en faisant tourner…','un triangle rectangle autour d\'un côté de l\'angle droit',['un rectangle autour d\'un côté','un demi-disque autour de son diamètre','un triangle quelconque']]]);
     return{txt:1,e:it[0],ans:T(it[1]),ds:it[2].map(T),fix:[it[0].replace('…',' '+it[1]+'.')],sep:''}}
   const L=R(2,5),l=R(1,3),h=R(1,3),pt=[pick([0,L]),pick([0,l]),pick([0,h])];if(pt.every(v=>v===0))pt[0]=L;const nm=pick(['A','B','M','S']);const c=a=>`(${a.join(' ; ')})`;
@@ -342,8 +469,8 @@ GAMES.push({id:'4e-volumes',niv:'4e',chap:'Ch06 Volumes pyramide et cône',dir:'
  regle:'Chaque bonne réponse allume une étoile. 8 étoiles = une constellation et +50 points.',
  themes:{pyra:'Volume d\'une pyramide',cone:'Volume d\'un cône',form:'Formules',conv:'Conversions'},
  gen(t){
-  if(t==='pyra'){const c=R(2,9),h=3*R(1,5);const B=c*c;return{txt:1,e:`Pyramide à base carrée de côté ${c} cm et de hauteur ${h} cm. Son volume ?`,ans:Nu(B*h/3,'cm³'),ds:[Nu(B*h,'cm³'),Nu(c*h/3,'cm³'),Nu(B*h/2,'cm³'),Nu(c*c*c,'cm³')],fix:[`V = ${frs('aire de la base × hauteur',3)} = ${frs(`${c} × ${c} × ${h}`,3)} = ${frs(B*h,3)} = ${B*h/3} cm³`],sep:''}}
-  if(t==='cone'){const r=R(1,6),h=3*R(1,4);return{txt:1,e:`Cône de rayon ${r} cm et de hauteur ${h} cm. Volume exact ?`,ans:O(`${r*r*h/3}π cm³`,'c'+r*r*h/3),ds:[O(`${r*r*h}π cm³`,'c'+r*r*h),O(`${nf(rnd(2*r*h/3,2))}π cm³`,'c'+rnd(2*r*h/3,2)),O(`${nf(rnd(r*h/3,2))}π cm³`,'c'+rnd(r*h/3,2)),O(`${nf(rnd(r*r*h/2,2))}π cm³`,'c'+rnd(r*r*h/2,2))],
+  if(t==='pyra'){const c=R(2,9),h=3*R(1,5);const B=c*c;return{fig:pyrFig(4,{c:c+' cm',h:h+' cm'}),figEnd:1,txt:1,e:'Cette pyramide a une base carrée. Quel est son volume ?',ans:Nu(B*h/3,'cm³'),ds:[Nu(B*h,'cm³'),Nu(c*h/3,'cm³'),Nu(B*h/2,'cm³'),Nu(c*c*c,'cm³')],fix:[`V = ${frs('aire de la base × hauteur',3)} = ${frs(`${c} × ${c} × ${h}`,3)} = ${frs(B*h,3)} = ${B*h/3} cm³`],sep:''}}
+  if(t==='cone'){const r=R(1,6),h=3*R(1,4);return{fig:coneFig(r+' cm',h+' cm'),figEnd:1,txt:1,e:'Quel est le volume exact de ce cône ?',ans:O(`${r*r*h/3}π cm³`,'c'+r*r*h/3),ds:[O(`${r*r*h}π cm³`,'c'+r*r*h),O(`${nf(rnd(2*r*h/3,2))}π cm³`,'c'+rnd(2*r*h/3,2)),O(`${nf(rnd(r*h/3,2))}π cm³`,'c'+rnd(r*h/3,2)),O(`${nf(rnd(r*r*h/2,2))}π cm³`,'c'+rnd(r*r*h/2,2))],
     fix:[`V = ${frs('π × r² × h',3)} = ${frs(`π × ${r}² × ${h}`,3)} = ${frs(r*r*h+'π',3)} = ${r*r*h/3}π cm³`],sep:''}}
   if(t==='form'){const it=pick([['le volume d\'une pyramide',`${frs('B × h',3)}`,['B × h',frs('B × h',2),'3 × B × h']],['le volume d\'un cône',`${frs('π × r² × h',3)}`,['π × r² × h','2 × π × r × h',frs('π × r × h',3)]],['le volume d\'un prisme droit','B × h',[frs('B × h',3),frs('B × h',2),'B + h']]]);
     return{txt:1,e:`Quelle formule donne ${it[0]} ? (B : aire de la base, h : hauteur)`,ans:O(it[1],'f0'),ds:it[2].map((x,i)=>O(x,'f'+(i+1))),fix:[it[1]],sep:''}}
@@ -488,8 +615,8 @@ GAMES.push({id:'5e-symetrie',niv:'5e',chap:'Ch02 Symétrie centrale',dir:'5e/Sé
     if(pos){const a=pick(OUI);return{e:'Quelle lettre a un centre de symétrie ?',txt:1,ans:O(`<span class="big2">${a}</span>`,a),ds:shuf(NON).slice(0,4).map(x=>O(`<span class="big2">${x}</span>`,x)),fix:[`${a} : si on la fait tourner d'un demi-tour autour de son centre, elle se superpose à elle-même.`],sep:''}}
     const a=pick(NON);return{e:'Quelle lettre n\'a PAS de centre de symétrie ?',txt:1,ans:O(`<span class="big2">${a}</span>`,a),ds:shuf(OUI).slice(0,4).map(x=>O(`<span class="big2">${x}</span>`,x)),fix:[`${a} retournée d'un demi-tour ne se superpose pas à elle-même.`],sep:''}}
   const f=R(0,3),v=R(3,12),an=R(25,140);
-  if(f===0)return{txt:1,e:`[AB] mesure ${v} cm. Son symétrique [A'B'] par rapport à O mesure :`,ans:Nu(v,'cm'),ds:[Nu(2*v,'cm'),Nu(v/2,'cm'),Nu(v+2,'cm')],fix:['La symétrie centrale conserve les longueurs.'],sep:''};
-  if(f===1)return{txt:1,e:`L'angle xOy mesure ${an}°. Son symétrique mesure :`,ans:Dg(an),ds:[Dg(180-an),Dg(2*an),Dg(an+90)],fix:['La symétrie centrale conserve les angles.'],sep:''};
+  if(f===0)return{fig:symSeg(v+' cm'),figEnd:1,txt:1,e:`[A'B'] est le symétrique de [AB] par rapport à O. Combien mesure [A'B'] ?`,ans:Nu(v,'cm'),ds:[Nu(2*v,'cm'),Nu(v/2,'cm'),Nu(v+2,'cm')],fix:['La symétrie centrale conserve les longueurs.'],sep:''};
+  if(f===1)return{fig:symAng(an),figEnd:1,txt:1,e:`Les deux angles sont symétriques par rapport à O. Combien mesure l'angle marqué « ? » ?`,ans:Dg(an),ds:[Dg(180-an),Dg(2*an),Dg(an+90)],fix:['La symétrie centrale conserve les angles.'],sep:''};
   if(f===2)return{txt:1,e:`A' est le symétrique de A par rapport à O. Alors O est…`,ans:T('le milieu de [AA\']'),ds:[T('sur la médiatrice, pas sur [AA\']'),T('le point A lui-même'),T('à la même distance que AA\' de A')],fix:['O est le milieu de [AA\'] : AO = OA\'.'],sep:''};
   return{txt:1,e:`La droite (d) ne passe pas par O. Son symétrique par rapport à O est…`,ans:T('une droite parallèle à (d)'),ds:[T('une droite perpendiculaire à (d)'),T('la droite (d) elle-même'),T('un segment')],fix:['Par symétrie centrale, l\'image d\'une droite est une droite parallèle.'],sep:''}
  }});
@@ -565,9 +692,11 @@ GAMES.push({id:'5e-angles',niv:'5e',chap:'Ch05 Angles et parallèles',dir:'5e/S�
     const sz=(s)=>((s[0]===s[1])?th:180-th);const v=sz(A.s),w=sz(B.s);A.c='#d1352b';A.lab=v+'°';B.c='#1d6fa5';B.lab='?';
     return{fig:angFig(th,[A,B]),figEnd:1,e:'Combien mesure l\'angle marqué « ? » ?',txt:1,lab:'(d) et (d\') sont parallèles',ans:Dg(w),ds:[Dg(180-w),Dg(w+10),Dg(2*w>180?w/2:2*w),Dg(Math.abs(90-w)||45)],
       fix:[rel==='su'?`Angles adjacents supplémentaires : 180 − ${v} = ${w}°.`:`Angles ${NOM[rel]} ${rel==='op'?'':'(droites parallèles) '}: ils ont la même mesure, ${w}°.`],sep:''}}
-  if(t==='tri'){const a=R(25,95),b=R(20,150-a);return{txt:1,e:`Dans un triangle, deux angles mesurent ${a}° et ${b}°. Combien mesure le troisième ?`,ans:Dg(180-a-b),ds:[Dg(a+b),Dg(360-a-b),Dg(Math.abs(180-a)),Dg(90-Math.min(a,b)>0?90-Math.min(a,b):12)],fix:[`180 − ${a} − ${b} = ${180-a-b}°`],sep:''}}
+  if(t==='tri'){const a=R(25,95),b=R(20,150-a);const P=triA('ABC',a,b);return{fig:addS(triFig(P),arcL(P.A,P.B,P.C,24,a+'°')+arcL(P.B,P.A,P.C,24,b+'°')+arcL(P.C,P.A,P.B,22,'?',BLU)),figEnd:1,txt:1,e:'Combien mesure l\'angle marqué « ? » ?',ans:Dg(180-a-b),ds:[Dg(a+b),Dg(360-a-b),Dg(Math.abs(180-a)),Dg(90-Math.min(a,b)>0?90-Math.min(a,b):12)],fix:[`180 − ${a} − ${b} = ${180-a-b}°`],sep:''}}
   const a=R(35,140),ok=Math.random()<.5,b=ok?a:a+pick([1,2,-1,-2,4]),typ=pick(['alternes-internes','correspondants']);
-  return{txt:1,e:`Deux droites sont coupées par une sécante. Deux angles ${typ} mesurent ${a}° et ${b}°. Les droites sont-elles parallèles ?`,n:2,ans:T(ok?'Oui':'Non'),ds:[T(ok?'Non':'Oui')],
+  const lo=a<90;let mA,mB;if(typ==='alternes-internes'){mA={at:0,s:[false,!lo]};mB={at:1,s:[true,lo]}}else{mA={at:0,s:[true,lo]};mB={at:1,s:[true,lo]}}
+  mA.c=RED;mA.lab=a+'°';mB.c=BLU;mB.lab=b+'°';
+  return{fig:angFig(lo?a:180-a,[mA,mB]),figEnd:1,lab:'Figure pas en vraie grandeur',txt:1,e:`Les angles colorés sont ${typ}. Les droites (d) et (d') sont-elles parallèles ?`,n:2,ans:T(ok?'Oui':'Non'),ds:[T(ok?'Non':'Oui')],
    fix:[ok?`Les angles ${typ} sont égaux, donc les droites sont parallèles.`:`Les angles ${typ} ne sont pas égaux, donc les droites ne sont pas parallèles.`],sep:''}
  }});
 
@@ -608,7 +737,7 @@ GAMES.push({id:'5e-parallelogrammes',niv:'5e',chap:'Ch08 Parallélogrammes',dir:
     if(f===0)return{fig:paraFig({},{A:a+'°'}),figEnd:1,e:'ABCD est un parallélogramme. Combien mesure l\'angle C ?',txt:1,ans:Dg(a),ds:[Dg(180-a),Dg(90-a>0?90-a:20),Dg(360-a)],fix:[`Les angles opposés ont la même mesure : Ĉ = Â = ${a}°.`],sep:''};
     return{fig:paraFig({},{A:a+'°'}),figEnd:1,e:'ABCD est un parallélogramme. Combien mesure l\'angle B ?',txt:1,ans:Dg(180-a),ds:[Dg(a),Dg(360-a),Dg(90)],fix:[`Deux angles consécutifs sont supplémentaires : 180 − ${a} = ${180-a}°.`],sep:''}}
   const it=pick([['Ses diagonales sont perpendiculaires.','un losange'],['Ses diagonales ont la même longueur.','un rectangle'],['Il a un angle droit.','un rectangle'],['Deux côtés consécutifs ont la même longueur.','un losange'],['Ses diagonales sont perpendiculaires et de même longueur.','un carré']]);
-  return{txt:1,e:`Un parallélogramme vérifie : « ${it[0]} » C'est donc…`,ans:T(it[1]),ds:['un losange','un rectangle','un carré','un trapèze'].filter(x=>x!==it[1]).map(T),fix:[`${it[0]} → c'est ${it[1]}.`],sep:''}
+  return{fig:paraCode(it[0]),figEnd:1,lab:'Figure à main levée',txt:1,e:`ABCD est un parallélogramme. D'après le codage, c'est…`,ans:T(it[1]),ds:['un losange','un rectangle','un carré','un trapèze'].filter(x=>x!==it[1]).map(T),fix:[`${it[0]} → c'est ${it[1]}.`],sep:''}
  }});
 
 GAMES.push({id:'5e-fonctions',niv:'5e',chap:'Ch09 Fonctions et graphiques',dir:'5e/Séquences 2026-2027/Ch09 Fonctions et graphiques',
@@ -653,10 +782,10 @@ GAMES.push({id:'5e-solides',niv:'5e',chap:'Ch11 Aires et volumes',dir:'5e/Séque
  regle:'Chaque bonne réponse pose un cube. 8 cubes = un mur terminé et +50 points.',
  themes:{disque:'Aire du disque',pave:'Volume du pavé',cyl:'Volume du cylindre',conv:'Conversions'},
  gen(t){
-  if(t==='disque'){const r=R(2,12),d=Math.random()<.4;return{txt:1,e:`Quelle formule donne l'aire d'un disque de ${d?'diamètre '+2*r:'rayon '+r} cm ?`,ans:T(`π × ${r} × ${r}`),ds:[T(`2 × π × ${r}`),T(`π × ${2*r} × ${2*r}`),T(`π × ${r} × 2`)],
+  if(t==='disque'){const r=R(2,12),d=Math.random()<.4;return{fig:diskFig((d?'D = '+2*r:'r = '+r)+' cm',d),figEnd:1,txt:1,e:'Quelle formule donne l\'aire de ce disque ?',ans:T(`π × ${r} × ${r}`),ds:[T(`2 × π × ${r}`),T(`π × ${2*r} × ${2*r}`),T(`π × ${r} × 2`)],
     fix:[d?`Rayon = ${2*r} ÷ 2 = ${r} cm ; `:'',`aire = π × rayon × rayon = π × ${r} × ${r} ≈ ${nf(rnd(Math.PI*r*r,1))} cm²`],sep:''}}
-  if(t==='pave'){const a=R(2,10),b=R(2,8),c=R(2,6);return{txt:1,e:`Volume d'un pavé droit de ${a} cm sur ${b} cm sur ${c} cm ?`,ans:Nu(a*b*c,'cm³'),ds:[Nu(a+b+c,'cm³'),Nu(2*(a*b+b*c+a*c),'cm³'),Nu(a*b,'cm³'),Nu(a*b*c*2,'cm³')],fix:[`${a} × ${b} × ${c} = ${a*b*c} cm³`],sep:''}}
-  if(t==='cyl'){const r=R(2,9),h=R(3,15);return{txt:1,e:`Quelle formule donne le volume d'un cylindre de rayon ${r} cm et de hauteur ${h} cm ?`,ans:T(`π × ${r} × ${r} × ${h}`),ds:[T(`2 × π × ${r} × ${h}`),T(`π × ${r} × ${h}`),T(`${r} × ${r} × ${h}`)],fix:['Volume = aire de la base × hauteur = π × r × r × h.'],sep:''}}
+  if(t==='pave'){const a=R(2,10),b=R(2,8),c=R(2,6);return{fig:paveD(a+' cm',b+' cm',c+' cm'),figEnd:1,txt:1,e:'Quel est le volume de ce pavé droit ?',ans:Nu(a*b*c,'cm³'),ds:[Nu(a+b+c,'cm³'),Nu(2*(a*b+b*c+a*c),'cm³'),Nu(a*b,'cm³'),Nu(a*b*c*2,'cm³')],fix:[`${a} × ${b} × ${c} = ${a*b*c} cm³`],sep:''}}
+  if(t==='cyl'){const r=R(2,9),h=R(3,15);return{fig:cylFig(r+' cm',h+' cm'),figEnd:1,txt:1,e:'Quelle formule donne le volume de ce cylindre ?',ans:T(`π × ${r} × ${r} × ${h}`),ds:[T(`2 × π × ${r} × ${h}`),T(`π × ${r} × ${h}`),T(`${r} × ${r} × ${h}`)],fix:['Volume = aire de la base × hauteur = π × r × r × h.'],sep:''}}
   const it=pick([[R(2,9),'m','cm',100],[R(2,9),'m²','dm²',100],[R(2,9),'m²','cm²',10000],[R(2,9),'dm³','L',1],[R(2,9),'L','cm³',1000],[R(2,9),'m³','L',1000],[R(2,90),'cm²','mm²',100],[R(2,9),'m³','dm³',1000]]);
   return{txt:1,e:`${it[0]} ${it[1]} = … ${it[2]}`,lab:'Convertis',ans:N(it[0]*it[3]),ds:[N(it[0]*(it[3]===1?10:it[3]/10)),N(it[0]*(it[3]===1?1000:it[3]*10)),N(rnd(it[0]/(it[3]===1?10:it[3]),4))].filter(x=>x),fix:[`1 ${it[1]} = ${nf(it[3])} ${it[2]}`,`donc ${it[0]} ${it[1]} = ${nf(it[0]*it[3])} ${it[2]}`],sep:' ; '}
  }});
@@ -716,6 +845,430 @@ GAMES.push({id:'5e-multiples',niv:'5e',chap:'P1-b Multiples et diviseurs',dir:'5
   return{e:'Lequel est un nombre premier ?',txt:1,lab:'Nombres premiers',ans:N(p),ds:cs.map(x=>N(x)),fix:[`${p} n'a que deux diviseurs : 1 et ${p}.`,...cs.slice(0,3).map(c=>{const d=divs(c)[1];return `${c} = ${d} × ${c/d}`})],sep:' ; '}
  }});
 // ===== sons et musique (générés par le navigateur, aucun fichier, marche hors connexion) =====
+// 3e Ch01 Calcul numérique
+GAMES.push({id:'3e-calcul',niv:'3e',chap:'Ch01 Calcul numérique',dir:'3e/Séquences 2026-2027/Ch01 Calcul numérique',
+ titre:'L\'échelle du calcul',pic:'echelle',col:['#ad1457','#640b31'],unite:k=>`${k} barreau${k>1?'x':''} sur 8`,gagne:'Échelles grimpées',
+ regle:'Chaque bonne réponse te fait grimper d\'un barreau. 8 barreaux = échelle grimpée et +50 points. Sans calculatrice, comme au brevet !',
+ themes:{rel:'Relatifs (+ et −)',sig:'Relatifs (× et ÷)',pri:'Priorités',fadd:'Fractions (+ et −)',fmul:'Fractions (× et ÷)'},
+ gen(t){const z=(m=12)=>R(1,m)*(Math.random()<.5?-1:1);
+  if(t==='rel'){const a=z(15),b=z(15),s=Math.random()<.5,v=s?a+b:a-b,e=`${nf(a)} ${s?'+':'−'} ${np(b)}`;
+    return{named:1,e,ans:N(v),ds:[N(-v),N(s?a-b:a+b),N(Math.abs(a)+Math.abs(b)===Math.abs(v)?-(Math.abs(a)+Math.abs(b)):Math.abs(a)+Math.abs(b))],fix:s?[e,nf(v)]:[e,`${nf(a)} + ${np(-b)}`,nf(v)]}}
+  if(t==='sig'){if(Math.random()<.5){const n=R(3,4),f=Array.from({length:n},()=>z(5)),v=f.reduce((p,x)=>p*x,1),e=f.map(np).join(' × '),neg=f.filter(x=>x<0).length;
+      return{named:1,e,ans:N(v),ds:[N(-v),N(f.reduce((p,x)=>p+x,0)),N(-Math.abs(v)-2)],fix:[e,`${neg} facteur${neg>1?'s':''} négatif${neg>1?'s':''} (nombre ${neg%2?'impair':'pair'}) : ${nf(v)}`],sep:' → '}}
+    const b=z(9),q=z(9),a=b*q;return{named:1,e:`${np(a)} ÷ ${np(b)}`,ans:N(q),ds:[N(-q),N(a-b),N(q*2)],fix:[`${np(a)} ÷ ${np(b)}`,nf(q)]}}
+  if(t==='pri'){const a=z(9),b=R(2,5),c=z(6),d=z(6),f=R(0,2);
+    if(f===0){const w=c-d,v=a-b*w*w;return{named:1,e:`${nf(a)} − ${b} × (${nf(c)} − ${np(d)})${sup(2)}`,ans:N(v),ds:[N(a+b*w*w),N((a-b)*w*w),N(a-b*2*w)],fix:[`${nf(a)} − ${b} × ${np(w)}${sup(2)}`,`${nf(a)} − ${b} × ${nf(w*w)}`,`${nf(a)} − ${nf(b*w*w)}`,nf(v)]}}
+    if(f===1){const v=a+b*c;return{named:1,e:`${nf(a)} + ${b} × ${np(c)}`,ans:N(v),ds:[N((a+b)*c),N(a-b*c),N(a+b+c)],fix:[`${nf(a)} + ${b} × ${np(c)}`,`${nf(a)} + ${np(b*c)}`,nf(v)]}}
+    const w=R(2,5),k=z(4),v=k*w*w;return{named:1,e:`${np(k)} × ${np(-w)}${sup(2)}`,ans:N(v),ds:[N(-v),N(k*2*-w),N(k*-w*k*-w)].filter(x=>x.k!=='n'+v),fix:[`${np(k)} × ${np(-w)}${sup(2)}`,`${np(k)} × ${nf(w*w)}`,nf(v)]}}
+  if(t==='fadd'){const x=rf(true,9),y=rf(false,9),s=Math.random()<.5,ans=s?addF(x,y):subF(x,y),e=`${fr(x)} ${s?'+':'−'} ${fr(y)}`;
+    const D=x.d*y.d/gcd(x.d,y.d),xn=x.n*D/x.d,yn=y.n*D/y.d;
+    return{named:1,e,ans:Q(ans),ds:[F(x.n+(s?y.n:-y.n),x.d+y.d),s?subF(x,y):addF(x,y),F(-ans.n,ans.d),F(ans.n+1,ans.d)].map(Q),
+      fix:[e,`${fr(F(xn,D),1)} ${s?'+':'−'} ${fr(F(yn,D),1)}`,fr(F(s?xn+yn:xn-yn,D),1),fr(ans)]}}
+  const x=rf(true,9),y=rf(false,9);
+  if(Math.random()<.5){const ans=mulF(x,y),e=`${fr(x)} × ${fr(y)}`;
+    return{named:1,e,ans:Q(ans),ds:[dvdF(x,y),F(x.n*y.n,x.d+y.d),F(-ans.n,ans.d),addF(x,y)].map(Q),fix:[e,frs(np(x.n)+' × '+y.n,x.d+' × '+y.d),fr(F(x.n*y.n,x.d*y.d),1),fr(ans)]}}
+  const ans=dvdF(x,y),e=`${fr(x)} ÷ ${fr(y)}`,iy=F(y.d,y.n);
+  return{named:1,e,ans:Q(ans),ds:[mulF(x,y),dvdF(y,x),F(-ans.n,ans.d)].map(Q),fix:[e,`${fr(x)} × ${fr(iy)}`,fr(F(x.n*iy.n,x.d*iy.d),1),fr(ans)]}
+ }});
+
+// 3e Ch02 Pythagore et racine carrée
+GAMES.push({id:'3e-pythagore',niv:'3e',chap:'Ch02 Pythagore et racine carrée',dir:'3e/Séquences 2026-2027/Ch02 Pythagore et racine carrée',
+ titre:'Le phare du brevet',pic:'echelle',col:['#00695c','#003d33'],unite:k=>`${k} barreau${k>1?'x':''} sur 8`,gagne:'Phares allumés',
+ regle:'Chaque bonne réponse te fait monter d\'un barreau vers le sommet du phare. 8 barreaux = +50 points.',
+ themes:{rac:'Racines carrées',enc:'Encadrer une racine',hyp:'Calculer l\'hypoténuse',cote:'Calculer un côté',rect:'Rectangle ou pas ?'},
+ hints:{rac:'Cherche le nombre positif qui, multiplié par lui-même, donne le nombre sous la racine.',enc:'Cherche les deux carrés parfaits (1, 4, 9, 16, 25…) qui entourent le nombre.',hyp:'Hypoténuse² = somme des carrés des deux autres côtés, puis racine carrée.',cote:'Côté² = hypoténuse² − autre côté², puis racine carrée.',rect:'Calcule séparément le carré du plus grand côté et la somme des carrés des deux autres.'},
+ gen(t){
+  if(t==='rac'){const dec=Math.random()<.35,n=dec?R(1,12)/10:R(2,15),v=rnd(n*n,4);
+    return{e:`√${nf(v)}`,ans:N(n),ds:[N(rnd(v/2,4)),N(rnd(n*10,4)),N(rnd(n+1,4))].filter(x=>x.k!=='n'+rnd(n,4)),fix:[`${nf(n)}${sup(2)} = ${nf(v)}`,`donc √${nf(v)} = ${nf(n)}`],sep:' '}}
+  if(t==='enc'){const a=R(3,13),v=R(a*a+1,(a+1)*(a+1)-1);
+    return{e:`√${v} est compris entre…`,txt:1,ans:T(`${a} et ${a+1}`),ds:[T(`${a-1} et ${a}`),T(`${a+1} et ${a+2}`),T(`${Math.floor(v/2)} et ${Math.floor(v/2)+1}`)],
+      fix:[`${a}${sup(2)} = ${a*a} < ${v} < ${(a+1)*(a+1)} = ${a+1}${sup(2)}`,`donc ${a} < √${v} < ${a+1}`],sep:' ; '}}
+  const nm=pick(['ABC','EFG','RST','KLM','IJK']),[r,a,b]=shuf(nm.split(''));const hyp=[a,b].sort().join(''),c1=[r,a].sort().join(''),c2=[r,b].sort().join('');
+  const P={};const fl=Math.random()<.5;P[r]=[fl?250:50,160];P[a]=[fl?50:250,160];P[b]=[fl?250:50,40];
+  let [p,q,h]=pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15],[7,24,25],[12,16,20],[20,21,29],[9,40,41],[15,20,25]]);const k=pick([1,1,2,.5,.1,3]);[p,q,h]=[rnd(p*k,4),rnd(q*k,4),rnd(h*k,4)];
+  if(t==='hyp'){const L={};L[c1]=nf(p)+' cm';L[c2]=nf(q)+' cm';return{fig:triFig(P,L,r),figEnd:1,e:`${nm} est rectangle en ${r}. Combien mesure ${hyp} ?`,txt:1,ans:Nu(h,'cm'),ds:[Nu(rnd(p+q,4),'cm'),Nu(rnd(p*p+q*q,4),'cm'),Nu(rnd(Math.sqrt(Math.abs(q*q-p*p)),2),'cm')],
+    fix:[`${hyp}${sup(2)} = ${c1}${sup(2)} + ${c2}${sup(2)} = ${nf(rnd(p*p,4))} + ${nf(rnd(q*q,4))} = ${nf(rnd(h*h,4))}`,`${hyp} = √${nf(rnd(h*h,4))} = ${nf(h)} cm`],sep:' donc '}}
+  if(t==='cote'){const L={};L[c1]=nf(p)+' cm';L[hyp]=nf(h)+' cm';return{fig:triFig(P,L,r),figEnd:1,e:`${nm} est rectangle en ${r}. Combien mesure ${c2} ?`,txt:1,ans:Nu(q,'cm'),ds:[Nu(rnd(Math.sqrt(p*p+h*h),2),'cm'),Nu(rnd(h-p,4),'cm'),Nu(rnd(h*h-p*p,4),'cm')],
+    fix:[`${c2}${sup(2)} = ${hyp}${sup(2)} − ${c1}${sup(2)} = ${nf(rnd(h*h,4))} − ${nf(rnd(p*p,4))} = ${nf(rnd(q*q,4))}`,`${c2} = √${nf(rnd(q*q,4))} = ${nf(q)} cm`],sep:' donc '}}
+  // réciproque / contraposée
+  if(Math.min(p,q)/Math.max(p,q)<.3)return this.gen(t);const ok=Math.random()<.5;if(!ok){h=rnd(h+(k<1?k:1),4)}
+  const s1=rnd(p*p+q*q,4),s2=rnd(h*h,4);const L=shuf([p,q,h]).map(nf).join(' cm ; ')+' cm';
+  const [X,Y,Z]=nm.split('');return{fig:triFig(triS(nm,p,q,h),{[X+Y]:nf(p)+' cm',[Y+Z]:nf(q)+' cm',[X+Z]:nf(h)+' cm'}),figEnd:1,e:`Le triangle ${nm} est-il rectangle ?`,txt:1,n:2,ans:T(ok?'Oui, il est rectangle':'Non, il n\'est pas rectangle'),ds:[T(ok?'Non, il n\'est pas rectangle':'Oui, il est rectangle')],
+    fix:[`Plus grand côté : ${nf(h)} cm ; ${nf(h)}${sup(2)} = ${nf(s2)}`,`${nf(p)}${sup(2)} + ${nf(q)}${sup(2)} = ${nf(s1)}`,ok?'égalité vérifiée : rectangle (réciproque)':`${nf(s2)} ≠ ${nf(s1)} : pas rectangle (contraposée)`],sep:' ; '}
+ }});
+
+// 3e Ch03 Arithmétique
+GAMES.push({id:'3e-arith',niv:'3e',chap:'Ch03 Arithmétique',dir:'3e/Séquences 2026-2027/Ch03 Arithmétique',
+ titre:'Le coffre des nombres premiers',pic:'mur',col:['#6a1b9a','#38006b'],unite:k=>`${k} brique${k>1?'s':''} sur 8`,gagne:'Murs construits',
+ regle:'Chaque bonne réponse pose une brique. 8 briques = un mur complet et +50 points.',
+ themes:{div:'Division euclidienne',crit:'Critères de divisibilité',prem:'Premier ou pas ?',dec:'Décomposer',irr:'Fraction irréductible'},
+ hints:{div:'Cherche combien de fois le diviseur « rentre » dans le nombre ; le reste doit être plus petit que le diviseur.',crit:'Par 3 ou 9 : additionne les chiffres. Par 2 : chiffre des unités pair. Par 5 : finit par 0 ou 5.',prem:'Essaie de diviser par 2, 3, 5, 7, 11… Si une division tombe juste, il n\'est pas premier.',dec:'Divise par 2 tant que tu peux, puis par 3, puis par 5, puis par 7…',irr:'Décompose le numérateur et le dénominateur, puis barre les facteurs communs.'},
+ gen(t){const PR=[2,3,5,7,11,13];
+  const decS=n=>{const f=[];let m=n;for(const p of [2,3,5,7,11,13,17,19,23]){let e=0;while(m%p===0){m/=p;e++}if(e)f.push(e>1?`${p}${sup(e)}`:`${p}`)}return f.join(' × ')};
+  if(t==='div'){const b=R(6,25),q=R(8,40),r=R(0,b-1),a=b*q+r;
+    return{e:`Division euclidienne de ${a} par ${b}`,txt:1,ans:T(`${a} = ${b} × ${q} + ${r}`),ds:[T(`${a} = ${b} × ${q-1} + ${r+b}`),T(`${a} = ${b} × ${q+1} − ${b-r}`),T(`${a} = ${b} × ${q} + ${r+1}`)],
+      fix:[`${b} × ${q} = ${b*q}`,`${a} − ${b*q} = ${r}`,`${r} < ${b}`],sep:' ; '}}
+  if(t==='crit'){const d=pick([3,9,5,2]);const ok=Math.random()<.5;let n;do{n=R(1000,9999)}while((n%d===0)!==ok);const s=String(n).split('').reduce((x,c)=>x+ +c,0);
+    const why=d===3||d===9?`somme des chiffres : ${String(n).split('').join(' + ')} = ${s}, ${s%d===0?'':'pas '}divisible par ${d}`:d===2?`chiffre des unités ${n%10} : ${n%2===0?'pair':'impair'}`:`se termine par ${n%10}`;
+    return{e:`${nf(n)} est-il divisible par ${d} ?`,txt:1,n:2,ans:T(ok?'Oui':'Non'),ds:[T(ok?'Non':'Oui')],fix:[why],sep:''}}
+  if(t==='prem'){const ok=Math.random()<.5;let n,dv;
+    if(ok){n=pick([23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113])}else{const a=pick([3,7,11,13]),b=pick([7,11,13,17,19]);n=a*b;dv=[a,b]}
+    return{e:`${n} est-il un nombre premier ?`,txt:1,n:2,ans:T(ok?'Oui':'Non'),ds:[T(ok?'Non':'Oui')],fix:[ok?`${n} n'est divisible ni par 2, ni par 3, ni par 5, ni par 7… : il est premier`:`${n} = ${dv[0]} × ${dv[1]} : il n'est pas premier`],sep:''}}
+  if(t==='dec'){let n;do{n=pick([2,4,8])*pick([3,9,1])*pick([5,7,25,1])}while(n<30||n>800);
+    const bad1=decS(n).replace(/(\d+)<sup>(\d)<\/sup>/,(m,p,e)=>`${p}${sup(+e+1)}`);const f2=[];for(const d of [4,6,8,9,10,12,15]){if(n%d===0&&n/d>1){f2.push(`${d} × ${n/d}`);break}}
+    const ds=[T(bad1),T(f2[0]||`2 × ${n/2}`),T(decS(n*2))].filter(x=>x.h!==decS(n));
+    return{e:`Décomposition de ${n} en facteurs premiers`,txt:1,ans:T(decS(n)),ds,fix:[`${n} = ${decS(n)}`,'tous les facteurs sont premiers'],sep:' : '}}
+  const g=pick([6,12,14,15,18,21,24,30,35,42]);let a,b;do{a=R(1,9);b=R(2,11)}while(gcd(a,b)!==1||a===b);const N1=a*g,D1=b*g;
+  return{e:`Rendre irréductible : ${fr(F(N1,D1),1)}`,ans:Q(F(a,b)),ds:[T(frs(N1/[2,3,5,7].find(k=>g%k===0),D1/[2,3,5,7].find(k=>g%k===0))),Q(F(a+1,b)),Q(F(b,a))].filter(x=>x.k!==Q(F(a,b)).k),
+    fix:[`${fr(F(N1,D1),1)}`,frs(decS(N1),decS(D1)),`facteurs communs : ${decS(g)}`,fr(F(a,b))],sep:' → '}
+ }});
+
+// 3e Ch04 Calcul littéral 1
+GAMES.push({id:'3e-litt1',niv:'3e',chap:'Ch04 Calcul littéral 1',dir:'3e/Séquences 2026-2027/Ch04 Calcul littéral 1',
+ titre:'La balance du brevet',pic:'balance',col:['#1565c0','#0b3c7a'],unite:k=>`${k} poids sur 8`,gagne:'Balances équilibrées',
+ regle:'Chaque bonne réponse ajoute un poids sur la balance. 8 poids = +50 points.',
+ themes:{red:'Réduire',dev1:'Développer (simple)',dev2:'Développer (double)',fact:'Factoriser',subst:'Calculer pour une valeur'},
+ hints:{red:'Regroupe les x² ensemble, les x ensemble et les nombres ensemble.',dev1:'k(a + b) = ka + kb : multiplie le nombre devant par CHAQUE terme de la parenthèse.',dev2:'(a + b)(c + d) = ac + ad + bc + bd : 4 produits, puis réduis.',fact:'Cherche ce qui est commun à tous les termes et mets-le devant la parenthèse.',subst:'Remplace x par la valeur entre parenthèses, puis respecte les priorités.'},
+ gen(t){const z=(m=9)=>R(1,m)*(Math.random()<.5?-1:1);
+  const P=(a,b,c)=>{const tm=[];const co=(k,v,first)=>{if(k===0)return;const s=k<0?'−':'+';const ab=Math.abs(k);const body=(ab===1&&v)?v:`${ab}${v}`;tm.push(tm.length?` ${s} ${body}`:(k<0?'−':'')+body)};co(a,`x${sup(2)}`);co(b,'x');co(c,'');return tm.join('')||'0'};
+  const L=(b,c)=>P(0,b,c);const par=s=>`(${s})`;
+  if(t==='red'){const a=R(1,6),b=z(),c=R(1,6),d=z(),e=z(),f=z();
+    const ex=`${a}x${sup(2)} ${b<0?'−':'+'} ${Math.abs(b)}x ${c<0?'−':'+'} ${c}x${sup(2)} ${d<0?'−':'+'} ${Math.abs(d)} ${e<0?'−':'+'} ${Math.abs(e)}x`;
+    const ans=P(a+c,b+e,d);return{e:ex,ans:T(ans),ds:[T(P(a+c+b+e,0,d)),T(P(a+c,b-e,d)),T(P(0,a+c+b+e,d))].filter(x=>x.h!==ans),fix:[`(${a} + ${c})x${sup(2)} + (${b} + ${e<0?'('+e+')':e})x ${d<0?'−':'+'} ${Math.abs(d)}`,ans],sep:' = '}}
+  if(t==='dev1'){const k=z(),a=R(1,5),b=z();const ex=`${k===-1?'−':k===1?'':k}(${L(a,b)})`;const ans=L(k*a,k*b);
+    return{e:ex,ans:T(ans),ds:[T(L(k*a,b)),T(L(k*a,-k*b)),T(L(a+k,b))].filter(x=>x.h!==ans),fix:[`${k} × ${a}x + ${k<0?'('+k+')':k} × ${b<0?'('+b+')':b}`,ans],sep:' = '}}
+  if(t==='dev2'){const a=R(1,3),b=z(6),c=R(1,3),d=z(6);const ex=`(${L(a,b)})(${L(c,d)})`;const ans=P(a*c,a*d+b*c,b*d);
+    return{e:ex,ans:T(ans),ds:[T(P(a*c,0,b*d)),T(P(a*c,a*d-b*c,b*d)),T(P(a*c,a*d+b*c,b+d))].filter(x=>x.h!==ans),fix:[`${a}x × ${c}x + ${a}x × ${d<0?'('+d+')':d} + ${b<0?'('+b+')':b} × ${c}x + ${b<0?'('+b+')':b} × ${d<0?'('+d+')':d}`,ans],sep:' = '}}
+  if(t==='fact'){if(Math.random()<.5){const k=R(2,9),a=R(1,5),b=z();if(gcd(a,Math.abs(b))!==1)return this.gen('fact');const ex=L(k*a,k*b);const ans=`${k}(${L(a,b)})`;
+      return{e:ex,ans:T(ans),ds:[T(`${k}(${L(a*k,b)})`),T(`${k}x(${L(a,b)})`),T(`${k}(${L(a,b*k)})`)].filter(x=>x.h!==ans),fix:[`${k} × ${a}x ${b<0?'−':'+'} ${k} × ${Math.abs(b)}`,ans],sep:' = '}}
+    const b=z();const ex=P(1,b,0);const ans=`x(${L(1,b)})`;
+    return{e:ex,ans:T(ans),ds:[T(`x${sup(2)}(${L(0,b)})`),T(`${Math.abs(b)}x(x ${b<0?'+':'−'} 1)`),T(`x(${L(0,b)})`)].filter(x=>x.h!==ans),fix:[`x × x ${b<0?'−':'+'} ${Math.abs(b)} × x`,ans],sep:' = '}}
+  const a=R(1,3),b=z(6),c=z(9),v=z(4);const ans=a*v*v+b*v+c;const vv=v<0?`(${v})`:v;
+  return{e:`${P(a,b,c)} pour x = ${v}`,ans:N(ans),ds:[N(-a*v*v+b*v+c),N(a*2*v+b*v+c),N(a*v*v-b*v+c)].filter(x=>x.k!==N(ans).k),fix:[`${a===1?'':a+' × '}${vv}${sup(2)} ${b<0?'−':'+'} ${Math.abs(b)} × ${vv} ${c<0?'−':'+'} ${Math.abs(c)}`,`${a*v*v} ${b*v<0?'−':'+'} ${Math.abs(b*v)} ${c<0?'−':'+'} ${Math.abs(c)}`,nf(ans)],sep:' = '}
+ }});
+
+// 3e Ch05 Statistiques
+GAMES.push({id:'3e-stats',niv:'3e',chap:'Ch05 Statistiques',dir:'3e/Séquences 2026-2027/Ch05 Statistiques',
+ titre:'Le podium des stats',pic:'etoiles',col:['#c62828','#7f0000'],unite:k=>`${k} étoile${k>1?'s':''} sur 8`,gagne:'Constellations',
+ regle:'Chaque bonne réponse allume une étoile. 8 étoiles = une constellation et +50 points.',
+ themes:{moy:'Moyenne',med:'Médiane',eten:'Étendue',pond:'Moyenne pondérée',freq:'Fréquence'},
+ hints:{moy:'Additionne toutes les valeurs, puis divise par le nombre de valeurs.',med:'Range d\'abord les valeurs dans l\'ordre croissant, puis prends celle du milieu.',eten:'Plus grande valeur − plus petite valeur.',pond:'Multiplie chaque valeur par son effectif, additionne, puis divise par l\'effectif total.',freq:'Fréquence = effectif ÷ effectif total, puis × 100 pour un pourcentage.'},
+ gen(t){const sum=a=>a.reduce((x,y)=>x+y,0);const L=a=>a.map(nf).join(' ; ');
+  if(t==='moy'){const n=R(4,6),m=R(8,15);let a=Array.from({length:n},()=>R(m-6,m+6));const d=m*n-sum(a);a[0]+=d;if(a[0]<0)return this.gen('moy');a=shuf(a);
+    return{e:`Moyenne de : ${L(a)}`,ans:N(m),ds:[N(m+1),N(sum(a)),N(rnd(sum(a)/(n-1),1))].filter(x=>x.k!==N(m).k),fix:[`(${a.join(' + ')}) ÷ ${n}`,`${sum(a)} ÷ ${n}`,nf(m)],sep:' = '}}
+  if(t==='med'){const n=pick([5,6,7,8]);const a=Array.from({length:n},()=>R(1,30));const s=[...a].sort((x,y)=>x-y);const md=n%2?s[(n-1)/2]:rnd((s[n/2-1]+s[n/2])/2,2);
+    return{e:`Médiane de : ${L(a)}`,ans:N(md),ds:[N(a[Math.floor(n/2)]),N(rnd(sum(a)/n,1)),N(n%2?s[(n-1)/2+1]:s[n/2])].filter(x=>x.k!==N(md).k),fix:[`rangée : ${L(s)}`,n%2?`valeur du milieu : ${nf(md)}`:`(${s[n/2-1]} + ${s[n/2]}) ÷ 2 = ${nf(md)}`],sep:' ; '}}
+  if(t==='eten'){const n=R(5,7);const a=Array.from({length:n},()=>R(-8,25));const e=Math.max(...a)-Math.min(...a);
+    return{e:`Étendue de : ${L(a)}`,ans:N(e),ds:[N(Math.max(...a)+Math.min(...a)),N(Math.max(...a)),N(a[a.length-1]-a[0])].filter(x=>x.k!==N(e).k),fix:[`${Math.max(...a)} − ${Math.min(...a)<0?'('+Math.min(...a)+')':Math.min(...a)}`,nf(e)],sep:' = '}}
+  if(t==='pond'){const v=[R(0,2),0,0];v[1]=v[0]+1;v[2]=v[0]+2;let e;let tot,s;do{e=[R(1,8),R(1,8),R(1,8)];tot=sum(e);s=v[0]*e[0]+v[1]*e[1]+v[2]*e[2]}while((s*100)%tot!==0);
+    const m=rnd(s/tot,2);return{e:`Valeurs ${v[0]} ; ${v[1]} ; ${v[2]} d'effectifs ${e[0]} ; ${e[1]} ; ${e[2]}. Moyenne ?`,txt:1,ans:N(m),ds:[N(v[1]),N(rnd(sum(v)/3+.5,2)),N(rnd(s/3,2))].filter(x=>x.k!==N(m).k),
+      fix:[`(${v[0]} × ${e[0]} + ${v[1]} × ${e[1]} + ${v[2]} × ${e[2]}) ÷ ${tot}`,`${s} ÷ ${tot}`,nf(m)],sep:' = '}}
+  const tot=pick([20,25,40,50,200]);const k=R(1,tot/2);const f=rnd(k/tot*100,2);
+  return{e:`${k} élèves sur ${tot} font du foot. Fréquence ?`,txt:1,ans:Nu(f,'%'),ds:[Nu(k,'%'),Nu(rnd(tot/k,2),'%'),Nu(rnd(100-f,2),'%')].filter(x=>x.k!==Nu(f,'%').k),fix:[`${k} ÷ ${tot} = ${nf(rnd(k/tot,4))}`,`${nf(f)} %`],sep:' = '}
+ }});
+
+// 3e Ch06 Thalès
+GAMES.push({id:'3e-thales',niv:'3e',chap:'Ch06 Théorème de Thalès',dir:'3e/Séquences 2026-2027/Ch06 Théorème de Thalès',
+ titre:'Les ombres de Thalès',pic:'fusee',col:['#ef6c00','#8c3d00'],unite:k=>`${k} étage${k>1?'s':''} sur 8`,gagne:'Fusées lancées',
+ regle:'Chaque bonne réponse ajoute un étage à la fusée. 8 étages = décollage et +50 points.',
+ themes:{rap:'Écrire les rapports',calc:'Calculer une longueur',recip:'Parallèles ou pas ?',agr:'Agrandir / réduire'},
+ hints:{rap:'Les rapports partent tous du sommet commun A : petit triangle en haut, grand triangle en bas.',calc:'Écris les rapports égaux, puis fais un produit en croix.',recip:'Calcule séparément AM ÷ AB et AN ÷ AC, puis compare.',agr:'Longueurs × k, aires × k², volumes × k³.'},
+ gen(t){
+  if(t==='rap'){const ans=`AM/AB = AN/AC = MN/BC`;return{fig:thFig(),figEnd:1,e:'(MN) // (BC). Quelle égalité est vraie ?',txt:1,ans:T(ans),ds:[T('AM/AB = AN/AC = BC/MN'),T('AM/MB = AN/AC = MN/BC'),T('AB/AM = AN/AC = MN/BC')],fix:['Tous les rapports : petit triangle AMN sur grand triangle ABC','AM/AB = AN/AC = MN/BC'],sep:' : '}}
+  if(t==='calc'){const k=pick([.4,.5,.6,.75,.25,.8]);const AB=pick([4,5,6,8,10,12]),AC=pick([5,6,7.5,8,9,10,15]),BC=pick([6,7,8,9,12]);
+    const AM=rnd(AB*k,2),AN=rnd(AC*k,2),MN=rnd(BC*k,2);const w=pick(['AN','MN']);const v=w==='AN'?AN:MN;
+    const L={AM:nf(AM),AB:nf(AB)};if(w==='AN'){L.AC=nf(AC);L.AN='?'}else{L.BC=nf(BC);L.MN='?'}const e=`(MN) // (BC). Combien mesure ${w} ?`;
+    return{fig:thFig(L),figEnd:1,e,txt:1,ans:Nu(v,'cm'),ds:[Nu(rnd(w==='AN'?AC*AB/AM:BC*AB/AM,2),'cm'),Nu(rnd((w==='AN'?AC:BC)-(AB-AM),2),'cm'),Nu(rnd(v+1,2),'cm')].filter(x=>x.k!==Nu(v,'cm').k),
+      fix:[`${nf(AM)}/${nf(AB)} = ${w}/${nf(w==='AN'?AC:BC)}`,`${w} = ${nf(AM)} × ${nf(w==='AN'?AC:BC)} ÷ ${nf(AB)} = ${nf(v)} cm`],sep:' donc '}}
+  if(t==='recip'){const ok=Math.random()<.5;const AB=pick([5,6,8,10,12,15]),AC=pick([6,9,10,12,14,20]);const k=pick([.4,.5,.6,.75,.25]);const AM=rnd(AB*k,2);let AN=rnd(AC*k,2);if(!ok)AN=rnd(AN+pick([.5,1,-.5]),2);
+    const r1=rnd(AM/AB,4),r2=rnd(AN/AC,4);
+    return{fig:thFig({AM:nf(AM),AB:nf(AB),AN:nf(AN),AC:nf(AC)}),figEnd:1,e:'Les droites (MN) et (BC) sont-elles parallèles ?',txt:1,n:2,ans:T(ok?'Oui, parallèles':'Non, pas parallèles'),ds:[T(ok?'Non, pas parallèles':'Oui, parallèles')],
+      fix:[`AM/AB ${ok?'=':'≈'} ${nf(r1)}`,`AN/AC ${ok?'=':'≈'} ${nf(r2)}`,ok?'égaux : parallèles (réciproque)':'différents : pas parallèles (contraposée)'],sep:' ; '}}
+  const k=pick([2,3,.5,4,1.5]);const g=pick(['aire','volume','longueur']);const v0=pick([6,8,12,20,24,36]);const p=g==='aire'?2:g==='volume'?3:1;const v=rnd(v0*Math.pow(k,p),3);const u=g==='aire'?'cm²':g==='volume'?'cm³':'cm';
+  return{e:`Une figure de ${g} ${v0} ${u} est ${k>1?'agrandie':'réduite'} de rapport ${nf(k)}. Nouvelle ${g} ?`,txt:1,ans:Nu(v,u),ds:[Nu(rnd(v0*k,3),u),Nu(rnd(v0*Math.pow(k,p===3?2:3),3),u),Nu(rnd(v0+k,3),u)].filter(x=>x.k!==Nu(v,u).k),
+   fix:[`${g} × ${nf(k)}${p>1?sup(p):''}`,`${v0} × ${nf(rnd(Math.pow(k,p),3))} = ${nf(v)} ${u}`],sep:' : '}
+ }});
+
+// 3e Ch07 Puissances
+GAMES.push({id:'3e-puiss',niv:'3e',chap:'Ch07 Puissances',dir:'3e/Séquences 2026-2027/Ch07 Puissances',
+ titre:'La fusée des exposants',pic:'fusee',col:['#283593','#0d1450'],unite:k=>`${k} étage${k>1?'s':''} sur 8`,gagne:'Fusées lancées',
+ regle:'Chaque bonne réponse ajoute un étage à la fusée. 8 étages = décollage et +50 points.',
+ themes:{calc:'Calculer une puissance',p10:'Règles des puissances de 10',sci:'Notation scientifique',dec:'Écriture décimale',op:'Calculer en notation scientifique'},
+ hints:{calc:'a^n = a × a × … × a (n fois). Attention : (−3)² = 9 mais −3² = −9. Et a^(−n) = 1 ÷ a^n.',p10:'Produit : on additionne les exposants. Quotient : on les soustrait. Puissance de puissance : on les multiplie.',sci:'Un seul chiffre non nul avant la virgule, puis compte de combien de rangs tu as déplacé la virgule.',dec:'10^n : 1 suivi de n zéros. 10^(−n) : le 1 est au n-ième rang après la virgule.',op:'Multiplie (ou divise) les nombres entre eux et les puissances de 10 entre elles.'},
+ gen(t){const P=(b,e)=>`${b}${sup(e)}`;const E=e=>e<0?'−'+(-e):e;
+  if(t==='calc'){const k=R(0,3);
+    if(k===0){const b=R(2,5),e=R(2,4);return{e:P(b,e),ans:N(b**e),ds:[N(b*e),N(b**(e-1)),N(-(b**e))],fix:[Array(e).fill(b).join(' × '),nf(b**e)],sep:' = '}}
+    if(k===1){const b=R(2,4),e=R(2,5);const v=(-b)**e;return{e:`(−${b})${sup(e)}`,ans:N(v),ds:[N(-v),N(-b*e),N(b*e)].filter(x=>x.k!==N(v).k),fix:[Array(e).fill(`(−${b})`).join(' × '),nf(v)],sep:' = '}}
+    if(k===2){const b=R(2,6);return{e:`−${b}${sup(2)}`,ans:N(-b*b),ds:[N(b*b),N(-2*b),N(2*b)],fix:[`−(${b} × ${b})`,nf(-b*b)],sep:' = '}}
+    const b=pick([2,4,5,10]),e=pick([1,2]);const v=rnd(1/b**e,4);return{e:P(b,'−'+e),ans:N(v),ds:[N(-(b**e)),N(rnd(-1/b**e,4)),N(b*e)],fix:[`1 ÷ ${P(b,e)}`,`1 ÷ ${b**e}`,nf(v)],sep:' = '}}
+  if(t==='p10'){const m=R(-5,9),n=R(-5,9);const k=R(0,2);
+    if(k===0){const r=m+n;return{e:`${P(10,E(m))} × ${P(10,E(n))}`,ans:T(P(10,E(r))),ds:[T(P(10,E(m*n))),T(P(10,E(m-n))),T(P(100,E(r)))].filter(x=>x.h!==P(10,E(r))),fix:[`${P(10,`${E(m)} + ${n<0?'('+E(n)+')':n}`)}`,P(10,E(r))],sep:' = '}}
+    if(k===1){const r=m-n;return{e:`${P(10,E(m))} ÷ ${P(10,E(n))}`,ans:T(P(10,E(r))),ds:[T(P(10,E(m+n))),T(P(1,E(r))),T(P(10,E(n-m)))].filter(x=>x.h!==P(10,E(r))),fix:[`${P(10,`${E(m)} − ${n<0?'('+E(n)+')':n}`)}`,P(10,E(r))],sep:' = '}}
+    const a=R(2,4),b=R(2,4);return{e:`(${P(10,a)})${sup(b)}`,ans:T(P(10,a*b)),ds:[T(P(10,a+b)),T(P(10,a**b)),T(P(100,a*b))].filter(x=>x.h!==P(10,a*b)),fix:[P(10,`${a} × ${b}`),P(10,a*b)],sep:' = '}}
+  const a=rnd(R(11,99)/10,1),n=R(-5,6);
+  if(t==='sci'){const v=a*10**n;const txt=nf(rnd(v,8));return{e:`Notation scientifique de ${txt}`,txt:1,ans:T(`${nf(a)} × ${P(10,E(n))}`),ds:[T(`${nf(rnd(a*10,2))} × ${P(10,E(n-1))}`),T(`${nf(a)} × ${P(10,E(-n))}`),T(`${nf(a)} × ${P(10,E(n+1))}`)],fix:[`${txt} = ${nf(a)} × ${P(10,E(n))}`,'un seul chiffre non nul avant la virgule'],sep:' : '}}
+  if(t==='dec'){const v=rnd(a*10**n,8);return{e:`${nf(a)} × ${P(10,E(n))}`,ans:N(v),ds:[N(rnd(a*10**(n+1),8)),N(rnd(a*10**(n-1),8)),N(rnd(a*10**(-n),8))].filter(x=>x.k!==N(v).k),fix:[`on décale la virgule de ${Math.abs(n)} rang${Math.abs(n)>1?'s':''} vers la ${n>=0?'droite':'gauche'}`,nf(v)],sep:' : '}}
+  const x=R(2,4),y=R(2,3),m=R(-4,6),n2=R(-4,6);let p=x*y,e=m+n2,pp=p,ee=e;if(p>=10){pp=p/10;ee=e+1}
+  return{e:`(${x} × ${P(10,E(m))}) × (${y} × ${P(10,E(n2))})`,ans:T(`${nf(pp)} × ${P(10,E(ee))}`),ds:[T(`${nf(pp)} × ${P(10,E(m*n2===ee?ee+2:m*n2))}`),T(`${x+y} × ${P(10,E(e))}`),T(`${nf(pp)} × ${P(10,E(ee-1))}`)].filter(o=>o.h!==`${nf(pp)} × ${P(10,E(ee))}`),
+    fix:[`(${x} × ${y}) × ${P(10,`${E(m)} + ${n2<0?'('+E(n2)+')':n2}`)}`,`${p} × ${P(10,E(e))}`,...(p>=10?[`${nf(pp)} × ${P(10,E(ee))}`]:[])],sep:' = '}
+ }});
+
+// 3e Ch08 Notion de fonction
+GAMES.push({id:'3e-fonction',niv:'3e',chap:'Ch08 Notion de fonction',dir:'3e/Séquences 2026-2027/Ch08 Notion de fonction',
+ titre:'La machine à fonctions',pic:'roue',col:['#00838f','#004d55'],unite:k=>`${k} rayon${k>1?'s':''} sur 8`,gagne:'Roues complètes',
+ regle:'Chaque bonne réponse allume un rayon de la roue. 8 rayons = +50 points.',
+ themes:{img:'Calculer une image',ant:'Calculer un antécédent',tab:'Lire un tableau',voc:'Vocabulaire'},
+ hints:{img:'Remplace x par le nombre dans la formule, puis calcule.',ant:'Cherche x tel que f(x) soit égal au nombre donné : résous l\'équation.',tab:'Image : on lit dans la 2e ligne sous x. Antécédents : on cherche la valeur dans la 2e ligne et on lit x au-dessus.',voc:'f(a) = b : b est l\'image de a, et a est un antécédent de b.'},
+ gen(t){const z=(m=9)=>R(1,m)*(Math.random()<.5?-1:1);
+  if(t==='img'){if(Math.random()<.5){const a=z(6),b=z(9),x=z(6);const v=a*x+b;return{e:`f(x) = ${a}x ${b<0?'−':'+'} ${Math.abs(b)}. Calcule f(${x}).`,txt:1,ans:N(v),ds:[N(a+x+b),N(a*x-b),N(-v)].filter(o=>o.k!==N(v).k),fix:[`f(${x}) = ${a} × ${x<0?'('+x+')':x} ${b<0?'−':'+'} ${Math.abs(b)}`,`${a*x} ${b<0?'−':'+'} ${Math.abs(b)}`,nf(v)],sep:' = '}}
+    const b=z(5),x=z(5);const v=x*x+b;return{e:`g(x) = x${sup(2)} ${b<0?'−':'+'} ${Math.abs(b)}. Calcule g(${x}).`,txt:1,ans:N(v),ds:[N(2*x+b),N(-x*x+b),N(x*x-b)].filter(o=>o.k!==N(v).k),fix:[`g(${x}) = ${x<0?'('+x+')':x}${sup(2)} ${b<0?'−':'+'} ${Math.abs(b)}`,`${x*x} ${b<0?'−':'+'} ${Math.abs(b)}`,nf(v)],sep:' = '}}
+  if(t==='ant'){const a=z(6),b=z(9),x=z(8);const y=a*x+b;return{e:`f(x) = ${a}x ${b<0?'−':'+'} ${Math.abs(b)}. Antécédent de ${y} ?`,txt:1,ans:N(x),ds:[N(a*y+b),N(rnd((y+b)/a,2)),N(-x)].filter(o=>o.k!==N(x).k),fix:[`${a}x ${b<0?'−':'+'} ${Math.abs(b)} = ${y}`,`${a}x = ${y-b}`,`x = ${x}`],sep:' donc '}}
+  if(t==='tab'){const xs=[-2,-1,0,1,2,3];const c=z(3);const f=x=>x*x-x+c;const ys=xs.map(f);const row=`x : ${xs.join(' ; ')} → f(x) : ${ys.join(' ; ')}`;
+    if(Math.random()<.5){const x=pick(xs);return{e:`${row}. Image de ${x} ?`,txt:1,ans:N(f(x)),ds:[N(x),N(ys[(xs.indexOf(x)+1)%6]),N(xs[ys.indexOf(f(x))]===x?-f(x)-1:xs[ys.indexOf(f(x))])].filter(o=>o.k!==N(f(x)).k),fix:[`sous ${x}, on lit ${f(x)}`],sep:''}}
+    const y=f(pick([-1,0,1,2]));const an=xs.filter(x=>f(x)===y);const ans=an.join(' et ');return{e:`${row}. Antécédents de ${y} ?`,txt:1,ans:T(ans),ds:[T(String(f(y))),T(String(an[0])),T(`${y}`)].filter(o=>o.h!==ans),fix:[`on cherche ${y} dans la 2e ligne`,`x = ${ans}`],sep:' : '}}
+  const a=z(9),b=z(9);const k=R(0,2);
+  if(k===0)return{e:`f(${a}) = ${b} signifie…`,txt:1,ans:T(`${b} est l'image de ${a}`),ds:[T(`${a} est l'image de ${b}`),T(`${b} est un antécédent de ${a}`),T(`${a} × ${b} = f`)],fix:[`f(${a}) = ${b} : l'image de ${a} est ${b}, et ${a} est un antécédent de ${b}`],sep:''};
+  if(k===1)return{e:`f(${a}) = ${b}. Alors ${a} est…`,txt:1,ans:T(`un antécédent de ${b}`),ds:[T(`l'image de ${b}`),T(`la fonction`),T(`l'unique antécédent de ${b}`)],fix:[`${a} a pour image ${b} : c'est UN antécédent de ${b} (il peut y en avoir d'autres)`],sep:''};
+  return{e:'Quelle phrase est vraie ?',txt:1,ans:T('Un nombre peut avoir plusieurs antécédents'),ds:[T('Un nombre peut avoir plusieurs images'),T('Un nombre a toujours un antécédent'),T('Un nombre n\'a jamais d\'image')],fix:['Chaque nombre a UNE seule image, mais peut avoir 0, 1 ou plusieurs antécédents'],sep:''}
+ }});
+
+// 3e Ch09 Équations
+GAMES.push({id:'3e-equ',niv:'3e',chap:'Ch09 Équations',dir:'3e/Séquences 2026-2027/Ch09 Équations',
+ titre:'Le cadenas des équations',pic:'balance',col:['#2e7d32','#134d17'],unite:k=>`${k} poids sur 8`,gagne:'Balances équilibrées',
+ regle:'Chaque bonne réponse ajoute un poids sur la balance. 8 poids = +50 points.',
+ themes:{test:'Tester une valeur',e1:'Une étape',e2:'Deux étapes',e3:'Des x des deux côtés',e4:'Avec parenthèses'},
+ hints:{test:'Remplace x par la valeur dans les DEUX membres et compare les résultats.',e1:'Fais l\'opération inverse des deux côtés : si on ajoute 7, on enlève 7 ; si on multiplie par 6, on divise par 6.',e2:'Enlève d\'abord le nombre seul, puis divise par le nombre devant x.',e3:'Regroupe les x à gauche (en soustrayant) et les nombres à droite.',e4:'Développe d\'abord les parenthèses, puis résous comme d\'habitude.'},
+ gen(t){const z=(m=9)=>R(1,m)*(Math.random()<.5?-1:1);const sg=v=>v<0?`− ${-v}`:`+ ${v}`;const ax=a=>a===1?'x':a===-1?'−x':`${a}x`;
+  if(t==='test'){const a=R(2,6),b=z(),c=R(1,a-1),x0=z(5),ok=Math.random()<.5;const d=(a-c)*x0+b+(ok?0:pick([1,-1,2]));const x=x0;const L=a*x+b,Rr=c*x+d;
+    return{e:`${x} est-il solution de ${ax(a)} ${sg(b)} = ${ax(c)} ${sg(d)} ?`,txt:1,n:2,ans:T(L===Rr?'Oui':'Non'),ds:[T(L===Rr?'Non':'Oui')],fix:[`à gauche : ${a} × ${x<0?'('+x+')':x} ${sg(b)} = ${L}`,`à droite : ${c} × ${x<0?'('+x+')':x} ${sg(d)} = ${Rr}`,L===Rr?'égaux : oui':'différents : non'],sep:' ; '}}
+  const x=z(9);
+  if(t==='e1'){if(Math.random()<.5){const b=z();return{e:`x ${sg(b)} = ${x+b}`,ans:N(x),ds:[N(x+2*b),N(-x),N(x+b)].filter(o=>o.k!==N(x).k),fix:[`x = ${x+b} ${sg(-b)}`,`x = ${x}`],sep:' ; '}}
+    const a=z(8);if(Math.abs(a)===1)return this.gen('e1');return{e:`${a}x = ${a*x}`,ans:N(x),ds:[N(a*x-a),N(a*x*a),N(-x)].filter(o=>o.k!==N(x).k),fix:[`x = ${a*x} ÷ ${a<0?'('+a+')':a}`,`x = ${x}`],sep:' ; '}}
+  if(t==='e2'){const a=z(7);if(Math.abs(a)===1)return this.gen('e2');const b=z();const c=a*x+b;return{e:`${ax(a)} ${sg(b)} = ${c}`,ans:N(x),ds:[N(rnd((c+b)/a,2)),N(c-b),N(-x)].filter(o=>o.k!==N(x).k),fix:[`${ax(a)} = ${c} ${sg(-b)} = ${c-b}`,`x = ${c-b} ÷ ${a<0?'('+a+')':a} = ${x}`],sep:' ; '}}
+  if(t==='e3'){const c=R(1,5),a=c+pick([1,2,3,4,-1,-2]);if(a===0)return this.gen('e3');const b=z(),d=(a-c)*x+b;
+    return{e:`${ax(a)} ${sg(b)} = ${ax(c)} ${sg(d)}`,ans:N(x),ds:[N(rnd((d+b)/(a-c),2)),N(rnd((d-b)/(a+c),2)),N(-x)].filter(o=>o.k!==N(x).k),fix:[`${ax(a)} − ${ax(c)} = ${d} ${sg(-b)}`,`${ax(a-c)} = ${d-b}`,`x = ${x}`],sep:' ; '}}
+  const k=R(2,5),p=z(6),c=R(1,k-1),d=(k-c)*x+k*p;
+  return{e:`${k}(x ${sg(p)}) = ${ax(c)} ${sg(d)}`,ans:N(x),ds:[N(rnd((d-p)/(k-c),2)),N(rnd((d+k*p)/(k-c),2)),N(-x)].filter(o=>o.k!==N(x).k),fix:[`${k}x ${sg(k*p)} = ${ax(c)} ${sg(d)}`,`${ax(k-c)} = ${d-k*p}`,`x = ${x}`],sep:' ; '}
+ }});
+
+// 3e Ch10 Fonctions affines et pourcentages
+GAMES.push({id:'3e-affine',niv:'3e',chap:'Ch10 Fonctions linéaires et affines',dir:'3e/Séquences 2026-2027/Ch10 Fonctions linéaires et affines',
+ titre:'Le panier des soldes',pic:'panier',col:['#ad1457','#6a0033'],unite:k=>`${k} article${k>1?'s':''} sur 8`,gagne:'Paniers remplis',
+ regle:'Chaque bonne réponse ajoute un article dans le panier. 8 articles = +50 points.',
+ themes:{nat:'Linéaire ou affine ?',img:'Calculer une image',det:'Trouver a et b',coef:'Coefficient multiplicateur',prix:'Soldes et hausses'},
+ hints:{nat:'Linéaire : f(x) = ax (pas de nombre seul). Affine : f(x) = ax + b. Si x est au carré ou au dénominateur : ni l\'un ni l\'autre.',img:'Remplace x par le nombre, multiplie par a, puis ajoute b.',det:'a = (différence des images) ÷ (différence des x), puis b = f(x₁) − a × x₁.',coef:'Hausse de t % : × (1 + t/100). Baisse de t % : × (1 − t/100).',prix:'Multiplie le prix par le coefficient : par exemple −25 % → × 0,75.'},
+ gen(t){const z=(m=9)=>R(1,m)*(Math.random()<.5?-1:1);const sg=v=>v<0?`− ${-v}`:`+ ${v}`;const ax=a=>a===1?'x':a===-1?'−x':`${a}x`;
+  if(t==='nat'){const k=R(0,2),a=z(),b=z();const F=[`${ax(a)}`,`${ax(a)} ${sg(b)}`,pick([`x${sup(2)} ${sg(b)}`,`${Math.abs(a)} ÷ x`,`${ax(a)}${sup(2)}`])][k];const A=['Linéaire','Affine (non linéaire)','Ni l\'un ni l\'autre'][k];
+    return{e:`f(x) = ${F}`,txt:1,n:3,ans:T(A),ds:['Linéaire','Affine (non linéaire)','Ni l\'un ni l\'autre'].filter(x=>x!==A).map(T),fix:[k===0?'forme ax : linéaire':k===1?'forme ax + b avec b ≠ 0 : affine':'x au carré ou au dénominateur : ni l\'un ni l\'autre'],sep:''}}
+  if(t==='img'){const a=z(6),b=z(),x=z(6),v=a*x+b;return{e:`f(x) = ${ax(a)} ${sg(b)}. f(${x}) = ?`,txt:1,ans:N(v),ds:[N(a*x-b),N(a+x+b),N(-v)].filter(o=>o.k!==N(v).k),fix:[`${a} × ${x<0?'('+x+')':x} ${sg(b)}`,nf(v)],sep:' = '}}
+  if(t==='det'){const a=z(5),b=z(),x1=R(0,2),x2=x1+R(1,3);const y1=a*x1+b,y2=a*x2+b;const ans=`f(x) = ${ax(a)} ${sg(b)}`;
+    return{e:`f affine, f(${x1}) = ${y1} et f(${x2}) = ${y2}. f(x) = ?`,txt:1,ans:T(ans),ds:[T(`f(x) = ${ax(b)} ${sg(a)}`),T(`f(x) = ${ax(-a)} ${sg(y1+a*x1)}`),T(`f(x) = ${ax(y2-y1)} ${sg(y1)}`)].filter(o=>o.h!==ans),
+      fix:[`a = (${y2} − ${y1<0?'('+y1+')':y1}) ÷ (${x2} − ${x1}) = ${a}`,`b = ${y1} − ${a} × ${x1} = ${b}`],sep:' ; '}}
+  if(t==='coef'){const p=pick([5,8,10,12,15,20,25,30,35,40,45,60,75]),up=Math.random()<.5;const c=rnd(up?1+p/100:1-p/100,2);
+    if(Math.random()<.5)return{e:`${up?'Hausse':'Baisse'} de ${p} % : × ?`,txt:1,ans:N(c),ds:[N(rnd(p/100,2)),N(rnd(up?1-p/100:1+p/100,2)),N(p)].filter(o=>o.k!==N(c).k),fix:[`1 ${up?'+':'−'} ${p}/100 = ${nf(c)}`],sep:''};
+    return{e:`Multiplier par ${nf(c)}, c'est…`,txt:1,ans:T(`${up?'une hausse':'une baisse'} de ${p} %`),ds:[T(`${up?'une baisse':'une hausse'} de ${p} %`),T(`${up?'une hausse':'une baisse'} de ${nf(c)} %`),T(`${up?'une hausse':'une baisse'} de ${100-p} %`)],fix:[`${nf(c)} = 1 ${up?'+':'−'} ${nf(p/100)}`,`${up?'hausse':'baisse'} de ${p} %`],sep:' : '}}
+  const P=pick([20,40,50,60,80,120,150,200]),p=pick([10,15,20,25,30,40,50]),up=Math.random()<.4;const c=up?1+p/100:1-p/100;const v=rnd(P*c,2);
+  return{e:`${P} € ${up?'augmenté':'soldé'} de ${p} %`,txt:1,ans:Nu(v,'€'),ds:[Nu(rnd(up?P-P*p/100:P+P*p/100,2),'€'),Nu(up?P+p:P-p,'€'),Nu(rnd(P*p/100,2),'€')].filter(o=>o.k!==Nu(v,'€').k),fix:[`${P} × ${nf(rnd(c,2))}`,`${nf(v)} €`],sep:' = '}
+ }});
+
+// 3e Ch11 Triangles semblables et homothéties
+GAMES.push({id:'3e-sembl',niv:'3e',chap:'Ch11 Triangles semblables et homothéties',dir:'3e/Séquences 2026-2027/Ch11 Triangles semblables et homothéties',
+ titre:'Le zoom des homothéties',pic:'pyra',col:['#4527a0','#1f0f5c'],unite:k=>`${k} bloc${k>1?'s':''} sur 8`,gagne:'Pyramides bâties',
+ regle:'Chaque bonne réponse pose un bloc de la pyramide. 8 blocs = +50 points.',
+ themes:{ang:'Semblables ? (angles)',lon:'Semblables ? (longueurs)',calc:'Calculer une longueur',hom:'Homothétie : longueurs et aires'},
+ hints:{ang:'Calcule le 3e angle de chaque triangle (180° − les deux autres), puis compare.',lon:'Divise chaque côté du grand triangle par le côté correspondant du petit : les quotients doivent être égaux.',calc:'Trouve le rapport k avec deux côtés homologues connus, puis multiplie.',hom:'Longueurs × |k|, aires × k². Les angles ne changent pas.'},
+ gen(t){
+  if(t==='ang'){const a=R(25,80),b=R(25,150-a),c=180-a-b;const ok=Math.random()<.5;const sh=shuf([a,b,c]);const d=ok?sh[0]:a,e2=ok?sh[1]:b+pick([5,10,-5]);
+    const f=180-d-e2;const S1=[a,b,c].sort((x,y)=>x-y).join(),S2=[d,e2,f].sort((x,y)=>x-y).join();const same=S1===S2;
+    const P1=triA('ABC',a,b,165,196,24),P2=shiftP(triA('DEF',d,e2,165,196,24),165,0);return{fig:twoTri([{P:P1,angs:{A:a+'°',B:b+'°'}},{P:P2,angs:{D:d+'°',E:e2+'°'}}]),figEnd:1,e:'Ces deux triangles sont-ils semblables ?',txt:1,n:2,ans:T(same?'Oui':'Non'),ds:[T(same?'Non':'Oui')],fix:[`ABC : ${a}°, ${b}°, ${c}°`,`DEF : ${d}°, ${e2}°, ${f}°`,same?'mêmes angles : semblables':'angles différents : pas semblables'],sep:' ; '}}
+  if(t==='lon'){const s=shuf([[3,4,5],[2,3,4],[4,5,6],[5,6,8],[6,7,9]])[0];const k=pick([2,3,1.5,2.5]);const ok=Math.random()<.5;const g=s.map(x=>rnd(x*k,2));if(!ok)g[2]=rnd(g[2]+pick([1,.5]),2);
+    const fl=Math.random()<.5,P1=triS('ABC',s[0],s[1],s[2],160,196,46,fl),P2=shiftP(triS('DEF',g[0],g[1],g[2],170,196,26,fl),160,0);return{fig:twoTri([{P:P1,lens:{AB:s[0],BC:s[1],AC:s[2]}},{P:P2,lens:{DE:nf(g[0]),EF:nf(g[1]),DF:nf(g[2])}}]),figEnd:1,e:'Ces deux triangles sont-ils semblables ?',txt:1,n:2,ans:T(ok?'Oui':'Non'),ds:[T(ok?'Non':'Oui')],fix:s.map((x,i)=>`${nf(g[i])} ÷ ${x} = ${nf(rnd(g[i]/x,3))}`).concat([ok?'quotients égaux : semblables':'quotients différents : non']),sep:' ; '}}
+  if(t==='calc'){const s=pick([[3,4,5],[5,12,13],[6,8,10],[4,5,6]]);const k=pick([2,3,1.5,2.5,.5]);const i=R(0,2),j=(i+1)%3;const v=rnd(s[j]*k,2);
+    const LD={},nmD=['DE','EF','DF'],fl=Math.random()<.5,big=k>1;LD[nmD[i]]=nf(rnd(s[i]*k,2));LD[nmD[j]]='?';const P1=triS('ABC',s[0],s[1],s[2],160,196,big?46:26,fl),P2=shiftP(triS('DEF',s[0],s[1],s[2],170,196,big?26:46,fl),160,0);
+    return{fig:twoTri([{P:P1,lens:{AB:s[0],BC:s[1],AC:s[2]}},{P:P2,lens:LD}]),figEnd:1,e:`ABC et DEF sont semblables (A↔D, B↔E, C↔F). Combien mesure ${nmD[j]} ?`,txt:1,ans:N(v),ds:[N(rnd(s[j]+s[i]*k-s[i],2)),N(rnd(s[j]/k,2)),N(rnd(s[j]*k*k,2))].filter(o=>o.k!==N(v).k),
+      fix:[`k = ${nf(rnd(s[i]*k,2))} ÷ ${s[i]} = ${nf(k)}`,`${nf(k)} × ${s[j]} = ${nf(v)}`],sep:' ; '}}
+  const k=pick([2,3,-2,-3,.5,-.5,4,1.5]);const g=pick(['longueur','aire','angle']);const v0=pick([2,3,4,5,6,8]);
+  if(g==='angle'){const a=pick([30,40,45,60,75]);return{e:`Homothétie de rapport ${nf(k)} : un angle de ${a}° devient…`,txt:1,ans:T(`${a}°`),ds:[T(`${nf(rnd(a*Math.abs(k),2))}°`),T(`${nf(rnd(a*k*k,2))}°`),T(`${180-a}°`)].filter(o=>o.h!==`${a}°`),fix:['une homothétie conserve les angles'],sep:''}}
+  const p=g==='aire'?2:1;const v=rnd(v0*Math.pow(Math.abs(k),p),3);const u=g==='aire'?'cm²':'cm';
+  return{e:`Homothétie de rapport ${nf(k)} : une ${g} de ${v0} ${u} devient…`,txt:1,ans:Nu(v,u),ds:[Nu(rnd(v0*Math.abs(k)**(3-p),3),u),Nu(rnd(v0*k,3),u),Nu(rnd(v0+Math.abs(k),3),u)].filter(o=>o.k!==Nu(v,u).k),fix:[`${g} × ${p===2?`(${nf(k)})${sup(2)}`:`${nf(Math.abs(k))}`}`,`${v0} × ${nf(rnd(Math.pow(Math.abs(k),p),3))} = ${nf(v)} ${u}`],sep:' : '}
+ }});
+
+// 3e Ch12 Probabilités
+GAMES.push({id:'3e-proba',niv:'3e',chap:'Ch12 Probabilités',dir:'3e/Séquences 2026-2027/Ch12 Probabilités',
+ titre:'La roue de la fortune',pic:'roue',col:['#f9a825','#9a6400'],unite:k=>`${k} rayon${k>1?'s':''} sur 8`,gagne:'Roues complètes',
+ regle:'Chaque bonne réponse allume un rayon de la roue. 8 rayons = +50 points.',
+ themes:{de:'Le dé',urne:'L\'urne',contr:'Événement contraire',deux:'Deux épreuves'},
+ hints:{de:'Compte les faces qui conviennent, puis divise par 6.',urne:'Nombre de boules de la couleur ÷ nombre total de boules.',contr:'P(non A) = 1 − P(A).',deux:'Fais un tableau : 2 pièces → 4 issues ; 2 dés → 36 issues. Compte les cases favorables.'},
+ gen(t){
+  if(t==='de'){const E=pick([['un nombre pair',[2,4,6]],['un nombre impair',[1,3,5]],['un multiple de 3',[3,6]],['un nombre premier',[2,3,5]],['un 6',[6]],['un nombre supérieur ou égal à 5',[5,6]],['un nombre inférieur à 3',[1,2]],['un 7',[]],['un nombre inférieur ou égal à 6',[1,2,3,4,5,6]]]);
+    const k=E[1].length;const ans=k===0?N(0):k===6?N(1):Q(F(k,6));return{e:`Dé à 6 faces : P(${E[0]}) ?`,txt:1,ans,ds:[Q(F(Math.max(1,k+1)%7||1,6)),N(k),Q(F(1,k+1))].filter(o=>o.k!==ans.k),fix:[k?`issues favorables : ${E[1].join(' ; ')}`:'aucune issue favorable',k===0?'0':k===6?'1':`${k}/6`],sep:' → '}}
+  if(t==='urne'){const r=R(1,8),b=R(1,8),v=R(1,6),T0=r+b+v;const c=pick([['rouge',r],['bleue',b],['verte',v]]);
+    return{e:`Urne : ${r} rouges, ${b} bleues, ${v} vertes. P(${c[0]}) ?`,txt:1,ans:Q(F(c[1],T0)),ds:[Q(F(c[1],T0-c[1])),Q(F(1,3)),Q(F(T0-c[1],T0))].filter(o=>o.k!==Q(F(c[1],T0)).k),fix:[`${c[1]} boules ${c[0]}s sur ${T0}`,`${c[1]}/${T0}`],sep:' : '}}
+  if(t==='contr'){const p=pick([.1,.15,.2,.25,.3,.35,.4,.45,.6,.7,.75,.8,.9]);const v=rnd(1-p,2);return{e:`P(A) = ${nf(p)}. P(non A) ?`,txt:1,ans:N(v),ds:[N(p),N(rnd(1+p,2)),N(rnd(p/2,3))].filter(o=>o.k!==N(v).k),fix:[`1 − ${nf(p)} = ${nf(v)}`],sep:''}}
+  if(Math.random()<.4){const E=pick([['deux piles',1],['deux faces',1],['une pile et une face',2],['au moins une pile',3]]);return{e:`Deux pièces : P(${E[0]}) ?`,txt:1,ans:Q(F(E[1],4)),ds:[Q(F(1,3)),Q(F(E[1],2)),Q(F(4-E[1]||1,4))].filter(o=>o.k!==Q(F(E[1],4)).k),fix:['issues : PP ; PF ; FP ; FF',`${E[1]}/4`],sep:' → '}}
+  const s=R(2,12);const k=6-Math.abs(7-s);return{e:`Deux dés : P(somme ${s}) ?`,txt:1,ans:Q(F(k,36)),ds:[Q(F(1,11)),Q(F(k,12)),Q(F(s,36))].filter(o=>o.k!==Q(F(k,36)).k),fix:[`${k} case${k>1?'s':''} sur 36 dans le tableau`,`${k}/36`],sep:' → '}
+ }});
+
+// 3e Ch13 Trigonométrie
+GAMES.push({id:'3e-trigo',niv:'3e',chap:'Ch13 Trigonométrie',dir:'3e/Séquences 2026-2027/Ch13 Trigonométrie',
+ titre:'Le phare trigonométrique',pic:'echelle',col:['#37474f','#102027'],unite:k=>`${k} barreau${k>1?'x':''} sur 8`,gagne:'Échelles grimpées',
+ regle:'Chaque bonne réponse te fait monter d\'un barreau. 8 barreaux = +50 points. Calculatrice autorisée !',
+ themes:{voc:'Vocabulaire',form:'Choisir la formule',lon:'Calculer une longueur',ang:'Calculer un angle'},
+ hints:{voc:'Hypoténuse : en face de l\'angle droit. Adjacent : touche l\'angle. Opposé : ne touche pas l\'angle.',form:'CAH SOH TOA : Cos = Adj/Hyp, Sin = Opp/Hyp, Tan = Opp/Adj.',lon:'Repère les deux côtés utilisés (celui qu\'on connaît et celui qu\'on cherche), choisis la formule, puis fais un produit en croix.',ang:'Choisis la formule avec les deux côtés connus, puis utilise arccos, arcsin ou arctan.'},
+ gen(t){const nm=pick(['ABC','EFG','RST','KLM','IJK']),[r,a,b]=shuf(nm.split(''));const hyp=[a,b].sort().join(''),adj=[r,a].sort().join(''),opp=[r,b].sort().join('');
+  const P={};const fl=Math.random()<.5;P[r]=[fl?250:50,160];P[a]=[fl?50:250,160];P[b]=[fl?250:50,40];const fig=triFig(P,{},r);const ang=`${a}̂`;
+  if(t==='voc'){const w=pick(['l\'hypoténuse','le côté adjacent à '+ang,'le côté opposé à '+ang]);const v=w.startsWith('l\'h')?hyp:w.includes('adj')?adj:opp;
+    return{fig,figEnd:1,e:`${nm} rectangle en ${r}. Quel est ${w} ?`,txt:1,n:3,ans:T(`[${v}]`),ds:[hyp,adj,opp].filter(x=>x!==v).map(x=>T(`[${x}]`)),fix:[`${w} est [${v}]`],sep:''}}
+  if(t==='form'){const f=pick(['cos','sin','tan']);const v=f==='cos'?`${adj}/${hyp}`:f==='sin'?`${opp}/${hyp}`:`${opp}/${adj}`;
+    return{fig,figEnd:1,e:`${nm} rectangle en ${r}. ${f} ${ang} = ?`,txt:1,ans:T(v),ds:[`${adj}/${hyp}`,`${opp}/${hyp}`,`${opp}/${adj}`,`${hyp}/${adj}`].filter(x=>x!==v).slice(0,3).map(T),fix:[f==='cos'?'adjacent ÷ hypoténuse':f==='sin'?'opposé ÷ hypoténuse':'opposé ÷ adjacent',v],sep:' = '}}
+  const A=R(20,70),rad=A*Math.PI/180;
+  if(t==='lon'){const H=R(4,15);const k=R(0,2);let e,v,f,Lx={};
+    if(k===0){v=rnd(H*Math.sin(rad),1);Lx[hyp]=H+' cm';Lx[opp]='?';e=`Combien mesure ${opp} ? (au dixième)`;f=`${opp} = ${H} × sin ${A}°`}
+    else if(k===1){v=rnd(H*Math.cos(rad),1);Lx[hyp]=H+' cm';Lx[adj]='?';e=`Combien mesure ${adj} ? (au dixième)`;f=`${adj} = ${H} × cos ${A}°`}
+    else{v=rnd(H*Math.tan(rad),1);Lx[adj]=H+' cm';Lx[opp]='?';e=`Combien mesure ${opp} ? (au dixième)`;f=`${opp} = ${H} × tan ${A}°`}
+    const alt=[rnd(H*Math.sin(rad),1),rnd(H*Math.cos(rad),1),rnd(H*Math.tan(rad),1),rnd(H/Math.cos(rad),1)].filter(x=>x!==v);
+    return{fig:trFig(P,Lx,r,a,b,A+'°'),figEnd:1,e:`${nm} rectangle en ${r}. ${e}`,txt:1,ans:Nu(v,'cm'),ds:[...new Set(alt)].slice(0,3).map(x=>Nu(x,'cm')),fix:[f,`≈ ${nf(v)} cm`],sep:' '}}
+  const p=R(3,9),q=R(p+1,15);const k=R(0,2);let e,v,f,Lx={};const eA=`Combien mesure l'angle ${ang} ? (au dixième)`;
+  if(k===0){v=rnd(Math.acos(p/q)*180/Math.PI,1);Lx[adj]=p+' cm';Lx[hyp]=q+' cm';e=eA;f=`cos ${ang} = ${p}/${q}`}
+  else if(k===1){v=rnd(Math.asin(p/q)*180/Math.PI,1);Lx[opp]=p+' cm';Lx[hyp]=q+' cm';e=eA;f=`sin ${ang} = ${p}/${q}`}
+  else{v=rnd(Math.atan(p/q)*180/Math.PI,1);Lx[opp]=p+' cm';Lx[adj]=q+' cm';e=eA;f=`tan ${ang} = ${p}/${q}`}
+  const alt=[rnd(Math.acos(p/q)*180/Math.PI,1),rnd(Math.asin(p/q)*180/Math.PI,1),rnd(Math.atan(p/q)*180/Math.PI,1),rnd(Math.atan(q/p)*180/Math.PI,1)].filter(x=>x!==v);
+  return{fig:trFig(P,Lx,r,a,b,'?'),figEnd:1,e:`${nm} rectangle en ${r}. ${e}`,txt:1,ans:Nu(v,'°'),ds:[...new Set(alt)].slice(0,3).map(x=>Nu(x,'°')),fix:[f,`${ang} ≈ ${nf(v)}°`],sep:' donc '}
+ }});
+
+// 3e Ch14 Calcul littéral 2
+GAMES.push({id:'3e-litt2',niv:'3e',chap:'Ch14 Calcul littéral 2',dir:'3e/Séquences 2026-2027/Ch14 Calcul littéral 2',
+ titre:'Le coffre-fort des carrés',pic:'mur',col:['#5d4037','#321911'],unite:k=>`${k} brique${k>1?'s':''} sur 8`,gagne:'Murs construits',
+ regle:'Chaque bonne réponse pose une brique. 8 briques = un mur et +50 points.',
+ themes:{dev:'Développer (a+b)(a−b)',fact:'Factoriser a² − b²',prod:'Produit nul',carre:'x² = a',ment:'Calcul mental'},
+ hints:{dev:'(a + b)(a − b) = a² − b² : carré du premier moins carré du second.',fact:'Écris chaque terme comme un carré : a² − b² = (a − b)(a + b).',prod:'Un produit est nul si l\'un des facteurs est nul : résous chaque facteur = 0.',carre:'Si a > 0 : deux solutions √a et −√a. Si a < 0 : aucune.',ment:'Écris le calcul sous la forme (n + k)(n − k) = n² − k².'},
+ gen(t){const sq=n=>`${n}${sup(2)}`;
+  if(t==='dev'){const a=R(1,5),b=R(1,9);const A=a===1?'x':`${a}x`;const ans=`${a*a===1?'':a*a}x${sup(2)} − ${b*b}`;
+    return{e:`(${A} + ${b})(${A} − ${b})`,ans:T(ans),ds:[T(`${a*a===1?'':a*a}x${sup(2)} + ${b*b}`),T(`${a===1?'':a}x${sup(2)} − ${b*b}`),T(`${a*a===1?'':a*a}x${sup(2)} − ${2*b}`)].filter(o=>o.h!==ans),fix:[`(${A})${sup(2)} − ${sq(b)}`,ans],sep:' = '}}
+  if(t==='fact'){const a=R(1,4),b=R(1,9);const A=a===1?'x':`${a}x`;const ex=`${a*a===1?'':a*a}x${sup(2)} − ${b*b}`;const ans=`(${A} − ${b})(${A} + ${b})`;
+    return{e:ex,ans:T(ans),ds:[T(`(${A} − ${b})${sup(2)}`),T(`(${A} − ${b*b})(${A} + ${b*b})`),T(`(${a*a===1?'':a*a}x − ${b})(x + ${b})`)].filter(o=>o.h!==ans),fix:[`(${A})${sup(2)} − ${sq(b)}`,ans],sep:' = '}}
+  if(t==='prod'){const p=R(1,6),q=R(-8,8),r=R(1,3),s=R(-8,8)*r;const x1=rnd(q/p,2),x2=rnd(-s/r,2);const f=(a,b)=>`${a===1?'':a}x ${b<0?'−':'+'} ${Math.abs(b)}`;
+    const ans=[...new Set([x1,x2])].sort((a,b)=>a-b).map(nf).join(' et ');
+    return{e:`(${f(p,-q)})(${f(r,s)}) = 0`,txt:1,ans:T(ans),ds:[T([-x1,-x2].sort((a,b)=>a-b).map(nf).join(' et ')),T([q,-s].sort((a,b)=>a-b).map(nf).join(' et ')),T(nf(x1))].filter(o=>o.h!==ans),fix:[`${f(p,-q)} = 0 ou ${f(r,s)} = 0`,`x = ${nf(x1)} ou x = ${nf(x2)}`],sep:' donc '}}
+  if(t==='carre'){const k=R(0,4);if(k===0){const a=-(R(1,9)**2);return{e:`x${sup(2)} = ${a}`,txt:1,ans:T('aucune solution'),ds:[T(`${Math.sqrt(-a)} et −${Math.sqrt(-a)}`),T(`−${Math.sqrt(-a)}`),T('0')],fix:['un carré n\'est jamais négatif'],sep:''}}
+    const b=R(1,13),a=b*b;return{e:`x${sup(2)} = ${a}`,txt:1,ans:T(`${b} et −${b}`),ds:[T(`${b}`),T(`${a/2}`),T('aucune solution')].filter(o=>o.h!==`${b} et −${b}`),fix:[`${b}${sup(2)} = ${a} et (−${b})${sup(2)} = ${a}`],sep:''}}
+  const n=pick([20,30,40,50,100,200]),k=R(1,n>50?9:5);const v=n*n-k*k;
+  return{e:`${n+k} × ${n-k}`,ans:N(v),ds:[N(n*n),N(n*n+k*k),N(n*n-2*k)].filter(o=>o.k!==N(v).k),fix:[`(${n} + ${k})(${n} − ${k})`,`${n*n} − ${k*k}`,nf(v)],sep:' = '}
+ }});
+
+// 3e Ch15 Espace
+GAMES.push({id:'3e-espace',niv:'3e',chap:'Ch15 Espace',dir:'3e/Séquences 2026-2027/Ch15 Espace',
+ titre:'Le globe des volumes',pic:'etoiles',col:['#1565c0','#002f6c'],unite:k=>`${k} étoile${k>1?'s':''} sur 8`,gagne:'Constellations',
+ regle:'Chaque bonne réponse allume une étoile. 8 étoiles = +50 points. Calculatrice autorisée !',
+ themes:{vol:'Volume de la boule',aire:'Aire de la sphère',sec:'Section de sphère',nat:'Nature des sections',geo:'Latitude et longitude'},
+ hints:{vol:'V = 4/3 × π × R³ (attention : si on donne le diamètre, divise par 2).',aire:'A = 4 × π × R².',sec:'Pythagore : r² = R² − d².',nat:'Sphère → cercle. Cylindre : disque ou rectangle. Pyramide ou cône parallèle à la base → réduction de la base.',geo:'Latitude : Nord ou Sud de l\'équateur. Longitude : Est ou Ouest de Greenwich.'},
+ gen(t){
+  if(t==='vol'||t==='aire'){const r=R(1,12),dia=Math.random()<.3;const v=t==='vol'?rnd(4/3*Math.PI*r**3,1):rnd(4*Math.PI*r*r,1);const u=t==='vol'?'cm³':'cm²';
+    const alt=t==='vol'?[rnd(4*Math.PI*r*r,1),rnd(4/3*Math.PI*(2*r)**3,1),rnd(Math.PI*r**3,1)]:[rnd(Math.PI*r*r,1),rnd(4*Math.PI*(2*r)**2,1),rnd(4/3*Math.PI*r**3,1)];
+    return{fig:sphFig((dia?'D = '+2*r:'R = '+r)+' cm',dia),figEnd:1,e:`${t==='vol'?'Volume de cette boule':'Aire de cette sphère'} (au dixième) ?`,txt:1,ans:Nu(v,u),ds:[...new Set(alt.filter(x=>x!==v))].map(x=>Nu(x,u)),fix:[dia?`R = ${2*r} ÷ 2 = ${r} cm`:`R = ${r} cm`,t==='vol'?`4/3 × π × ${r}${sup(3)} ≈ ${nf(v)} ${u}`:`4 × π × ${r}${sup(2)} ≈ ${nf(v)} ${u}`],sep:' ; '}}
+  if(t==='sec'){const [a,b,c]=pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15],[12,16,20]]);
+    return{fig:secFig(c,a),figEnd:1,e:'On coupe la sphère de centre O par un plan. Quel est le rayon r de la section ?',txt:1,ans:Nu(b,'cm'),ds:[Nu(c-a,'cm'),Nu(rnd(Math.sqrt(c*c+a*a),2),'cm'),Nu(c,'cm')],fix:[`r${sup(2)} = ${c}${sup(2)} − ${a}${sup(2)} = ${b*b}`,`r = ${b} cm`],sep:' ; '}}
+  if(t==='nat'){const L=[['une sphère par un plan','un cercle'],['un cylindre perpendiculairement à l\'axe','un disque'],['un cylindre parallèlement à l\'axe','un rectangle'],['un pavé parallèlement à une face','un rectangle'],['une pyramide à base carrée parallèlement à la base','un carré'],['un cône parallèlement à la base','un disque'],['un cube parallèlement à une face','un carré']];
+    const [q,a]=pick(L);const all=['un cercle','un disque','un rectangle','un carré','un triangle'];return{e:`On coupe ${q}. Nature de la section ?`,txt:1,ans:T(a),ds:shuf(all.filter(x=>x!==a)).slice(0,3).map(T),fix:[`c'est ${a}`],sep:''}}
+  const lat=R(1,80),lon=R(1,170),N=Math.random()<.5,E=Math.random()<.5;const ans=`${N?'nord':'sud'} et ${E?'est':'ouest'}`;
+  return{e:`Une ville est à ${lat}° ${N?'N':'S'} et ${lon}° ${E?'E':'O'}. Hémisphères ?`,txt:1,n:4,ans:T(ans),ds:['nord et est','nord et ouest','sud et est','sud et ouest'].filter(x=>x!==ans).map(T),fix:[`${N?'N':'S'} → ${N?'nord':'sud'} ; ${E?'E':'O'} → ${E?'est':'ouest'}`],sep:''}
+ }});
+
+// 3e Ch16 Transformations
+GAMES.push({id:'3e-transfo',niv:'3e',chap:'Ch16 Transformations',dir:'3e/Séquences 2026-2027/Ch16 Transformations',
+ titre:'Le kaléidoscope',pic:'moulin',col:['#00897b','#00564d'],unite:k=>`${k} pale${k>1?'s':''} sur 8`,gagne:'Moulins complets',
+ regle:'Chaque bonne réponse ajoute une pale au moulin. 8 pales = +50 points.',
+ themes:{coord:'Image d\'un point',prop:'Ce qui est conservé',ros:'Rosaces et rotations',nom:'Nommer la transformation'},
+ hints:{coord:'Centre O : (−x ; −y). Axe des abscisses : (x ; −y). Axe des ordonnées : (−x ; y). Translation : on ajoute. Rotation de 90° : (−y ; x).',prop:'Symétries, translations et rotations conservent tout (longueurs, angles, aires). Une homothétie de rapport k multiplie les longueurs par |k| et les aires par k².',ros:'Angle de la rotation = 360° ÷ nombre de motifs.',nom:'Glissement → translation ; demi-tour → symétrie centrale ; pliage → symétrie axiale ; on tourne → rotation ; agrandir/réduire → homothétie.'},
+ gen(t){const z=(m=6)=>R(1,m)*(Math.random()<.5?-1:1);const P=(x,y)=>`(${x} ; ${y})`;
+  if(t==='coord'){const x=z(),y=z();const k=R(0,4);const opts=[[`symétrie de centre O`,P(-x,-y)],[`symétrie d'axe des abscisses`,P(x,-y)],[`symétrie d'axe des ordonnées`,P(-x,y)],[`rotation de centre O, 90° (sens inverse des aiguilles)`,P(-y,x)]];
+    if(k===4){const a=z(),b=z();const v=P(x+a,y+b);return{e:`Image de ${P(x,y)} par la translation (${a>0?'+':''}${a} ; ${b>0?'+':''}${b})`,txt:1,ans:T(v),ds:[...new Set([P(x-a,y-b),P(x+b,y+a),P(a,b)])].filter(o=>o!==v).map(T),fix:[`(${x} + ${a<0?'('+a+')':a} ; ${y} + ${b<0?'('+b+')':b})`,v],sep:' = '}}
+    const [n,v]=opts[k];return{e:`Image de ${P(x,y)} par la ${n}`,txt:1,ans:T(v),ds:[...new Set(opts.map(o=>o[1]).concat([P(y,x)]))].filter(o=>o!==v).slice(0,3).map(T),fix:[v],sep:''}}
+  if(t==='prop'){const tr=pick(['une translation','une rotation','une symétrie axiale','une symétrie centrale','une homothétie de rapport 2','une homothétie de rapport 3']);const g=pick(['longueur','aire','angle']);const v0=pick([4,5,6,10]);
+    let v=v0,u=g==='longueur'?'cm':g==='aire'?'cm²':'°';if(tr.includes('homo')){const k=+tr.slice(-1);if(g==='longueur')v=v0*k;if(g==='aire')v=v0*k*k}const vv=g==='angle'?v0*10:v;const base=g==='angle'?v0*10:v0;
+    return{e:`Par ${tr}, un${g==='aire'?'e':''} ${g} de ${base} ${u} devient…`,txt:1,ans:Nu(vv,u),ds:[...new Set([base*2,base*4,base+2,base].filter(x=>x!==vv))].slice(0,3).map(x=>Nu(x,u)),fix:[tr.includes('homo')&&g!=='angle'?`× ${g==='aire'?tr.slice(-1)+'²':tr.slice(-1)}`:'conservé(e)',`${vv} ${u}`],sep:' : '}}
+  if(t==='ros'){const n=pick([3,4,5,6,8,9,10,12,18,20,24,36]);const a=360/n;return{fig:rosFig(n),figEnd:1,e:`Rosace à ${n} motifs identiques : de quel angle tourne-t-on pour passer d'un motif au suivant ?`,txt:1,ans:Nu(a,'°'),ds:[...new Set([360*n>1000?a*2:360*n,180/n,a+10,90].filter(x=>x!==a))].slice(0,3).map(x=>Nu(rnd(x,2),'°')),fix:[`360° ÷ ${n} = ${nf(a)}°`],sep:''}}
+  const L=[['un glissement sans tourner','une translation'],['un demi-tour autour d\'un point','une symétrie centrale'],['un pliage le long d\'une droite','une symétrie axiale'],['on tourne autour d\'un point de 60°','une rotation'],['on agrandit à partir d\'un point','une homothétie']];
+  const [d,a]=pick(L);return{e:`Mouvement : ${d}. Transformation ?`,txt:1,ans:T(a),ds:shuf(L.map(x=>x[1]).filter(x=>x!==a)).slice(0,3).map(T),fix:[a],sep:''}
+ }});
+
+// 3e Ch17 Grandeurs composées
+GAMES.push({id:'3e-grand',niv:'3e',chap:'Ch17 Grandeurs composées',dir:'3e/Séquences 2026-2027/Ch17 Grandeurs composées',
+ titre:'Le compteur de vitesse',pic:'courbe',col:['#ef6c00','#b53d00'],unite:k=>`${k} tour${k>1?'s':''} de piste sur 8`,gagne:'Courses gagnées',
+ regle:'Chaque bonne réponse fait avancer la voiture d\'un tour. 8 tours = +50 points.',
+ themes:{vit:'Calculer une vitesse',dist:'Distance ou durée',conv:'km/h ↔ m/s',duree:'Heures décimales',ener:'Énergie en kWh'},
+ hints:{vit:'v = d ÷ t, avec t en heures (30 min = 0,5 h ; 15 min = 0,25 h).',dist:'d = v × t et t = d ÷ v.',conv:'km/h → m/s : on divise par 3,6. m/s → km/h : on multiplie par 3,6.',duree:'On divise les minutes par 60 : 15 min = 0,25 h ; 0,1 h = 6 min.',ener:'On convertit les W en kW (÷ 1 000), puis E = P × t (t en heures).'},
+ gen(t){const hm=x=>{const h=Math.floor(x),m=Math.round((x-h)*60);return h?(m?`${h} h ${m} min`:`${h} h`):`${m} min`};
+  const TT=[.25,.5,.75,1,1.25,1.5,2,2.5,3,4];
+  if(t==='vit'){const v=pick([12,15,20,30,40,60,70,80,90,100,110,120]),tt=pick(TT),d=rnd(v*tt);
+    return{e:`${nf(d)} km parcourus en ${hm(tt)}. Vitesse moyenne ?`,txt:1,ans:Nu(v,'km/h'),ds:[...new Set([rnd(d*tt),rnd(d/(tt*100)*60),v+10,v*2].filter(x=>x!==v))].slice(0,3).map(x=>Nu(x,'km/h')),fix:[`${nf(d)} ÷ ${nf(tt)} = ${v} km/h`],sep:''}}
+  if(t==='dist'){const v=pick([20,40,60,80,90,100,110,120,130]),tt=pick(TT),d=rnd(v*tt);
+    if(Math.random()<.5)return{e:`À ${v} km/h pendant ${hm(tt)} : distance ?`,txt:1,ans:Nu(d,'km'),ds:[...new Set([rnd(v/tt),v+tt*60,rnd(v*tt*2)].filter(x=>x!==d))].slice(0,3).map(x=>Nu(x,'km')),fix:[`${v} × ${nf(tt)} = ${nf(d)} km`],sep:''};
+    return{e:`${nf(d)} km à ${v} km/h : durée ?`,txt:1,ans:T(hm(tt)),ds:[...new Set(TT.filter(x=>x!==tt).map(hm))].sort(()=>Math.random()-.5).slice(0,3).map(T),fix:[`${nf(d)} ÷ ${v} = ${nf(tt)} h = ${hm(tt)}`],sep:''}}
+  if(t==='conv'){const s=R(2,40),k=rnd(s*3.6);
+    if(Math.random()<.5)return{e:`${nf(k)} km/h = ? m/s`,txt:1,ans:Nu(s,'m/s'),ds:[...new Set([rnd(k*3.6,1),rnd(k/60,2),s+R(1,5)].filter(x=>x!==s))].slice(0,3).map(x=>Nu(x,'m/s')),fix:[`${nf(k)} ÷ 3,6 = ${s} m/s`],sep:''};
+    return{e:`${s} m/s = ? km/h`,txt:1,ans:Nu(k,'km/h'),ds:[...new Set([rnd(s/3.6,2),s*60,rnd(k+3.6)].filter(x=>x!==k))].slice(0,3).map(x=>Nu(x,'km/h')),fix:[`${s} × 3,6 = ${nf(k)} km/h`],sep:''}}
+  if(t==='duree'){const h=R(0,3),m=pick([6,12,15,18,24,30,36,42,45,48,54]),x=rnd(h+m/60);const lab=h?`${h} h ${m} min`:`${m} min`;
+    if(Math.random()<.5)return{e:`${lab} = ? h`,txt:1,ans:Nu(x,'h'),ds:[...new Set([rnd(h+m/100),rnd(h+m/10),rnd(x+.1)].filter(y=>y!==x))].slice(0,3).map(y=>Nu(y,'h')),fix:[`${m} ÷ 60 = ${nf(rnd(m/60))} ; ${nf(x)} h`],sep:''};
+    const bad=[rnd(m/60*100),Math.round(m/6)].filter(y=>y!==m&&y<60);
+    return{e:`${nf(x)} h = ?`,txt:1,ans:T(lab),ds:[...new Set(bad.concat([m===30?45:30,m===15?20:15]).filter(y=>y!==m))].slice(0,3).map(y=>T(h?`${h} h ${y} min`:`${y} min`)),fix:[`${nf(rnd(m/60))} × 60 = ${m} min ; ${lab}`],sep:''}}
+  const P=pick([500,1000,1500,2000,2500,3000]),tt=pick([.5,1,1.5,2,3,4]),E=rnd(P/1000*tt);
+  return{e:`Appareil de ${nf(P)} W pendant ${hm(tt)} : énergie ?`,txt:1,ans:Nu(E,'kWh'),ds:[...new Set([rnd(P*tt),rnd(P/1000/tt),rnd(P/1000*tt*60)].filter(x=>x!==E))].slice(0,3).map(x=>Nu(x,'kWh')),fix:[`${nf(P)} W = ${nf(P/1000)} kW ; ${nf(P/1000)} × ${nf(tt)} = ${nf(E)} kWh`],sep:''}
+ }});
+
+// 3e Ch18 Algorithmique
+GAMES.push({id:'3e-algo',niv:'3e',chap:'Ch18 Algorithmique et programmation',dir:'3e/Séquences 2026-2027/Ch18 Algorithmique et programmation',
+ titre:'Le robot programmeur',pic:'mur',col:['#7e57c2','#4d2c91'],unite:k=>`${k} brique${k>1?'s':''} de code sur 8`,gagne:'Programmes réussis',
+ regle:'Chaque bonne réponse ajoute une brique de code. 8 briques = +50 points.',
+ themes:{calc:'Programme de calcul',poly:'Polygones et boucles',bcl:'Variable dans une boucle',cond:'Si… alors… sinon',pos:'Coordonnées du lutin'},
+ hints:{calc:'Applique les instructions dans l\'ordre, une par une, avec le nombre choisi.',poly:'Polygone régulier à n côtés : répéter n fois et tourner de 360° ÷ n.',bcl:'Écris la valeur de la variable après chaque passage dans la boucle.',cond:'Teste d\'abord la condition (attention : 10 > 10 est faux), puis suis une seule branche.',pos:'Orientation 90 = droite, 0 = haut, −90 = gauche, 180 = bas. « ajouter à x » déplace horizontalement.'},
+ gen(t){const sg=v=>v<0?`(${nf(v)})`:nf(v);
+  if(t==='calc'){const x=R(-6,9),a=R(2,6),b=R(1,9),o=pick(['+','−']);const r=o==='+'?x*a+b:x*a-b;const r2=o==='+'?(x+b)*a:(x-b)*a;
+    return{e:`Je choisis ${nf(x)}, je multiplie par ${a}, puis ${o==='+'?'j\'ajoute':'je soustrais'} ${b}. Résultat ?`,txt:1,ans:N(r),ds:[...new Set([r2,r+a,-r,x*a].filter(v=>v!==r))].slice(0,3).map(v=>N(v)),fix:[`${sg(x)} × ${a} ${o} ${b} = ${nf(r)}`],sep:''}}
+  if(t==='poly'){const L=[[3,'triangle équilatéral'],[4,'carré'],[5,'pentagone régulier'],[6,'hexagone régulier'],[8,'octogone régulier'],[10,'décagone régulier'],[12,'dodécagone régulier']];const [n,nom]=pick(L);
+    if(Math.random()<.5)return{e:`Répéter ${n} fois : avancer, tourner de ${nf(360/n)}°. Figure ?`,txt:1,ans:T(nom),ds:shuf(L.filter(z=>z[0]!==n)).slice(0,3).map(z=>T(z[1])),fix:[`360 ÷ ${nf(360/n)} = ${n} côtés : ${nom}`],sep:''};
+    return{e:`Pour tracer un ${nom}, de combien tourner à chaque fois ?`,txt:1,ans:Nu(360/n,'°'),ds:[...new Set([180/n,180-360/n,n*10,90].map(v=>rnd(v,2)).filter(v=>v!==rnd(360/n,2)))].slice(0,3).map(v=>Nu(v,'°')),fix:[`360° ÷ ${n} = ${nf(360/n)}°`],sep:''}}
+  if(t==='bcl'){const k=R(1,5),n=R(2,5);if(Math.random()<.5){const m=R(2,9),r=k+n*m;return{e:`mettre a à ${k} ; répéter ${n} fois : ajouter ${m} à a. Valeur finale de a ?`,txt:1,ans:N(r),ds:[...new Set([k*m*n,k+m,r+m,r-m].filter(v=>v!==r))].slice(0,3).map(v=>N(v)),fix:[`${k} + ${n} × ${m} = ${r}`],sep:''}}
+    const m=R(2,3),r=k*m**n;return{e:`mettre a à ${k} ; répéter ${n} fois : mettre a à a × ${m}. Valeur finale de a ?`,txt:1,ans:N(r),ds:[...new Set([k*m*n,k+m*n,r*m,k*n**m].filter(v=>v!==r))].slice(0,3).map(v=>N(v)),fix:[`${k} × ${m}${sup(n)} = ${r}`],sep:''}}
+  if(t==='cond'){const s=R(5,12),x=pick([s-R(1,4),s,s+R(1,6)]),o=pick(['>','<']),a=R(2,4),b=R(2,9);const test=o==='>'?x>s:x<s;const r=test?x*a:x-b;const r2=test?x-b:x*a;
+    return{e:`Si nombre ${o} ${s} alors dire nombre × ${a}, sinon dire nombre − ${b}. Avec ${x} ?`,txt:1,ans:N(r),ds:[...new Set([r2,r+1,x].filter(v=>v!==r))].slice(0,3).map(v=>N(v)),fix:[`${x} ${o} ${s} est ${test?'vrai':'faux'} : ${test?`${x} × ${a}`:`${x} − ${b}`} = ${nf(r)}`],sep:''}}
+  const x=R(-12,12)*10,y=R(-9,9)*10,d=R(2,10)*10;const O=pick([[90,d,0,'la droite'],[0,0,d,'le haut'],[-90,-d,0,'la gauche'],[180,0,-d,'le bas']]);const P=(a,b)=>`(${nf(a)} ; ${nf(b)})`;const v=P(x+O[1],y+O[2]);
+  return{e:`Lutin en ${P(x,y)}, orienté à ${O[0]}. Il avance de ${d} pas. Position ?`,txt:1,ans:T(v),ds:[...new Set([P(x-O[1],y-O[2]),P(x+O[2],y+O[1]),P(x+d,y+d)])].filter(z=>z!==v).slice(0,3).map(T),fix:[`orientation ${O[0]} : vers ${O[3]} → ${v}`],sep:''}
+ }});
+
+// ===== indices (affichés si l'élève hésite) =====
+const HINTS={
+'4e-relatifs':{signe:'Compte les facteurs négatifs : nombre pair → positif, nombre impair → négatif.',prod:'Détermine d\'abord le signe (règle des signes), puis multiplie les distances à zéro.',quot:'Même règle des signes que pour le produit : même signe → positif, signes contraires → négatif.',enc:'Priorités : d\'abord × et ÷, ensuite + et −.'},
+'4e-fractions':{sim:'Cherche un diviseur commun au numérateur et au dénominateur (2, 3, 5…) et divise les deux.',add:'Mets d\'abord les deux fractions au même dénominateur, puis ajoute (ou soustrais) les numérateurs.',mul:'Numérateur × numérateur et dénominateur × dénominateur. Pense à simplifier !',div:'Diviser par une fraction, c\'est multiplier par son inverse.',inv:'L\'inverse de a/b est b/a : leur produit doit faire 1.',pri:'La multiplication est prioritaire sur l\'addition et la soustraction.'},
+'4e-reciproque':{rac:'Cherche le nombre positif qui, multiplié par lui-même, donne ce nombre.',hyp:'L\'hypoténuse éventuelle est toujours le plus grand côté.',rect:'Calcule séparément le carré du plus grand côté et la somme des carrés des deux autres, puis compare.',egal:'Le plus grand côté au carré = somme des carrés des deux autres côtés.'},
+'4e-puissances':{p10:'10 puissance n, c\'est 1 suivi de n zéros.',neg:'10 puissance −n, c\'est 0,0…01 avec le 1 à la n-ième place après la virgule.',sci:'Notation scientifique : un seul chiffre non nul avant la virgule, puis × 10 puissance.',rel:'Écris le produit en entier et compte les facteurs négatifs.',reg:'Pour multiplier des puissances de 10, on additionne les exposants.'},
+'4e-pyramides':{compte:'Compte méthodiquement : la base, puis ce qui part du sommet.',voc:'Relis le vocabulaire : base, sommet, arête latérale, face latérale, hauteur.',rep:'Dans le pavé, on donne dans l\'ordre : abscisse, ordonnée, altitude.'},
+'4e-volumes':{pyra:'Volume d\'une pyramide = aire de la base × hauteur ÷ 3.',cone:'Volume d\'un cône = π × r² × h ÷ 3.',form:'Pyramide et cône : (aire de la base × hauteur) ÷ 3.',conv:'1 dm³ = 1 L et 1 cm³ = 1 mL ; entre deux unités de volume, on multiplie ou divise par 1 000.'},
+'4e-litteral':{red:'On ne regroupe que les termes de même nature : les x ensemble, les nombres ensemble.',dev:'Distribue : k(a + b) = k × a + k × b. Attention aux signes.',dd:'(a + b)(c + d) = ac + ad + bc + bd : chaque terme multiplie chaque terme.',fact:'Cherche le facteur commun à tous les termes et mets-le devant les parenthèses.'},
+'4e-equations':{test:'Remplace x par la valeur proposée des deux côtés et regarde si l\'égalité est vraie.',eq1:'Isole d\'abord ax en enlevant b des deux côtés, puis divise par a.',eq2:'Regroupe les x d\'un côté et les nombres de l\'autre.',mise:'Choisis l\'inconnue x, puis traduis chaque phrase du texte en calcul.'},
+'4e-cosinus':{cote:'Le côté adjacent touche l\'angle ; l\'hypoténuse est en face de l\'angle droit.',form:'cos = côté adjacent ÷ hypoténuse.',calc:'Divise le côté adjacent par l\'hypoténuse.',long:'Écris cos = adjacent ÷ hypoténuse, puis fais un produit en croix.'},
+'4e-vitesses':{vit:'Vitesse = distance ÷ durée.',dist:'Distance = vitesse × durée.',duree:'1 h = 60 min : par exemple 0,5 h = 30 min et 0,25 h = 15 min.',form:'Retiens le triangle d = v × t.'},
+'4e-pourcentages':{pct:'Prendre t %, c\'est multiplier par t/100.',aug:'Augmenter de t %, c\'est multiplier par (1 + t/100).',dim:'Diminuer de t %, c\'est multiplier par (1 − t/100).',coef:'Coefficient > 1 → augmentation ; < 1 → réduction.',quot:'Regarde l\'unité : « par » signifie qu\'on divise.'},
+'4e-pythagore':{hyp:'Hypoténuse² = somme des carrés des deux autres côtés, puis prends la racine carrée.',cote:'Côté² = hypoténuse² − autre côté², puis prends la racine carrée.',egal:'L\'hypoténuse est le côté opposé à l\'angle droit : c\'est elle qui est seule de son côté du signe =.'},
+'5e-relatifs':{comp:'Entre deux négatifs, le plus grand est le plus proche de zéro.',opp:'L\'opposé a la même distance à zéro mais le signe contraire.',dist:'La distance à zéro est toujours positive : on enlève le signe.',lire:'Repère d\'abord la valeur d\'une graduation.',ranger:'Place les nombres sur une droite graduée dans ta tête.'},
+'5e-symetrie':{img:'Le centre de symétrie est le milieu du segment entre le point et son image.',centre:'Le centre est au milieu de chaque segment [point ; image].',prop:'La symétrie centrale conserve les longueurs, les angles et le parallélisme.'},
+'5e-propor':{q4:'Cherche le coefficient de proportionnalité ou utilise le produit en croix.',coef:'Divise une valeur de la 2e ligne par la valeur correspondante de la 1re.',tab:'Calcule chaque quotient : ils doivent tous être égaux.',pct:'t % d\'une quantité = quantité × t ÷ 100.',ech:'Échelle = distance sur le plan ÷ distance réelle (dans la même unité).'},
+'5e-rationnels':{egal:'On multiplie (ou divise) le numérateur ET le dénominateur par le même nombre.',comp:'Mets les fractions au même dénominateur, puis compare les numérateurs.',quot:'a/b, c\'est a ÷ b.',part:'Prendre a/b d\'une quantité : divise par b, puis multiplie par a.'},
+'5e-angles':{nom:'Alternes-internes : de part et d\'autre de la sécante, entre les deux droites.',calc:'Avec des droites parallèles, les angles alternes-internes (ou correspondants) sont égaux.',tri:'La somme des angles d\'un triangle vaut 180°.',para:'Si les angles alternes-internes sont égaux, les droites sont parallèles.'},
+'5e-litteral1':{conv:'On peut enlever le signe × devant une lettre ou une parenthèse : 3 × a = 3a.',subst:'Remplace la lettre par sa valeur, puis respecte les priorités.',test:'Calcule les deux membres séparément avec la valeur donnée.',prog:'Suis les étapes du programme une par une.'},
+'5e-parallelogrammes':{prop:'Dans un parallélogramme, les diagonales se coupent en leur milieu.',long:'Les côtés opposés ont la même longueur.',ang:'Angles opposés égaux ; deux angles consécutifs font 180°.',spec:'Rectangle : angle droit ; losange : 4 côtés égaux ; carré : les deux à la fois.'},
+'5e-fonctions':{lire:'Image : pars de l\'axe horizontal, monte jusqu\'à la courbe, lis sur l\'axe vertical.',ante:'Antécédent : pars de l\'axe vertical, va jusqu\'à la courbe, lis sur l\'axe horizontal.',tab:'Dans le tableau, la 1re ligne donne x et la 2e donne l\'image.',form:'Remplace x par la valeur dans la formule.'},
+'5e-equations':{red:'Regroupe les termes en x ensemble et les nombres ensemble.',dev:'k(a + b) = ka + kb.',test:'Remplace x par la valeur et vérifie l\'égalité.',eq:'Fais la même opération des deux côtés pour isoler x.'},
+'5e-solides':{disque:'Aire du disque = π × r × r (attention : rayon, pas diamètre).',pave:'Volume du pavé = longueur × largeur × hauteur.',cyl:'Volume du cylindre = aire du disque de base × hauteur.',conv:'1 dm³ = 1 L ; 1 m³ = 1 000 L.'},
+'5e-probas':{urne:'Probabilité = nombre de cas favorables ÷ nombre total de boules.',de:'Un dé a 6 faces équiprobables : compte les faces qui conviennent.',voc:'Impossible → 0 ; certain → 1 ; entre les deux, c\'est possible.'},
+'5e-priorites':{pri:'Multiplications et divisions d\'abord, puis additions et soustractions.',par:'Calcule d\'abord ce qui est entre parenthèses.',puis:'Une puissance se calcule avant les multiplications.',p10:'10 puissance n = 1 suivi de n zéros.'},
+'5e-multiples':{crit:'Par 3 ou 9 : somme des chiffres ; par 2 : chiffre pair ; par 5 : finit par 0 ou 5.',mult:'Un multiple de n est dans la table de n.',div:'Cherche les nombres qui divisent exactement, sans reste.',prem:'Un nombre premier a exactement deux diviseurs : 1 et lui-même.'},
+'3e-calcul':{rel:'Soustraire un nombre, c\'est ajouter son opposé.',sig:'Compte les facteurs négatifs : nombre pair → positif, impair → négatif.',pri:'Ordre : parenthèses, puissances, × et ÷, puis + et −.',fadd:'Mets les fractions au même dénominateur avant d\'additionner les numérateurs.',fmul:'× : on multiplie haut et bas. ÷ : on multiplie par l\'inverse. Puis on simplifie.'}};
+const HINT_DELAI=15000;let hintT=null;
+function hintOff(){clearTimeout(hintT);hintT=null}
+function hintArm(g,q){hintOff();const t=(q.hint)||(g.hints||{})[q.t]||(HINTS[g.id]||{})[q.t];if(!t)return;
+  hintT=setTimeout(()=>{if(!G||G.q!==q)return;const f=$('#fx');if(!f||f.innerHTML)return;
+    f.innerHTML=`<div class="hint" role="status"><b>💡 Indice</b> ${t}</div>`;try{SND.play('hint')}catch(e){}},HINT_DELAI)}
 const SND=(()=>{let ctx=null,timer=null,gainM=null,step=0;const on={s:true,m:true};
  try{Object.assign(on,JSON.parse(localStorage.getItem('jeu_son')||'{}'))}catch(e){}
  const ac=()=>{if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx};
@@ -724,7 +1277,7 @@ const SND=(()=>{let ctx=null,timer=null,gainM=null,step=0;const on={s:true,m:tru
  const fx={ok:()=>seq([880,1320],'triangle',.2,.08,.18),ko:()=>seq([233,175],'sawtooth',.09,.14,.3),
   win:()=>seq([523,659,784,1047],'square',.08,.09,.25),
   rec:()=>{seq([523,659,784,1047,784,1047,1319],'square',.08,.12,.3);const c=ac();if(c)[262,330,392,523].forEach(f=>note(f,c.currentTime+.86,1.1,'triangle',.07))},
-  end:()=>seq([784,659,523],'triangle',.12,.15,.3),tick:()=>seq([1200],'square',.04,0,.06)};
+  end:()=>seq([784,659,523],'triangle',.12,.15,.3),tick:()=>seq([1200],'square',.04,0,.06),hint:()=>seq([988,1319],'sine',.1,.09,.25)};
  // petite boucle originale : arpèges do – la mineur – fa – sol, basse et mélodie, 120 bpm
  const prog=[[262,330,392],[220,262,330],[175,220,262],[196,247,294]],pat=[0,1,2,1,0,2,1,2],mel=[784,0,659,0,523,0,587,659, 659,0,523,0,440,0,494,523, 523,0,440,0,349,0,392,440, 494,0,392,0,587,0,494,392];
  function startMusic(){if(!on.m||timer)return;const c=ac();if(!c)return;gainM=c.createGain();gainM.gain.value=.045;gainM.connect(c.destination);step=0;
@@ -745,17 +1298,17 @@ const BEST=id=>{try{return +localStorage.getItem('jeu_'+id)||0}catch(e){return 0
 const setBest=(id,v)=>{try{localStorage.setItem('jeu_'+id,v)}catch(e){}};
 try{ST.niv=localStorage.getItem('jeu_niv')||'5e'}catch(e){}
 function colors(g){const r=document.documentElement.style;r.setProperty('--bg',g?g.col[0]:'#26408b');r.setProperty('--bg2',g?g.col[1]:'#152a66')}
-function hub(){clearInterval(tick);G=null;SND.stopMusic();CUR=null;colors(null);
+function hub(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
   const list=GAMES.filter(g=>g.niv===ST.niv);
   $('#app').innerHTML=`<header class="hh"><h1>Jeux de révision</h1><p>Choisis ton chapitre. Chaque bonne réponse fait avancer ton dessin ; une erreur te montre la correction.</p>
-  <div class="chips" id="nv">${['5e','4e'].map(n=>`<button data-n="${n}" aria-pressed="${ST.niv===n}">${n}</button>`).join('')}</div></header>
-  <div class="grid">${list.map(g=>`<button class="tile" data-id="${g.id}" style="--t:${g.col[0]};--t2:${g.col[1]}">${pic(g,6)}<span><b>${g.titre}</b><small>${g.chap}${BEST(g.id)?` · record ${BEST(g.id)}`:''}</small></span></button>`).join('')}</div>`;
+  <div class="chips" id="nv">${['5e','4e','3e'].map(n=>`<button data-n="${n}" aria-pressed="${ST.niv===n}">${n}</button>`).join('')}</div></header>
+  <div class="grid">${list.map(g=>`<button class="tile" data-id="${g.id}" style="--t:${g.col[0]};--t2:${g.col[1]}">${pic(g,6)}<span><b>${g.titre}</b><small>${CT(g.chap)}${BEST(g.id)?` · record ${BEST(g.id)}`:''}</small></span></button>`).join('')}</div>`;
   $('#nv').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.niv=b.dataset.n;try{localStorage.setItem('jeu_niv',ST.niv)}catch(e){}hub()};
   document.querySelector('.grid').onclick=e=>{const b=e.target.closest('.tile');if(b)menu(GAMES.find(g=>g.id===b.dataset.id))};
 }
 function menu(g){clearInterval(tick);G=null;SND.stopMusic();CUR=g;colors(g);const th=ST.th[g.id]||(ST.th[g.id]=Object.keys(g.themes));
   $('#app').innerHTML=`${SINGLE?'':'<button class="back" id="bk">← Tous les chapitres</button>'}
-  <div class="hero">${pic(g,5)}<div><div class="chap">${g.niv} · ${g.chap}</div><h1>${g.titre}</h1><div class="best">Record : ${BEST(g.id)} pts</div></div></div>
+  <div class="hero">${pic(g,5)}<div><div class="chap">${g.niv} · ${CT(g.chap)}</div><h1>${g.titre}</h1><div class="best">Record : ${BEST(g.id)} pts</div></div></div>
   <p>${g.regle}</p>
   <div class="sec">Thèmes</div><div class="chips" id="th">${Object.entries(g.themes).map(([k,v])=>`<button data-k="${k}" aria-pressed="${th.includes(k)}">${v}</button>`).join('')}</div>
   <div class="sec">Son</div><div class="chips" id="sn"><button data-s="s" aria-pressed="${SND.on.s}">Effets sonores</button><button data-s="m" aria-pressed="${SND.on.m}">Musique pendant le jeu</button></div>
@@ -773,15 +1326,15 @@ function ask(){const g=CUR;try{window.scrollTo(0,0)}catch(e){}if(ST.mode==='zen'
   const q=makeQ(g,pick(ST.th[g.id]));G.q=q;G.n++;const L=LET[(G.n-1)%8];
   const mult=Math.min(4,1+Math.floor(G.combo/3));
   const long=q.opts.some(o=>o.h.replace(/<[^>]+>/g,'').length>12&&!o.h.includes('class="fr"'));
-  $('#app').innerHTML=`<div class="top"><div class="pill">Score <b>${G.score}</b></div>${sndBtn()}<div class="pill">${ST.mode==='chrono'?`<span id="sec">${Math.ceil(G.left)} s</span>`:G.n+'/15'}</div></div>
+  $('#app').innerHTML=`<div class="top"><div class="pill">Score <b>${G.score}</b></div><button class="quit" id="qt">Abandonner</button>${sndBtn()}<div class="pill">${ST.mode==='chrono'?`<span id="sec">${Math.ceil(G.left)} s</span>`:G.n+'/15'}</div></div>
   ${ST.mode==='chrono'?`<div class="timer"><i id="tm" style="width:${G.left/90*100}%"></i></div>`:''}
   <div class="stage">${pic(g,G.parts)}<div class="pzinfo">${g.unite(G.parts)}<small>${g.gagne} : ${G.wins}</small>${mult>1?`<span class="combo">Série ×${mult}</span>`:''}</div></div>
   <div class="card" id="cd"><div class="lab">${q.lab||g.themes[q.t]}</div>${q.fig?`<div class="figw">${q.fig}</div>`:''}<div class="expr${q.txt?' txt':''}">${q.named?L+' = ':''}${q.e}</div></div>
-  <div class="ans${long?' one':''}" id="an">${q.opts.map((o,i)=>`<button data-i="${i}">${o.h}</button>`).join('')}</div><div id="fx"></div>`;
-  sndWire();$('#an').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;answer(+b.dataset.i,b)};
+  <div class="ans${long?' one':''}" id="an">${q.opts.map((o,i)=>`<button data-i="${i}"><span>${o.h}</span></button>`).join('')}</div><div id="fx"></div>`;
+  sndWire();$('#qt').onclick=()=>{if(G){G.quit=1;end()}};hintArm(g,q);$('#an').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;answer(+b.dataset.i,b)};
 }
 const fixHtml=q=>`<div class="fix">${q.fix.join(q.sep??' = ')}</div>`;
-function answer(i,b){const q=G.q,good=q.opts[i].k===q.ans.k;
+function answer(i,b){hintOff();const q=G.q,good=q.opts[i].k===q.ans.k;
   document.querySelectorAll('#an button').forEach((x,j)=>{x.disabled=true;if(q.opts[j].k===q.ans.k)x.classList.add('ok')});
   if(good){SND.play('ok');G.ok++;G.combo++;const mult=Math.min(4,1+Math.floor((G.combo-1)/3));G.score+=10*mult;G.parts++;
     if(G.parts===8){G.parts=0;G.wins++;G.score+=50;setTimeout(()=>SND.play('win'),180)}
@@ -790,9 +1343,9 @@ function answer(i,b){const q=G.q,good=q.opts[i].k===q.ans.k;
     $('#fx').innerHTML=fixHtml(q)+`<button class="next" id="nx">Compris, suivant</button>`;
     $('#nx').onclick=()=>{if(ST.mode==='chrono'&&G.left<=0)return end();ask()};try{$('#nx').scrollIntoView({behavior:'smooth',block:'end'})}catch(e){}}
 }
-function end(){clearInterval(tick);if(!G)return;const g=CUR,r=G;G=null;
+function end(){clearInterval(tick);hintOff();if(!G)return;const g=CUR,r=G;G=null;
   SND.stopMusic();const rec=r.score>BEST(g.id);if(rec)setBest(g.id,r.score);SND.play(rec&&r.score>0?'rec':'end');
-  $('#app').innerHTML=`<div class="res"><h2>${rec?'Nouveau record !':'Partie terminée'}</h2>
+  $('#app').innerHTML=`<div class="res"><h2>${r.quit?'Partie abandonnée':rec?'Nouveau record !':'Partie terminée'}</h2>
   <div class="hero">${pic(g,r.wins?8:r.parts)}<div><div class="big">${r.score}</div><div>points · ${r.ok} bonne${r.ok>1?'s':''} réponse${r.ok>1?'s':''} sur ${r.n} · ${g.gagne.toLowerCase()} : ${r.wins}</div></div></div>
   ${r.errs.length?`<div class="sec dark">À revoir</div><ul>${r.errs.map(q=>`<li><em>${q.lab||g.themes[q.t]}</em>${q.fig&&q.figEnd?`<div class="figw">${q.fig}</div>`:''}<div>${q.e.replace(/<svg[\s\S]*?<\/svg>/g,'')}</div>${fixHtml(q)}</li>`).join('')}</ul>`:'<p>Aucune erreur, bravo !</p>'}</div>
   <button class="next" id="re">Rejouer</button><button class="next alt" id="mn">Changer de thèmes</button>${SINGLE?'':'<button class="next alt" id="hb">Autres chapitres</button>'}`;
