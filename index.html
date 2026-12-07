@@ -85,6 +85,9 @@ p{margin:0;font-size:17px}
 .res li{background:#fff;border-radius:12px;padding:8px 10px;font:600 16px Nunito,sans-serif}
 .res li em{display:block;font:700 13px Nunito,sans-serif;color:#b3261e;font-style:normal}
 .res li .fix{text-align:left;margin-top:6px;font-size:16px}
+.meth{background:#e3f2fd;color:var(--ink);border-radius:12px;padding:8px 12px;margin-top:8px;font:500 16px/1.45 Fredoka,sans-serif;text-align:left}
+.ya{margin-top:6px;font-size:15px;line-height:1.5}.ya .no{color:#c62828}.ya .yes{color:#2e7d32}.ya .fr{vertical-align:middle}
+.rap{display:grid;gap:8px;margin:6px 0 14px}.rp{background:#fff;color:var(--ink);border-radius:12px;padding:10px 12px;text-align:left;border-left:6px solid #ffc93c}.rp b{font-family:Fredoka,sans-serif;font-size:17px}.rp p{margin:4px 0 0;font-size:15px;line-height:1.5}
 .comp{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin:10px 0;font:600 16px Nunito,sans-serif}
 .comp .dot{flex:0 0 26px;height:26px;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
 .comp b{font:700 18px Fredoka,sans-serif}.compth{display:flex;flex-direction:column;gap:4px;margin:4px 0 8px;font:600 14px Nunito,sans-serif}
@@ -94,6 +97,10 @@ p{margin:0;font-size:17px}
 .tbq.ok u{color:#2e7d32}.tbq.ko u{color:#c62828}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.pad button{min-height:62px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:700 28px Fredoka,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.25);cursor:pointer}
 .pad button.v{background:var(--cheese)}
+.who{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:8px 12px;margin:0 0 12px;font:600 15px Fredoka,sans-serif}.who button{border:0;border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink);font:600 13px Fredoka,sans-serif;cursor:pointer;white-space:nowrap}
+.tmodes{display:grid;gap:10px}.tmode small{display:block;font:500 14px Nunito,sans-serif;opacity:.8;margin-top:2px}.tmode{padding:10px}
+.hwz{position:relative;margin-top:8px}.hwz canvas{width:100%;height:190px;background:#fff;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.25);touch-action:none;display:block;cursor:crosshair}.hwl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b9a68a;font:600 18px Fredoka,sans-serif;pointer-events:none}
+.hwb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .big{font:700 54px/1 Fredoka,sans-serif;color:var(--bg)}
 .shake{animation:sh .3s}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -102,6 +109,7 @@ p{margin:0;font-size:17px}
 .sndb{border:0;color:#fff;cursor:pointer;font:600 16px Fredoka,sans-serif}.sndb[aria-pressed=false]{opacity:.6;text-decoration:line-through}
 </style>
 <div class="app" id="app"></div>
+<script src="scores.js"></script>
 <script>
 {
 const SINGLE=null;
@@ -158,6 +166,23 @@ function triFig(P,lens={},right=null,w=300,h=200){const ks=Object.keys(P),G=[0,1
   if(right){const o=ks.filter(k=>k!==right);b+=rightMark(P[right],P[o[0]],P[o[1]])}
   for(const [s,v] of Object.entries(lens))b+=tx(off(P[s[0]],P[s[1]],G,15,String(v).length*8),v,{s:15,w:600});
   for(const k of ks)b+=tx(away(P[k],G,15),k);return `<svg class="fig" viewBox="-26 -4 ${w+52} ${h+8}" width="${w+52}" height="${h+8}">${b}</svg>`}
+// triangle à main levée (pas en vraie grandeur) : LV = longueurs {AB:3,...}, lens = étiquettes
+function mlFig(nm,LV,lens){const ks=nm.split('');let P=null;
+  const ang=(p,i)=>{const a=p[i],b=p[(i+1)%3],c=p[(i+2)%3],u=[b[0]-a[0],b[1]-a[1]],v=[c[0]-a[0],c[1]-a[1]];return Math.acos((u[0]*v[0]+u[1]*v[1])/Math.hypot(...u)/Math.hypot(...v))*180/Math.PI};
+  for(let t=0;t<300&&!P;t++){const p=[[R(20,90),R(130,185)],[R(200,280),R(120,185)],[R(70,230),R(30,66)]];if([0,1,2].every(i=>{const a=ang(p,i);return a>32&&a<78}))P=p}
+  if(!P)P=[[40,172],[272,160],[118,26]];
+  const dl=i=>Math.hypot(P[(i+1)%3][0]-P[(i+2)%3][0],P[(i+1)%3][1]-P[(i+2)%3][1]);
+  const opp=k=>{const o=ks.filter(x=>x!==k);return LV[o[0]+o[1]]??LV[o[1]+o[0]]??0};
+  const pi=[0,1,2].sort((a,b)=>dl(a)-dl(b)),ki=[...ks].sort((a,b)=>opp(a)-opp(b)),Q={};ki.forEach((k,j)=>Q[k]=P[pi[j]]);
+  const G=[0,1].map(i=>(P[0][i]+P[1][i]+P[2][i])/3),J=()=>(Math.random()-.5)*3,F=p=>p.map(v=>v.toFixed(1)).join(',');
+  const seg=(a,b)=>{const d=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...d),n=[-d[1]/L,d[0]/L],w=(Math.random()<.5?1:-1)*(2+Math.random()*2),ex=.035;
+    const s=[a[0]-d[0]*ex+J(),a[1]-d[1]*ex+J()],e=[b[0]+d[0]*ex+J(),b[1]+d[1]*ex+J()],m1=[a[0]+d[0]*.33+n[0]*w,a[1]+d[1]*.33+n[1]*w],m2=[a[0]+d[0]*.67-n[0]*w*.6,a[1]+d[1]*.67-n[1]*w*.6];
+    return `<path d="M${F(s)} C${F(m1)} ${F(m2)} ${F(e)}" fill="none" stroke="#2b1a12" stroke-width="2.4" stroke-linecap="round"/>`};
+  let b=`<polygon points="${P.map(F).join(' ')}" fill="#fff3d6"/>`+seg(P[0],P[1])+seg(P[1],P[2])+seg(P[2],P[0]);
+  for(const [s,v] of Object.entries(lens))b+=tx(off(Q[s[0]],Q[s[1]],G,15,String(v).length*8),v,{s:15,w:600});
+  for(const k of ks)b+=tx(away(Q[k],G,15),k);
+  b+=`<text x="150" y="-14" font-size="13" font-style="italic" font-weight="600" fill="#8a6a45" text-anchor="middle" font-family="Nunito,sans-serif">Figure à main levée (pas en vraie grandeur)</text>`;
+  return `<svg class="fig" viewBox="-26 -28 352 236" width="352" height="236">${b}</svg>`}
 // ===== images de progression (8 étapes) =====
 const PIC={
  pizza(k){let s='';for(let i=0;i<8;i++){const a0=i/8*2*Math.PI-Math.PI/2,a1=(i+1)/8*2*Math.PI-Math.PI/2,p=(a,r)=>[60+r*Math.cos(a),60+r*Math.sin(a)].map(v=>v.toFixed(1)).join(','),on=i<k,m=(a0+a1)/2;
@@ -188,6 +213,85 @@ const PIC={
    s+=`<path d="M60,62 L${p(a0)} A52,52 0 0 1 ${p(a1)} Z" fill="${i<k?C[i]:'rgba(255,255,255,.2)'}" stroke="#fff" stroke-width="2"/>`}
    return s+`<circle cx="60" cy="62" r="7" fill="#fff"/><path d="M60 2 L52 14 H68Z" fill="#fff"/>`},
  mur(k){let s='';for(let i=0;i<8;i++){const r=Math.floor(i/2),c=i%2;s+=`<rect x="${14+c*46+(r%2)*0}" y="${92-r*24}" width="44" height="22" rx="3" fill="${i<k?'#ffc93c':'rgba(255,255,255,.2)'}" stroke="${i<k?'#c9951f':'rgba(255,255,255,.35)'}" stroke-width="2"/>`}return s},
+ carrelage(k){let s='';for(let i=0;i<8;i++){const c=i%4,r=Math.floor(i/4),x=10+c*25,y=36+r*25,on=i<k,a=(c+r)%2?'#4cc9f0':'#ffc93c',b=(c+r)%2?'#ffc93c':'#4cc9f0';
+   s+=on?`<rect x="${x}" y="${y}" width="24" height="24" fill="${a}" stroke="#fff" stroke-width="1.5"/><path d="M${x+12} ${y+3} L${x+21} ${y+12} L${x+12} ${y+21} L${x+3} ${y+12}Z" fill="${b}"/><circle cx="${x+12}" cy="${y+12}" r="3" fill="#fff"/>`
+     :`<rect x="${x}" y="${y}" width="24" height="24" fill="rgba(255,255,255,.15)" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>`}return s},
+ sablier(k){const f=(8-k)/8,g=k/8;let s=`<rect x="24" y="8" width="72" height="7" rx="3" fill="#8a5a1e"/><rect x="24" y="105" width="72" height="7" rx="3" fill="#8a5a1e"/>`;
+   s+=`<path d="M32 15 H88 L62 60 L88 105 H32 L58 60Z" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
+   if(f>0){const h=43*Math.sqrt(f),w=26*Math.sqrt(f);s+=`<path d="M60 59 L${60-w} ${59-h} H${60+w}Z" fill="#ffc93c"/>`}
+   if(g>0){const yt=104-42*(1-Math.sqrt(1-g)),w=27*(yt-62)/42;s+=`<path d="M33 104 H87 L${60+w} ${yt} H${60-w}Z" fill="#ffc93c"/>`}
+   if(k>0&&k<8)s+=`<line x1="60" y1="60" x2="60" y2="100" stroke="#ffc93c" stroke-width="2" stroke-dasharray="3 3"/>`;return s},
+ robot(k){const P=[[0,0],[1,0],[2,0],[2,1],[1,1],[0,1],[0,2],[1,2],[2,2]],X=c=>18+c*30;let s=`<rect x="12" y="12" width="96" height="96" rx="6" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="2.5"/>`;
+   s+=`<path d="M12 42 H78 M42 72 H108" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+   P.forEach(([c,r],i)=>{if(i<=k&&i<8)s+=`<rect x="${X(c)}" y="${X(r)}" width="24" height="24" rx="5" fill="${i<k?'#ffc93c':'rgba(255,201,60,.5)'}"/>`});
+   s+=`<path d="M${X(2)+8} ${X(2)+20} V${X(2)+4} L${X(2)+20} ${X(2)+8} L${X(2)+8} ${X(2)+12}" fill="#ff6b5b" stroke="#fff" stroke-width="1.5"/>`;
+   const [c,r]=P[Math.min(k,8)],x=X(c)+2,y=X(r)+3;s+=`<rect x="${x}" y="${y+4}" width="20" height="15" rx="4" fill="#e0e0e0" stroke="#333" stroke-width="1.5"/><circle cx="${x+6}" cy="${y+11}" r="2.5" fill="#333"/><circle cx="${x+14}" cy="${y+11}" r="2.5" fill="#333"/><line x1="${x+10}" y1="${y+4}" x2="${x+10}" y2="${y}" stroke="#333" stroke-width="1.5"/><circle cx="${x+10}" cy="${y}" r="2" fill="#ff6b5b"/>`;return s},
+ cagette(k){const C=['#e63946','#ffb703','#8ac926','#fb8500','#e63946','#8ac926','#ffb703','#fb8500'];let s='';
+   for(let i=0;i<8;i++){const c=i%4,r=Math.floor(i/4),x=6+c*27,y=84-r*36,on=i<k;
+     if(on)for(let j=0;j<3;j++)s+=`<circle cx="${x+6+j*7}" cy="${y-2}" r="5.5" fill="${C[i]}" stroke="rgba(0,0,0,.25)"/>`;
+     s+=`<rect x="${x}" y="${y}" width="27" height="22" rx="2" fill="${on?'#c98a3d':'rgba(255,255,255,.15)'}" stroke="${on?'#8a5a1e':'rgba(255,255,255,.35)'}" stroke-width="2"/>`;
+     if(on)s+=`<line x1="${x+2}" y1="${y+8}" x2="${x+25}" y2="${y+8}" stroke="#8a5a1e" stroke-width="1.5"/><line x1="${x+2}" y1="${y+15}" x2="${x+25}" y2="${y+15}" stroke="#8a5a1e" stroke-width="1.5"/>`}return s},
+ catamaran(k){let s=`<path d="M0 108 Q15 102 30 108 T60 108 T90 108 T120 108 V120 H0Z" fill="#4cc9f0" opacity=".7"/><path d="M18 92 H102 L94 102 H26Z" fill="#f1f1f1" stroke="#333" stroke-width="2"/><line x1="60" y1="12" x2="60" y2="92" stroke="#5b3a1a" stroke-width="3"/>`;
+   const C=['#ff6b5b','#ffc93c','#4cc9f0','#8ac926'];
+   for(let j=0;j<4;j++){const y0=14+j*19,y1=y0+19,w0=(y0-14)/76,w1=(y1-14)/76;
+     s+=`<path d="M62 ${y0} H${62+40*w0} L${62+40*w1} ${y1} H62Z" fill="${2*j<k?C[j]:'rgba(255,255,255,.22)'}" stroke="#fff" stroke-width="1"/>`;
+     s+=`<path d="M58 ${y0} H${58-34*w0} L${58-34*w1} ${y1} H58Z" fill="${2*j+1<k?C[3-j]:'rgba(255,255,255,.22)'}" stroke="#fff" stroke-width="1"/>`}return s},
+ sondage(k){let s=`<path d="M14 10 V106 H112" stroke="#fff" stroke-width="3" fill="none"/>`;const H=[56,86,40,70],C=['#ff6b5b','#ffc93c','#4cc9f0','#8ac926'];
+   H.forEach((h,b)=>{const f=Math.max(0,Math.min(2,k-2*b))/2,x=22+b*23;s+=`<rect x="${x}" y="${104-h}" width="18" height="${h}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+     if(f>0)s+=`<rect x="${x}" y="${104-h*f}" width="18" height="${h*f}" fill="${C[b]}" stroke="#fff" stroke-width="1.5"/>`});return s},
+ allumettes(k){let s='';for(let i=0;i<8;i++){const a0=(i/8)*2*Math.PI-Math.PI/2-Math.PI/8,a1=a0+Math.PI/4,p=a=>[60+46*Math.cos(a),62+46*Math.sin(a)],A=p(a0),B=p(a1),on=i<k;
+   s+=`<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${on?'#f4d58d':'rgba(255,255,255,.2)'}" stroke-width="5" stroke-linecap="round"/>`;
+   if(on)s+=`<circle cx="${B[0].toFixed(1)}" cy="${B[1].toFixed(1)}" r="4.5" fill="#d1352b"/>`}
+   if(k>=8)s+=`<text x="60" y="70" text-anchor="middle" font-size="26" fill="#ffc93c">★</text>`;return s},
+ tarte(k){let s='';for(let i=0;i<8;i++){const x=21+(i%4)*26,y=42+Math.floor(i/4)*36,on=i<k;
+   s+=on?`<circle cx="${x}" cy="${y}" r="12" fill="#e0a450" stroke="#a86a1e" stroke-width="2"/><circle cx="${x}" cy="${y}" r="8.5" fill="#d1352b"/><path d="M${x-8} ${y} H${x+8} M${x} ${y-8} V${y+8}" stroke="#f4d58d" stroke-width="2"/>`
+     :`<circle cx="${x}" cy="${y}" r="12" fill="rgba(255,255,255,.15)" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>`}
+   return s+`<rect x="6" y="98" width="108" height="6" rx="3" fill="#8a5a1e"/>`},
+ phare(k){let s='';for(let i=0;i<8;i++){const L=i%2===0,j=Math.floor(i/2),a=(L?180:0)+(L?1:-1)*(-24+j*14),r=a*Math.PI/180,
+   p=d=>[(60+56*Math.cos(r+d)).toFixed(1),(30+56*Math.sin(r+d)).toFixed(1)];
+   s+=`<path d="M60 30 L${p(-.07)} L${p(.07)}Z" fill="${i<k?'rgba(255,230,102,.85)':'rgba(255,255,255,.1)'}"/>`}
+   s+=`<path d="M50 40 H70 L76 104 H44Z" fill="#fff" stroke="#333" stroke-width="2"/><path d="M48 60 H72 L73 72 H47Z M46 84 H74 L75 96 H45Z" fill="#d1352b"/><rect x="50" y="22" width="20" height="18" fill="${k?'#ffe066':'rgba(255,255,255,.4)'}" stroke="#333" stroke-width="2"/><path d="M46 22 L60 10 L74 22Z" fill="#d1352b" stroke="#333" stroke-width="2"/>`;
+   return s+`<path d="M0 108 Q20 102 40 108 T80 108 T120 108 V120 H0Z" fill="#4cc9f0" opacity=".7"/>`},
+ tresor(k){let s=`<path d="M20 64 Q60 34 100 64Z" fill="#8a5a1e" stroke="#4e2f0e" stroke-width="2"/><rect x="20" y="64" width="80" height="44" rx="3" fill="#a86a1e" stroke="#4e2f0e" stroke-width="2"/><rect x="20" y="76" width="80" height="6" fill="#4e2f0e"/><rect x="55" y="74" width="10" height="12" rx="2" fill="#ffc93c" stroke="#4e2f0e"/>`;
+   const P=[[36,58],[52,58],[68,58],[84,58],[44,50],[60,50],[76,50],[60,42]];
+   P.forEach(([x,y],i)=>s+=i<k?`<ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="#ffd23f" stroke="#b8860b" stroke-width="1.5"/>`:'');return s},
+ chef(k){let s=`<path d="M44 34 Q34 34 36 24 Q38 14 50 18 Q54 6 66 10 Q78 8 80 20 Q90 20 86 30 Q84 34 76 34Z" fill="#fff" stroke="#333" stroke-width="1.5"/><rect x="46" y="32" width="28" height="9" fill="#fff" stroke="#333" stroke-width="1.5"/>`;
+   const C=['#e63946','#8ac926','#ffb703','#fb8500','#8ac926','#e63946','#fb8500','#ffb703'];
+   for(let i=0;i<8;i++){const x=21+(i%4)*26,y=64+Math.floor(i/4)*30,on=i<k;
+     s+=`<ellipse cx="${x}" cy="${y}" rx="12" ry="9" fill="${on?'#fff':'rgba(255,255,255,.15)'}" stroke="${on?'#ccc':'rgba(255,255,255,.35)'}" stroke-width="1.5"/>`;
+     if(on)s+=`<ellipse cx="${x}" cy="${y-1}" rx="6.5" ry="4.5" fill="${C[i]}"/>`}return s},
+ papillon(k){const W=[['ellipse',27,44,24,19,'#b5179e'],['ellipse',21,80,16,14,'#f78c6b'],['circle',28,44,7,0,'#ffc93c'],['circle',21,80,5,0,'#ffc93c']];let s='';
+   W.forEach(([t,dx,cy,a,b,c],j)=>[-1,1].forEach((sg,m)=>{const i=2*j+m,on=i<k,f=on?c:'rgba(255,255,255,.18)',st=on?'#333':'rgba(255,255,255,.4)';
+     s+=t==='ellipse'?`<ellipse cx="${60+sg*dx}" cy="${cy}" rx="${a}" ry="${b}" transform="rotate(${sg*(j?-15:20)} ${60+sg*dx} ${cy})" fill="${f}" stroke="${st}" stroke-width="2"/>`:(on?`<circle cx="${60+sg*dx}" cy="${cy}" r="${a}" fill="${f}"/>`:'')}));
+   return s+`<ellipse cx="60" cy="62" rx="5" ry="32" fill="#333"/><path d="M58 32 Q50 16 44 12 M62 32 Q70 16 76 12" stroke="#333" stroke-width="2" fill="none"/><line x1="60" y1="6" x2="60" y2="114" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4" opacity=".6"/>`},
+ sacs(k){const C=['#ff6b9d','#4cc9f0','#ffc93c','#8ac926','#f78c6b','#b5179e','#06d6a0','#ff6b5b'];let s='';
+   for(let i=0;i<8;i++){const x=8+(i%4)*27,y=38+Math.floor(i/4)*40,on=i<k;
+     s+=`<path d="M${x+7} ${y} Q${x+12} ${y-12} ${x+17} ${y}" fill="none" stroke="${on?'#333':'rgba(255,255,255,.35)'}" stroke-width="2"/><rect x="${x}" y="${y}" width="24" height="28" rx="3" fill="${on?C[i]:'rgba(255,255,255,.15)'}" stroke="${on?'#333':'rgba(255,255,255,.35)'}" stroke-width="1.5"/>`;
+     if(on)s+=`<text x="${x+12}" y="${y+19}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Fredoka,sans-serif">%</text>`}return s},
+ grandeRoue(k){const C=['#ff6b5b','#ffc93c','#4cc9f0','#8ac926','#f78c6b','#b5179e','#06d6a0','#118ab2'];let s=`<path d="M60 56 L36 112 M60 56 L84 112" stroke="#fff" stroke-width="4"/><circle cx="60" cy="56" r="40" fill="none" stroke="#fff" stroke-width="3"/>`;
+   for(let i=0;i<8;i++){const a=i/8*2*Math.PI-Math.PI/2,x=60+40*Math.cos(a),y=56+40*Math.sin(a);s+=`<line x1="60" y1="56" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/><rect x="${(x-7).toFixed(1)}" y="${(y-2).toFixed(1)}" width="14" height="11" rx="3" fill="${i<k?C[i]:'rgba(255,255,255,.2)'}" stroke="#fff" stroke-width="1.5"/>`}
+   return s+`<circle cx="60" cy="56" r="5" fill="#fff"/>`},
+ tour(k){let s='';const C=['#ff6b5b','#ffc93c','#4cc9f0','#8ac926','#f78c6b','#b5179e','#06d6a0','#118ab2'];
+   for(let i=0;i<8;i++){const t=83-i*11,on=i<k,c=on?C[i]:'rgba(255,255,255,.12)',st=on?'#333':'rgba(255,255,255,.35)';
+     s+=`<path d="M42 ${t+9} L60 ${t+18} V${t+29} L42 ${t+20}Z" fill="${c}" stroke="${st}" stroke-width="1.2"/><path d="M78 ${t+9} L60 ${t+18} V${t+29} L78 ${t+20}Z" fill="${c}" stroke="${st}" stroke-width="1.2" ${on?'style="filter:brightness(.8)"':''}/><path d="M60 ${t} L78 ${t+9} L60 ${t+18} L42 ${t+9}Z" fill="${c}" stroke="${st}" stroke-width="1.2" ${on?'style="filter:brightness(1.2)"':''}/>`}
+   return s},
+ tableur(k){let s=`<rect x="8" y="12" width="104" height="96" rx="4" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="2"/>`;const V=[2,4,6,8,10,12,14,16];
+   ['A','B'].forEach((h,c)=>s+=`<rect x="${30+c*40}" y="14" width="40" height="16" fill="rgba(255,255,255,.25)"/><text x="${50+c*40}" y="26" text-anchor="middle" font-size="12" fill="#fff" font-family="Fredoka,sans-serif">${h}</text>`);
+   for(let r=0;r<4;r++){s+=`<text x="19" y="${45+r*18}" text-anchor="middle" font-size="12" fill="#fff" font-family="Fredoka,sans-serif">${r+1}</text>`;
+     for(let c=0;c<2;c++){const i=r*2+c,on=i<k;s+=`<rect x="${30+c*40}" y="${32+r*18}" width="40" height="18" fill="${on?'#ffc93c':'none'}" stroke="rgba(255,255,255,.5)" stroke-width="1"/>`;
+       if(on)s+=`<text x="${50+c*40}" y="${45+r*18}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#333" font-family="Fredoka,sans-serif">${c?'=A'+(r+1)+'×2':V[r]}</text>`}}return s},
+ rails(k){let s='';for(let i=0;i<8;i++){const x=10+i*14;s+=`<rect x="${x}" y="64" width="7" height="40" rx="1.5" fill="${i<k?'#c98a3d':'rgba(255,255,255,.2)'}"/>`}
+   s+=`<line x1="2" y1="72" x2="118" y2="72" stroke="#ddd" stroke-width="4"/><line x1="2" y1="96" x2="118" y2="96" stroke="#ddd" stroke-width="4"/>`;
+   const x=Math.min(6+k*12,84);s+=`<g transform="translate(${x} 0)"><rect x="0" y="40" width="30" height="22" rx="3" fill="#d1352b" stroke="#333" stroke-width="1.5"/><rect x="18" y="28" width="12" height="14" fill="#1d6fa5" stroke="#333" stroke-width="1.5"/><rect x="4" y="32" width="6" height="9" fill="#333"/><circle cx="7" cy="64" r="5" fill="#333"/><circle cx="23" cy="64" r="5" fill="#333"/></g>`;return s},
+ boussole(k){let s=`<circle cx="60" cy="60" r="52" fill="rgba(255,255,255,.15)" stroke="#fff" stroke-width="3"/>`;const N=['N','NE','E','SE','S','SO','O','NO'];
+   for(let i=0;i<8;i++){const a=i/8*2*Math.PI-Math.PI/2,L=i%2?30:44,p=(r,d)=>[(60+r*Math.cos(a+d)).toFixed(1),(60+r*Math.sin(a+d)).toFixed(1)].join(',');
+     s+=`<path d="M60,60 L${p(9,-Math.PI/2)} L${p(L,0)} L${p(9,Math.PI/2)}Z" fill="${i<k?(i%2?'#4cc9f0':'#ffc93c'):'rgba(255,255,255,.22)'}" stroke="#fff" stroke-width="1"/>`}
+   s+=`<g transform="rotate(${Math.max(0,k-1)*45} 60 60)"><path d="M60 22 L66 60 L54 60Z" fill="#d1352b"/><path d="M60 98 L66 60 L54 60Z" fill="#fff"/></g><circle cx="60" cy="60" r="4" fill="#333"/>`;
+   return s+`<text x="60" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Fredoka,sans-serif">N</text>`},
+ coffre(k){let s=`<rect x="14" y="14" width="92" height="92" rx="8" fill="#78909c" stroke="#263238" stroke-width="3"/><rect x="22" y="22" width="76" height="76" rx="5" fill="#90a4ae" stroke="#263238" stroke-width="2"/>`;
+   for(let i=0;i<8;i++){const a=i/8*2*Math.PI-Math.PI/2;s+=`<circle cx="${(60+30*Math.cos(a)).toFixed(1)}" cy="${(60+30*Math.sin(a)).toFixed(1)}" r="5" fill="${i<k?'#8ac926':'#37474f'}" stroke="#263238" stroke-width="1.5"/>`}
+   s+=`<g transform="rotate(${k*45} 60 60)"><circle cx="60" cy="60" r="17" fill="#cfd8dc" stroke="#263238" stroke-width="2.5"/><line x1="60" y1="60" x2="60" y2="46" stroke="#263238" stroke-width="3"/></g>`;
+   return s+`<rect x="100" y="40" width="8" height="14" rx="2" fill="#263238"/><rect x="100" y="66" width="8" height="14" rx="2" fill="#263238"/>`},
  pyra(k){const B=[[10,100,4],[34,76,3],[58,52,1]];let s='',i=0;const rows=[[0,1,2,3],[0,1,2],[0]];
    const pos=[];[[4,100],[3,76],[1,52]].forEach(([n,y],r)=>{for(let j=0;j<n;j++)pos.push([60-(n*26)/2+j*26,y])});
    pos.slice(0,8).forEach((p,i)=>s+=`<rect x="${p[0]}" y="${p[1]}" width="24" height="22" rx="2" fill="${i<k?'#ffc93c':'rgba(255,255,255,.2)'}" stroke="${i<k?'#c9951f':'rgba(255,255,255,.35)'}" stroke-width="2"/>`);return s},
@@ -327,7 +431,7 @@ function qDiff(q){const txt=x=>String(x||'').replace(/<[^>]*>/g,' ').replace(/&[
 function makeQ(g,t){if(LVL===2)return makeQ1(g,t);const C=[];for(let i=0;i<5;i++){try{const q=makeQ1(g,t);C.push([qDiff(q)+Math.random()*.5,q])}catch(e){}}
   if(!C.length)return makeQ1(g,t);C.sort((a,b)=>LVL===1?a[0]-b[0]:b[0]-a[0]);return C[Math.random()<.7?0:Math.min(1,C.length-1)][1]}
 function makeQ1(g,t){for(let tries=0;tries<30;tries++){let q;try{q=g.gen(t)}catch(e){console.error(e);continue}
-  const opts=[q.ans];for(const d of q.ds||[]){if(d&&d.h!=null&&!/NaN|undefined|Infinity/.test(d.h)&&!opts.some(o=>o.k===d.k))opts.push(d);if(opts.length===4)break}
+  const opts=[q.ans];for(const d of q.ds||[]){if(d&&d.h!=null&&!/NaN|undefined|Infinity/.test(d.h)&&!opts.some(o=>o.k===d.k||String(o.h).replace(/\s+/g,'')===String(d.h).replace(/\s+/g,'')))opts.push(d);if(opts.length===4)break}
   if(opts.length<(q.n||4))continue;q.opts=shuf(LVL===1&&opts.length>3?[opts[0],...shuf(opts.slice(1)).slice(0,2)]:opts);q.t=t;q.fix=(q.fix||[]).filter((x,i,a)=>i===0||x!==a[i-1]);return q}
   throw new Error('gen '+g.id+' '+t)}
 // ===== images supplémentaires =====
@@ -424,13 +528,13 @@ GAMES.push({id:'4e-reciproque',niv:'4e',chap:'Ch03 Réciproque de Pythagore',dir
   {k:'concl',a:ok?`est rectangle en ${B}`:`n'est pas rectangle`,d:ok?[`n'est pas rectangle`,`est rectangle en ${A}`,`est rectangle en ${C}`]:[`est rectangle en ${B}`,`est rectangle en ${A}`]}])}
   if(t==='hyp'){const [a,b,c]=shuf([R(3,12),R(3,12),R(3,12)]),L={[A+B]:a,[B+C]:b,[A+C]:c};const mx=Math.max(a,b,c);if([a,b,c].filter(x=>x===mx).length>1||2*mx>=a+b+c)return this.gen('hyp');
     const big=Object.keys(L).find(k=>L[k]===mx);
-    return{fig:triFig(triS(nm,a,b,c),{[A+B]:a+' cm',[B+C]:b+' cm',[A+C]:c+' cm'}),figEnd:1,e:'Pour tester si ce triangle est rectangle, quel côté sert d\'hypoténuse possible ?',txt:1,lab:'Réciproque de Pythagore',
+    return{fig:mlFig(nm,{[A+B]:a,[B+C]:b,[A+C]:c},{[A+B]:a+' cm',[B+C]:b+' cm',[A+C]:c+' cm'}),figEnd:1,e:'Pour tester si ce triangle est rectangle, quel côté sert d\'hypoténuse possible ?',txt:1,lab:'Réciproque de Pythagore',
       ans:T(`[${big}]`),ds:Object.keys(L).filter(k=>k!==big).map(k=>T(`[${k}]`)).concat([T('On ne peut pas savoir')]),fix:[`Le plus grand côté est [${big}] (${mx} cm) : c'est lui qu'on teste comme hypoténuse.`]}}
   if(t==='rect'){let [a,b,c]=pick(TRIP.filter(x=>x[0]/x[1]>.3&&x[1]/x[0]>.3));const k=1;[a,b,c]=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20]]);const ok=Math.random()<.5;if(!ok)c=c+pick([1,-1,2]);
     const sides=shuf([[A+B,a],[B+C,b],[A+C,c]]);const lens={},LV={};sides.forEach(([s,v])=>{lens[s]=nf(v)+' cm';LV[s]=v});const P=triS(nm,LV[A+B],LV[B+C],LV[A+C]);
     const big=sides.find(s=>s[1]===Math.max(a,b,c))[0],oth=sides.filter(s=>s[0]!==big),s2=oth[0][1]**2+oth[1][1]**2,c2=Math.max(a,b,c)**2;
     const sommet=[A,B,C].find(x=>!big.includes(x));
-    return{fig:triFig(P,lens),figEnd:1,e:`Le triangle ${nm} est-il rectangle ?`,txt:1,lab:'Réciproque de Pythagore',
+    return{fig:mlFig(nm,LV,lens),figEnd:1,e:`Le triangle ${nm} est-il rectangle ?`,txt:1,lab:'Réciproque de Pythagore',
       ans:T(ok?`Oui, rectangle en ${sommet}`:'Non, il n\'est pas rectangle'),ds:[T(ok?'Non, il n\'est pas rectangle':`Oui, rectangle en ${sommet}`),T(`Oui, rectangle en ${[A,B,C].find(x=>x!==sommet)}`),T('On ne peut pas savoir sans rapporteur')],
       fix:[`${big}${sup(2)} = ${nf(Math.max(a,b,c))}${sup(2)} = ${nf(rnd(c2,4))}`,`${oth[0][0]}${sup(2)} + ${oth[1][0]}${sup(2)} = ${nf(rnd(oth[0][1]**2,4))} + ${nf(rnd(oth[1][1]**2,4))} = ${nf(rnd(s2,4))}`,
         rnd(c2,4)===rnd(s2,4)?`égalité vérifiée : rectangle en ${sommet}.`:`pas d'égalité : pas rectangle.`],sep:' ; '}}
@@ -934,13 +1038,13 @@ GAMES.push({id:'3e-pythagore',niv:'3e',chap:'Ch02 Pythagore et racine carrée',d
   // réciproque / contraposée
   if(Math.min(p,q)/Math.max(p,q)<.3)return this.gen(t);const ok=Math.random()<.5;if(!ok){h=rnd(h+(k<1?k:1),4)}
   const s1=rnd(p*p+q*q,4),s2=rnd(h*h,4);const L=shuf([p,q,h]).map(nf).join(' cm ; ')+' cm';
-  const [X,Y,Z]=nm.split('');return{fig:triFig(triS(nm,p,q,h),{[X+Y]:nf(p)+' cm',[Y+Z]:nf(q)+' cm',[X+Z]:nf(h)+' cm'}),figEnd:1,e:`Le triangle ${nm} est-il rectangle ?`,txt:1,n:2,ans:T(ok?'Oui, il est rectangle':'Non, il n\'est pas rectangle'),ds:[T(ok?'Non, il n\'est pas rectangle':'Oui, il est rectangle')],
+  const [X,Y,Z]=nm.split('');return{fig:mlFig(nm,{[X+Y]:p,[Y+Z]:q,[X+Z]:h},{[X+Y]:nf(p)+' cm',[Y+Z]:nf(q)+' cm',[X+Z]:nf(h)+' cm'}),figEnd:1,e:`Le triangle ${nm} est-il rectangle ?`,txt:1,n:2,ans:T(ok?'Oui, il est rectangle':'Non, il n\'est pas rectangle'),ds:[T(ok?'Non, il n\'est pas rectangle':'Oui, il est rectangle')],
     fix:[`Plus grand côté : ${nf(h)} cm ; ${nf(h)}${sup(2)} = ${nf(s2)}`,`${nf(p)}${sup(2)} + ${nf(q)}${sup(2)} = ${nf(s1)}`,ok?'égalité vérifiée : rectangle (réciproque)':`${nf(s2)} ≠ ${nf(s1)} : pas rectangle (contraposée)`],sep:' ; '}
  }});
 
 // 3e Ch03 Arithmétique
 GAMES.push({id:'3e-arith',niv:'3e',chap:'Ch03 Arithmétique',dir:'3e/Séquences 2026-2027/Ch03 Arithmétique',
- titre:'Le coffre des nombres premiers',pic:'mur',col:['#6a1b9a','#38006b'],unite:k=>`${k} brique${k>1?'s':''} sur 8`,gagne:'Murs construits',
+ titre:'Le coffre des nombres premiers',pic:'coffre',col:['#6a1b9a','#38006b'],unite:k=>`${k} brique${k>1?'s':''} sur 8`,gagne:'Murs construits',
  regle:'Chaque bonne réponse pose une brique. 8 briques = un mur complet et +50 points.',
  themes:{div:'Division euclidienne',crit:'Critères de divisibilité',prem:'Premier ou pas ?',dec:'Décomposer',irr:'Fraction irréductible'},
  hints:{div:'Cherche combien de fois le diviseur « rentre » dans le nombre ; le reste doit être plus petit que le diviseur.',crit:'Par 3 ou 9 : additionne les chiffres. Par 2 : chiffre des unités pair. Par 5 : finit par 0 ou 5.',prem:'Essaie de diviser par 2, 3, 5, 7, 11… Si une division tombe juste, il n\'est pas premier.',dec:'Divise par 2 tant que tu peux, puis par 3, puis par 5, puis par 7…',irr:'Décompose le numérateur et le dénominateur, puis barre les facteurs communs.'},
@@ -1186,7 +1290,7 @@ GAMES.push({id:'3e-trigo',niv:'3e',chap:'Ch13 Trigonométrie',dir:'3e/Séquences
 
 // 3e Ch14 Calcul littéral 2
 GAMES.push({id:'3e-litt2',niv:'3e',chap:'Ch14 Calcul littéral 2',dir:'3e/Séquences 2026-2027/Ch14 Calcul littéral 2',
- titre:'Le coffre-fort des carrés',pic:'mur',col:['#5d4037','#321911'],unite:k=>`${k} brique${k>1?'s':''} sur 8`,gagne:'Murs construits',
+ titre:'Le coffre-fort des carrés',pic:'coffre',col:['#5d4037','#321911'],unite:k=>`${k} brique${k>1?'s':''} sur 8`,gagne:'Murs construits',
  regle:'Chaque bonne réponse pose une brique. 8 briques = un mur et +50 points.',
  themes:{dev:'Développer (a+b)(a−b)',fact:'Factoriser a² − b²',prod:'Produit nul',carre:'x² = a',ment:'Calcul mental'},
  hints:{dev:'(a + b)(a − b) = a² − b² : carré du premier moins carré du second.',fact:'Écris chaque terme comme un carré : a² − b² = (a − b)(a + b).',prod:'Un produit est nul si l\'un des facteurs est nul : résous chaque facteur = 0.',carre:'Si a > 0 : deux solutions √a et −√a. Si a < 0 : aucune.',ment:'Écris le calcul sous la forme (n + k)(n − k) = n² − k².'},
@@ -1266,7 +1370,7 @@ GAMES.push({id:'3e-grand',niv:'3e',chap:'Ch17 Grandeurs composées',dir:'3e/Séq
 
 // 3e Ch18 Algorithmique
 GAMES.push({id:'3e-algo',niv:'3e',chap:'Ch18 Algorithmique et programmation',dir:'3e/Séquences 2026-2027/Ch18 Algorithmique et programmation',
- titre:'Le robot programmeur',pic:'mur',col:['#7e57c2','#4d2c91'],unite:k=>`${k} brique${k>1?'s':''} de code sur 8`,gagne:'Programmes réussis',
+ titre:'Le robot programmeur',pic:'robot',col:['#7e57c2','#4d2c91'],unite:k=>`${k} brique${k>1?'s':''} de code sur 8`,gagne:'Programmes réussis',
  regle:'Chaque bonne réponse ajoute une brique de code. 8 briques = +50 points.',
  themes:{calc:'Programme de calcul',poly:'Polygones et boucles',bcl:'Variable dans une boucle',cond:'Si… alors… sinon',pos:'Coordonnées du lutin'},
  hints:{calc:'Applique les instructions dans l\'ordre, une par une, avec le nombre choisi.',poly:'Polygone régulier à n côtés : répéter n fois et tourner de 360° ÷ n.',bcl:'Écris la valeur de la variable après chaque passage dans la boucle.',cond:'Teste d\'abord la condition (attention : 10 > 10 est faux), puis suis une seule branche.',pos:'Orientation 90 = droite, 0 = haut, −90 = gauche, 180 = bas. « ajouter à x » déplace horizontalement.'},
@@ -1357,7 +1461,7 @@ GAMES.push({id:'6e-geo1',niv:'6e',chap:'Ch02 Premiers éléments de géométrie'
    let s=`<circle cx="${O[0]}" cy="${O[1]}" r="${r}" fill="none" stroke="#2b1a12" stroke-width="2.5"/>`+X(O,'O',[-14,14]);let P,Q;
    if(k===0){P=O;Q=pt(a1)}else if(k===1){P=pt(a1);Q=pt(a1+Math.PI)}else{P=pt(a1);Q=pt(a1+R(12,22)/10)}
    s+=ln(P,Q,'#d1352b',3.5);const nm=['un rayon','un diamètre','une corde'][k];
-   return{fig:SV(320,190,s),e:'Le segment rouge est…',txt:1,n:3,ans:T(nm),ds:['un rayon','un diamètre','une corde'].filter(x=>x!==nm).map(T),fix:[['Il joint le centre à un point du cercle : c\'est un rayon.','Il joint deux points du cercle en passant par le centre : c\'est un diamètre.','Il joint deux points du cercle sans passer par le centre : c\'est une corde.'][k]],sep:''}}
+   return{fig:SV(320,190,s),e:'Le segment rouge est…',txt:1,n:3,ans:T(nm),ds:(k===1?['un rayon','une demi-droite']:['un rayon','un diamètre','une corde'].filter(x=>x!==nm)).map(T),fix:[['Il joint le centre à un point du cercle : c\'est un rayon.','Il joint deux points du cercle en passant par le centre : c\'est un diamètre (une corde particulière, la plus longue).','Il joint deux points du cercle sans passer par le centre : c\'est une corde (mais pas un diamètre).'][k]],sep:''}}
   if(t==='mil'){const [A_,B_]=LT,I=pick(['I','M','K']),v=rnd(R(4,30)/(Math.random()<.5?1:2),1);
    if(Math.random()<.5)return{e:`${I} est le milieu de [${A_}${B_}] et ${A_}${B_} = ${nf(v)} cm. ${A_}${I} = ?`,txt:1,ans:Nu(rnd(v/2),'cm'),ds:[v,rnd(v*2),rnd(v/2+1),rnd(v-2)].filter(x=>x>0).map(x=>Nu(x,'cm')),fix:[`${A_}${I} = ${nf(v)} ÷ 2 = ${nf(rnd(v/2))} cm`],sep:''};
    return{e:`${I} est le milieu de [${A_}${B_}] et ${A_}${I} = ${nf(v)} cm. ${A_}${B_} = ?`,txt:1,ans:Nu(rnd(v*2),'cm'),ds:[v,rnd(v/2),rnd(v+2),rnd(v*2+1)].map(x=>Nu(x,'cm')),fix:[`${A_}${B_} = 2 × ${nf(v)} = ${nf(rnd(v*2))} cm`],sep:''}}
@@ -1434,7 +1538,7 @@ GAMES.push({id:'6e-dec1',niv:'6e',chap:'Ch04 Nombres décimaux (1)',dir:'6e/Séq
    return{e:`Quel est le plus ${gr?'grand':'petit'} de ces nombres ?`,txt:1,ans:N(a),ds:set.filter(x=>x!==a).map(x=>N(x)),fix:[`Même partie entière : on compare les dixièmes, puis les centièmes… : ${nf(a)}`],sep:''}}
   if(t==='arr'){const k=R(0,2),n=R(1000,99999)/1000;const p=[0,1,2][k],nm=['à l\'unité','au dixième','au centième'][k];
    const v=rnd(Math.round(n*10**p+1e-9)/10**p,3),tr=rnd(Math.floor(n*10**p+1e-9)/10**p,3);
-   const ds=[tr===v?rnd(v+10**-p,3):tr,rnd(v+10**-p,3),rnd(Math.round(n*10**(p+1))/10**(p+1),4),rnd(v-10**-p,3)].filter(x=>x!==v&&x>=0);
+   const ds=[tr===v?rnd(v+10**-p,3):tr,rnd(v+10**-p,3),rnd(v-10**-p,3),rnd(v+2*10**-p,3),rnd(v-2*10**-p,3)].filter(x=>x!==v&&x>=0);
    const fx=x=>p?x.toFixed(p).replace('.',','):nf(x);
    return{e:`Arrondi ${nm} de ${nf(n)} ?`,txt:1,ans:O(fx(v),'n'+v),ds:[...new Set(ds)].map(x=>O(fx(x),'n'+x)),fix:[`${nf(n)} ≈ ${fx(v)} (${nm})`],sep:''}}
   const zoom=Math.random()<.4,st=zoom?0.01:0.1,a=zoom?rnd(R(10,99)/10,2):R(0,9),k=pick([1,2,3,4,6,7,8,9]),v=rnd(a+k*st,3);
@@ -1447,7 +1551,7 @@ GAMES.push({id:'6e-dec1',niv:'6e',chap:'Ch04 Nombres décimaux (1)',dir:'6e/Séq
 
 // 6e Ch05 Droites perpendiculaires et parallèles
 GAMES.push({id:'6e-perpar',niv:'6e',chap:'Ch05 Droites perpendiculaires et parallèles',dir:'6e/Séquences 2026-2027/Ch05 Droites perpendiculaires et parallèles',
- titre:'Les rails du petit train',pic:'echelle',col:['#455a64','#1c313a'],unite:k=>`${k} traverse${k>1?'s':''} sur 8`,gagne:'Voies posées',
+ titre:'Les rails du petit train',pic:'rails',col:['#455a64','#1c313a'],unite:k=>`${k} traverse${k>1?'s':''} sur 8`,gagne:'Voies posées',
  regle:'Chaque bonne réponse pose une traverse sur la voie du petit train. 8 traverses = +50 points.',
  themes:{fig:'Lire une figure',prop:'Utiliser une propriété',voc:'Vocabulaire et symboles'},
  hints:{fig:'Un petit carré code un angle droit : les droites sont perpendiculaires. Des droites qui ne se coupent pas sont parallèles.',
@@ -1479,7 +1583,7 @@ GAMES.push({id:'6e-perpar',niv:'6e',chap:'Ch05 Droites perpendiculaires et paral
 
 // 6e Ch06 Multiplication et aires
 GAMES.push({id:'6e-multaire',niv:'6e',chap:'Ch06 Multiplication et aires',dir:'6e/Séquences 2026-2027/Ch06 Multiplication et aires',
- titre:'Le carrelage magique',pic:'mur',col:['#00838f','#005662'],unite:k=>`${k} rangée${k>1?'s':''} de carreaux sur 8`,gagne:'Sols carrelés',
+ titre:'Le carrelage magique',pic:'carrelage',col:['#00838f','#005662'],unite:k=>`${k} rangée${k>1?'s':''} de carreaux sur 8`,gagne:'Sols carrelés',
  regle:'Chaque bonne réponse pose une rangée de carreaux. 8 rangées = +50 points.',
  themes:{p10:'× 10, 100, 1 000',p01:'× 0,1 ; 0,01 ; 0,001',astu:'Calcul astucieux',aire:'Aires',conv:'Unités d\'aire'},
  hints:{p10:'× 10 : la virgule va d\'un rang vers la droite ; × 100 : deux rangs ; × 1 000 : trois rangs.',
@@ -1509,7 +1613,7 @@ GAMES.push({id:'6e-multaire',niv:'6e',chap:'Ch06 Multiplication et aires',dir:'6
 
 // 6e Ch07 Les angles
 GAMES.push({id:'6e-angles',niv:'6e',chap:'Ch07 Les angles',dir:'6e/Séquences 2026-2027/Ch07 Les angles',
- titre:'La boussole du pirate',pic:'roue',col:['#6d4c41','#3e2723'],unite:k=>`${k} cap${k>1?'s':''} sur 8`,gagne:'Trésors trouvés',
+ titre:'La boussole du pirate',pic:'boussole',col:['#6d4c41','#3e2723'],unite:k=>`${k} cap${k>1?'s':''} sur 8`,gagne:'Trésors trouvés',
  regle:'Chaque bonne réponse fait avancer le bateau d\'un cap. 8 caps = +50 points.',
  themes:{nat:'Aigu, droit, obtus, plat',mes:'Lire le rapporteur',nom:'Nommer un angle',part:'Angles particuliers'},
  hints:{nat:'Aigu : moins de 90°. Droit : 90°. Obtus : entre 90° et 180°. Plat : 180°.',
@@ -1539,7 +1643,7 @@ GAMES.push({id:'6e-angles',niv:'6e',chap:'Ch07 Les angles',dir:'6e/Séquences 20
 
 // 6e Ch08 Division euclidienne et durées
 GAMES.push({id:'6e-diveucl',niv:'6e',chap:'Ch08 Division euclidienne et durées',dir:'6e/Séquences 2026-2027/Ch08 Division euclidienne et durées',
- titre:'Le sablier des partages',pic:'mur',col:['#6a1b9a','#38006b'],unite:k=>`${k} grain${k>1?'s':''} de sable sur 8`,gagne:'Sabliers remplis',
+ titre:'Le sablier des partages',pic:'sablier',col:['#6a1b9a','#38006b'],unite:k=>`${k} grain${k>1?'s':''} de sable sur 8`,gagne:'Sabliers remplis',
  regle:'Chaque bonne réponse fait couler un grain du sablier. 8 grains = +50 points.',
  themes:{div:'Division euclidienne',crit:'Critères de divisibilité',mult:'Multiples et diviseurs',conv:'Conversions de durées',dur:'Calculs de durées'},
  hints:{div:'a = b × q + r avec r < b. Cherche le plus grand multiple de b inférieur à a.',
@@ -1573,7 +1677,7 @@ GAMES.push({id:'6e-diveucl',niv:'6e',chap:'Ch08 Division euclidienne et durées'
 
 // 6e Ch09 Fractions (1)
 GAMES.push({id:'6e-frac1',niv:'6e',chap:'Ch09 Fractions (1)',dir:'6e/Séquences 2026-2027/Ch09 Fractions (1)',
- titre:'La pizzeria des fractions',pic:'mur',col:['#ef6c00','#b53d00'],unite:k=>`${k} part${k>1?'s':''} de pizza sur 8`,gagne:'Pizzas servies',
+ titre:'La pizzeria des fractions',pic:'pizza',col:['#ef6c00','#b53d00'],unite:k=>`${k} part${k>1?'s':''} de pizza sur 8`,gagne:'Pizzas servies',
  regle:'Chaque bonne réponse sert une part de pizza. 8 parts = +50 points.',
  themes:{lire:'Lire une fraction',quot:'Fraction quotient',dec:'Écriture décimale',dro:'Droite graduée',eg:'Fractions égales'},
  hints:{lire:'Le dénominateur = nombre de parts égales ; le numérateur = nombre de parts coloriées.',
@@ -1604,7 +1708,7 @@ GAMES.push({id:'6e-frac1',niv:'6e',chap:'Ch09 Fractions (1)',dir:'6e/Séquences 
 
 // 6e Ch10 Pensée informatique (1)
 GAMES.push({id:'6e-algo1',niv:'6e',chap:'Ch10 Pensée informatique (1)',dir:'6e/Séquences 2026-2027/Ch10 Pensée informatique (1)',
- titre:'Le robot du labyrinthe',pic:'mur',col:['#3949ab','#00227b'],unite:k=>`${k} case${k>1?'s':''} parcourue${k>1?'s':''} sur 8`,gagne:'Labyrinthes réussis',
+ titre:'Le robot du labyrinthe',pic:'robot',col:['#3949ab','#00227b'],unite:k=>`${k} case${k>1?'s':''} parcourue${k>1?'s':''} sur 8`,gagne:'Labyrinthes réussis',
  regle:'Chaque bonne réponse fait avancer le robot d\'une case. 8 cases = +50 points.',
  themes:{suiv:'Suivre un programme',court:'Chemin le plus court',boucle:'Boucles',poly:'Tracer des polygones',compte:'Compter les actions'},
  hints:{suiv:'Déplace le robot case par case en suivant les flèches dans l\'ordre.',
@@ -1639,7 +1743,7 @@ GAMES.push({id:'6e-algo1',niv:'6e',chap:'Ch10 Pensée informatique (1)',dir:'6e/
 
 // 6e Ch11 Multiplication des décimaux
 GAMES.push({id:'6e-multdec',niv:'6e',chap:'Ch11 Multiplication des décimaux',dir:'6e/Séquences 2026-2027/Ch11 Multiplication des décimaux',
- titre:'Le marché aux virgules',pic:'mur',col:['#2e7d32','#005005'],unite:k=>`${k} cagette${k>1?'s':''} sur 8`,gagne:'Étals remplis',
+ titre:'Le marché aux virgules',pic:'cagette',col:['#2e7d32','#005005'],unite:k=>`${k} cagette${k>1?'s':''} sur 8`,gagne:'Étals remplis',
  regle:'Chaque bonne réponse remplit une cagette du marché. 8 cagettes = +50 points.',
  themes:{virg:'Placer la virgule',ment:'Calcul mental',og:'Ordre de grandeur',comp:'Plus grand ou plus petit ?',pb:'Prix et aires'},
  hints:{virg:'Le produit a autant de chiffres après la virgule que les deux facteurs réunis.',
@@ -1663,7 +1767,7 @@ GAMES.push({id:'6e-multdec',niv:'6e',chap:'Ch11 Multiplication des décimaux',di
 
 // 6e Ch12 Triangles
 GAMES.push({id:'6e-tri',niv:'6e',chap:'Ch12 Triangles',dir:'6e/Séquences 2026-2027/Ch12 Triangles',
- titre:'Les voiles du catamaran',pic:'mur',col:['#0277bd','#004c8c'],unite:k=>`${k} voile${k>1?'s':''} hissée${k>1?'s':''} sur 8`,gagne:'Régates gagnées',
+ titre:'Les voiles du catamaran',pic:'catamaran',col:['#0277bd','#004c8c'],unite:k=>`${k} voile${k>1?'s':''} hissée${k>1?'s':''} sur 8`,gagne:'Régates gagnées',
  regle:'Chaque bonne réponse hisse une voile triangulaire. 8 voiles = +50 points.',
  themes:{somme:'Somme des angles',iso:'Triangle isocèle',rect:'Triangle rectangle',nat:'Nature d\'un triangle',ineg:'Construire ou pas ?'},
  hints:{somme:'La somme des trois angles d\'un triangle vaut 180°.',
@@ -1689,7 +1793,7 @@ GAMES.push({id:'6e-tri',niv:'6e',chap:'Ch12 Triangles',dir:'6e/Séquences 2026-2
 
 // 6e Ch13 Statistiques
 GAMES.push({id:'6e-stats',niv:'6e',chap:'Ch13 Statistiques',dir:'6e/Séquences 2026-2027/Ch13 Statistiques',
- titre:'Le sondage de la cour',pic:'mur',col:['#ad1457','#78002e'],unite:k=>`${k} bulletin${k>1?'s':''} dépouillé${k>1?'s':''} sur 8`,gagne:'Sondages terminés',
+ titre:'Le sondage de la cour',pic:'sondage',col:['#ad1457','#78002e'],unite:k=>`${k} bulletin${k>1?'s':''} dépouillé${k>1?'s':''} sur 8`,gagne:'Sondages terminés',
  regle:'Chaque bonne réponse dépouille un bulletin. 8 bulletins = +50 points.',
  themes:{barre:'Lire un diagramme',total:'Effectif total',manq:'Effectif manquant',cell:'Le tableur',type:'Choisir un graphique'},
  hints:{barre:'Lis la hauteur de la barre sur l\'axe vertical (attention à la graduation).',
@@ -1716,7 +1820,7 @@ GAMES.push({id:'6e-stats',niv:'6e',chap:'Ch13 Statistiques',dir:'6e/Séquences 2
 
 // 6e Ch14 Pré-algèbre
 GAMES.push({id:'6e-prealg',niv:'6e',chap:'Ch14 Pré-algèbre',dir:'6e/Séquences 2026-2027/Ch14 Pré-algèbre',
- titre:'Les allumettes du magicien',pic:'mur',col:['#6d4c41','#40241a'],unite:k=>`${k} tour${k>1?'s':''} de magie sur 8`,gagne:'Spectacles réussis',
+ titre:'Les allumettes du magicien',pic:'allumettes',col:['#6d4c41','#40241a'],unite:k=>`${k} tour${k>1?'s':''} de magie sur 8`,gagne:'Spectacles réussis',
  regle:'Chaque bonne réponse réussit un tour de magie. 8 tours = +50 points.',
  themes:{suite:'Étape suivante',etape:'Étape lointaine',trou:'Égalités à trou',prog:'Programme à l\'envers',barre:'Schémas en barres'},
  hints:{suite:'Cherche ce qu\'on ajoute à chaque étape.',
@@ -1744,7 +1848,7 @@ GAMES.push({id:'6e-prealg',niv:'6e',chap:'Ch14 Pré-algèbre',dir:'6e/Séquences
 
 // 6e Ch15 Fractions (2)
 GAMES.push({id:'6e-frac2',niv:'6e',chap:'Ch15 Fractions (2)',dir:'6e/Séquences 2026-2027/Ch15 Fractions (2)',
- titre:'La boulangerie des parts',pic:'mur',col:['#c2185b','#8c0032'],unite:k=>`${k} tarte${k>1?'s':''} vendue${k>1?'s':''} sur 8`,gagne:'Fournées vendues',
+ titre:'La boulangerie des parts',pic:'tarte',col:['#c2185b','#8c0032'],unite:k=>`${k} tarte${k>1?'s':''} vendue${k>1?'s':''} sur 8`,gagne:'Fournées vendues',
  regle:'Chaque bonne réponse vend une tarte. 8 tartes = +50 points.',
  themes:{comp:'Comparer',add:'Additionner, soustraire',mult:'Multiplier par un entier',qte:'Fraction d\'une quantité',pb:'Problèmes'},
  hints:{comp:'Même dénominateur : compare les numérateurs. Sinon, écris-les avec le même dénominateur.',
@@ -1768,7 +1872,7 @@ GAMES.push({id:'6e-frac2',niv:'6e',chap:'Ch15 Fractions (2)',dir:'6e/Séquences 
 
 // 6e Ch16 Médiatrice et bissectrice
 GAMES.push({id:'6e-medbis',niv:'6e',chap:'Ch16 Médiatrice et bissectrice',dir:'6e/Séquences 2026-2027/Ch16 Médiatrice et bissectrice',
- titre:'Le phare entre deux ports',pic:'mur',col:['#00695c','#003d33'],unite:k=>`${k} signal${k>1?'aux':''} lumineux sur 8`,gagne:'Bateaux guidés',
+ titre:'Le phare entre deux ports',pic:'phare',col:['#00695c','#003d33'],unite:k=>`${k} signal${k>1?'aux':''} lumineux sur 8`,gagne:'Bateaux guidés',
  regle:'Chaque bonne réponse allume un signal du phare. 8 signaux = +50 points.',
  themes:{def:'Définitions',dist:'Égale distance',bis:'Bissectrice',reco:'Reconnaître la figure',circ:'Cercle circonscrit'},
  hints:{def:'Médiatrice : perpendiculaire au segment, passant par son milieu.',
@@ -1794,7 +1898,7 @@ GAMES.push({id:'6e-medbis',niv:'6e',chap:'Ch16 Médiatrice et bissectrice',dir:'
 
 // 6e Ch17 Division décimale
 GAMES.push({id:'6e-divdec',niv:'6e',chap:'Ch17 Division décimale',dir:'6e/Séquences 2026-2027/Ch17 Division décimale',
- titre:'Le partage des pirates',pic:'mur',col:['#4e342e','#260e04'],unite:k=>`${k} pièce${k>1?'s':''} d'or sur 8`,gagne:'Trésors partagés',
+ titre:'Le partage des pirates',pic:'tresor',col:['#4e342e','#260e04'],unite:k=>`${k} pièce${k>1?'s':''} d'or sur 8`,gagne:'Trésors partagés',
  regle:'Chaque bonne réponse rapporte une pièce d\'or. 8 pièces = +50 points.',
  themes:{dec:'Décimal ÷ entier',quot:'Quotient décimal',p10:'÷ 10, 100, 1 000',appr:'Valeur approchée',pb:'Partages'},
  hints:{dec:'Pose la division ; place la virgule au quotient quand tu abaisses les dixièmes.',
@@ -1814,7 +1918,7 @@ GAMES.push({id:'6e-divdec',niv:'6e',chap:'Ch17 Division décimale',dir:'6e/Séqu
 
 // 6e Ch18 Proportionnalité
 GAMES.push({id:'6e-prop',niv:'6e',chap:'Ch18 Proportionnalité',dir:'6e/Séquences 2026-2027/Ch18 Proportionnalité',
- titre:'La cuisine du grand chef',pic:'mur',col:['#e65100','#ac1900'],unite:k=>`${k} plat${k>1?'s':''} servi${k>1?'s':''} sur 8`,gagne:'Services réussis',
+ titre:'La cuisine du grand chef',pic:'chef',col:['#e65100','#ac1900'],unite:k=>`${k} plat${k>1?'s':''} servi${k>1?'s':''} sur 8`,gagne:'Services réussis',
  regle:'Chaque bonne réponse sert un plat. 8 plats = +50 points.',
  themes:{reco:'Proportionnel ou pas ?',mult:'Linéarité multiplicative',add:'Linéarité additive',unite:'Retour à l\'unité',kilo:'Prix au kilo'},
  hints:{reco:'Si une grandeur double, l\'autre doit doubler aussi.',
@@ -1835,7 +1939,7 @@ GAMES.push({id:'6e-prop',niv:'6e',chap:'Ch18 Proportionnalité',dir:'6e/Séquenc
 
 // 6e Ch19 Symétrie axiale
 GAMES.push({id:'6e-sym',niv:'6e',chap:'Ch19 Symétrie axiale',dir:'6e/Séquences 2026-2027/Ch19 Symétrie axiale',
- titre:'Le miroir du papillon',pic:'mur',col:['#7b1fa2','#4a0072'],unite:k=>`${k} aile${k>1?'s':''} colorée${k>1?'s':''} sur 8`,gagne:'Papillons complétés',
+ titre:'Le miroir du papillon',pic:'papillon',col:['#7b1fa2','#4a0072'],unite:k=>`${k} aile${k>1?'s':''} colorée${k>1?'s':''} sur 8`,gagne:'Papillons complétés',
  regle:'Chaque bonne réponse colore une aile du papillon. 8 ailes = +50 points.',
  themes:{img:'Image d\'un point',axes:'Axes de symétrie',cons:'Ce qui est conservé',reco:'Symétriques ou pas ?',lett:'Lettres symétriques'},
  hints:{img:'Compte les carreaux jusqu\'à l\'axe et reporte-les de l\'autre côté.',
@@ -1863,7 +1967,7 @@ GAMES.push({id:'6e-sym',niv:'6e',chap:'Ch19 Symétrie axiale',dir:'6e/Séquences
 
 // 6e Ch20 Pourcentages et échelles
 GAMES.push({id:'6e-pourc',niv:'6e',chap:'Ch20 Pourcentages et échelles',dir:'6e/Séquences 2026-2027/Ch20 Pourcentages et échelles',
- titre:'Les soldes du centre commercial',pic:'mur',col:['#d81b60','#a00037'],unite:k=>`${k} sac${k>1?'s':''} de courses sur 8`,gagne:'Journées de soldes',
+ titre:'Les soldes du centre commercial',pic:'sacs',col:['#d81b60','#a00037'],unite:k=>`${k} sac${k>1?'s':''} de courses sur 8`,gagne:'Journées de soldes',
  regle:'Chaque bonne réponse remplit un sac de courses. 8 sacs = +50 points.',
  themes:{sens:'Sens d\'un pourcentage',ment:'Calcul mental',sold:'Soldes',prop:'Exprimer en %',ech:'Échelles'},
  hints:{sens:'50 % = la moitié ; 25 % = le quart ; 75 % = les trois quarts ; 10 % = le dixième.',
@@ -1883,7 +1987,7 @@ GAMES.push({id:'6e-pourc',niv:'6e',chap:'Ch20 Pourcentages et échelles',dir:'6e
 
 // 6e Ch21 Probabilités
 GAMES.push({id:'6e-proba',niv:'6e',chap:'Ch21 Probabilités',dir:'6e/Séquences 2026-2027/Ch21 Probabilités',
- titre:'La fête foraine',pic:'mur',col:['#f9a825','#c17900'],unite:k=>`${k} ticket${k>1?'s':''} gagnant${k>1?'s':''} sur 8`,gagne:'Manèges gagnés',
+ titre:'La fête foraine',pic:'grandeRoue',col:['#f9a825','#c17900'],unite:k=>`${k} ticket${k>1?'s':''} gagnant${k>1?'s':''} sur 8`,gagne:'Manèges gagnés',
  regle:'Chaque bonne réponse rapporte un ticket. 8 tickets = +50 points.',
  themes:{voc:'Vocabulaire',de:'Le dé',roue:'La roue',urne:'L\'urne',freq:'Fréquences'},
  hints:{voc:'Probabilité 0 : impossible ; 1 : certain ; 0,5 : une chance sur deux.',
@@ -1906,7 +2010,7 @@ GAMES.push({id:'6e-proba',niv:'6e',chap:'Ch21 Probabilités',dir:'6e/Séquences 
 
 // 6e Ch22 Cercle, volumes et solides
 GAMES.push({id:'6e-solides',niv:'6e',chap:'Ch22 Cercle, volumes et solides',dir:'6e/Séquences 2026-2027/Ch22 Cercle, volumes et solides',
- titre:'La tour de cubes',pic:'mur',col:['#283593','#001064'],unite:k=>`${k} étage${k>1?'s':''} de la tour sur 8`,gagne:'Tours construites',
+ titre:'La tour de cubes',pic:'tour',col:['#283593','#001064'],unite:k=>`${k} étage${k>1?'s':''} de la tour sur 8`,gagne:'Tours construites',
  regle:'Chaque bonne réponse ajoute un étage à la tour. 8 étages = +50 points.',
  themes:{perim:'Périmètre du cercle',cub:'Compter les cubes',pave:'Volume d\'un pavé',sol:'Reconnaître un solide',elem:'Faces, arêtes, sommets'},
  hints:{perim:'Périmètre = π × diamètre (π ≈ 3,14). Si on donne le rayon, le diamètre est le double.',
@@ -1928,7 +2032,7 @@ GAMES.push({id:'6e-solides',niv:'6e',chap:'Ch22 Cercle, volumes et solides',dir:
 
 // 6e Ch23 Pensée informatique (2)
 GAMES.push({id:'6e-algo2',niv:'6e',chap:'Ch23 Pensée informatique (2)',dir:'6e/Séquences 2026-2027/Ch23 Pensée informatique (2)',
- titre:'Le tableur magique',pic:'mur',col:['#00838f','#005662'],unite:k=>`${k} cellule${k>1?'s':''} remplie${k>1?'s':''} sur 8`,gagne:'Tableaux complétés',
+ titre:'Le tableur magique',pic:'tableur',col:['#00838f','#005662'],unite:k=>`${k} cellule${k>1?'s':''} remplie${k>1?'s':''} sur 8`,gagne:'Tableaux complétés',
  regle:'Chaque bonne réponse remplit une cellule. 8 cellules = +50 points.',
  themes:{orient:'Orientation du lutin',form:'Formules',suite:'Suites au tableur',recop:'Recopier une formule',prog:'Lire un programme'},
  hints:{orient:'90 : droite ; 0 : haut ; 180 : bas ; −90 : gauche.',
@@ -2012,13 +2116,20 @@ const BEST=id=>{try{return +localStorage.getItem('jeu_'+id)||0}catch(e){return 0
 const setBest=(id,v)=>{try{localStorage.setItem('jeu_'+id,v)}catch(e){}};
 try{ST.niv=localStorage.getItem('jeu_niv')||'5e'}catch(e){}
 function colors(g){const r=document.documentElement.style;r.setProperty('--bg',g?g.col[0]:'#26408b');r.setProperty('--bg2',g?g.col[1]:'#152a66')}
+// ===== remontée des scores (active seulement si scores.js est chargé, c.-à-d. dans l'appli en ligne) =====
+const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function sendScore(jeu,score,duree,extra){try{const S=window.JeuxScores;if(S)S.envoyerScore(jeu,score,duree,extra)}catch(e){}}
+function whoBar(){const S=window.JeuxScores;if(!S)return '';const e=S.eleve();
+  return `<div class="who">${e?`👤 ${escH(e.prenom)} ${escH(e.nomFamille)} · ${escH(e.classe)}`:'👤 Élève non renseigné'}<button id="who">${e?'Ce n\'est pas moi':'Me présenter'}</button></div>`}
+function wireWho(){const b=$('#who');if(b)b.onclick=()=>window.JeuxScores.changerEleve().then(()=>{const w=document.querySelector('.who');if(w){w.outerHTML=whoBar();wireWho()}})}
+if(typeof window!=='undefined')window.addEventListener('jm-eleve',()=>{const w=document.querySelector('.who');if(w){w.outerHTML=whoBar();wireWho()}});
 function hub(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
   const list=GAMES.filter(g=>g.niv===ST.niv);
   $('#app').innerHTML=`<header class="hh"><h1>Jeux de révision</h1><p>Choisis ton chapitre. Chaque bonne réponse fait avancer ton dessin ; une erreur te montre la correction.</p>
   <div class="chips" id="nv">${['6e','5e','4e','3e'].map(n=>`<button data-n="${n}" aria-pressed="${ST.niv===n}">${n}</button>`).join('')}</div></header>
-  <div class="grid"><button class="tile" data-id="tables" style="--t:#5e35b1;--t2:#311b92"><span style="font:700 30px Fredoka,sans-serif;min-width:64px;text-align:center">7×8</span><span><b>Tables éclair</b><small>Tous niveaux · 20 s${BEST('tables')?` · record ${BEST('tables')}`:''}</small></span></button>${list.map(g=>`<button class="tile" data-id="${g.id}" style="--t:${g.col[0]};--t2:${g.col[1]}">${pic(g,6)}<span><b>${g.titre}</b><small>${CT(g.chap)}${BEST(g.id)?` · record ${BEST(g.id)}`:''}</small></span></button>`).join('')}</div>`;
+  ${whoBar()}<div class="grid"><button class="tile" data-id="tables" style="--t:#5e35b1;--t2:#311b92"><span style="font:700 30px Fredoka,sans-serif;min-width:64px;text-align:center">7×8</span><span><b>Tables éclair</b><small>Tous niveaux · pavé ou écriture${BEST('tables')?` · record ${BEST('tables')}`:''}</small></span></button>${list.map(g=>`<button class="tile" data-id="${g.id}" style="--t:${g.col[0]};--t2:${g.col[1]}">${pic(g,6)}<span><b>${g.titre}</b><small>${CT(g.chap)}${BEST(g.id)?` · record ${BEST(g.id)}`:''}</small></span></button>`).join('')}</div>`;
   $('#nv').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.niv=b.dataset.n;try{localStorage.setItem('jeu_niv',ST.niv)}catch(e){}hub()};
-  document.querySelector('.grid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;if(b.dataset.id==='tables')return tablesMenu();menu(GAMES.find(g=>g.id===b.dataset.id))};
+  document.querySelector('.grid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;if(b.dataset.id==='tables')return tablesMenu();menu(GAMES.find(g=>g.id===b.dataset.id))};wireWho();
 }
 function menu(g){clearInterval(tick);G=null;SND.stopMusic();CUR=g;colors(g);const th=ST.th[g.id]||(ST.th[g.id]=Object.keys(g.themes));
   $('#app').innerHTML=`${SINGLE?'':'<button class="back" id="bk">← Tous les chapitres</button>'}
@@ -2033,7 +2144,7 @@ function menu(g){clearInterval(tick);G=null;SND.stopMusic();CUR=g;colors(g);cons
   $('#md').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.mode=b.dataset.m;menu(g)};
   $('#sn').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.s;SND.set(k,!SND.on[k]);if(k==='m')SND.stopMusic();menu(g)};$('#go').onclick=start;
 }
-function start(){G={score:0,combo:0,parts:0,wins:0,n:0,ok:0,left:90,errs:[],ls:99,lv:1,lvc:0,na:0,th:{}};LVL=1;SND.startMusic();clearInterval(tick);
+function start(){G={score:0,combo:0,parts:0,wins:0,n:0,ok:0,left:90,errs:[],ls:99,lv:1,lvc:0,na:0,th:{},t0:Date.now()};LVL=1;SND.startMusic();clearInterval(tick);
   if(ST.mode==='chrono')tick=setInterval(()=>{if(!G)return;G.left-=.25;{const s=Math.ceil(G.left);if(s<=5&&s>0&&s!==G.ls){G.ls=s;SND.play('tick')}}const t=$('#tm');if(t)t.style.width=Math.max(0,G.left/90*100)+'%';const s=$('#sec');if(s)s.textContent=Math.ceil(Math.max(0,G.left))+' s';if(G.left<=0)end()},250);
   ask()}
 function ask(){const g=CUR;try{window.scrollTo(0,0)}catch(e){}if(ST.mode==='zen'&&G.n>=15)return end();
@@ -2047,6 +2158,75 @@ function ask(){const g=CUR;try{window.scrollTo(0,0)}catch(e){}if(ST.mode==='zen'
   <div class="ans${long?' one':''}" id="an">${q.opts.map((o,i)=>`<button data-i="${i}"><span>${o.h}</span></button>`).join('')}</div><div id="fx"></div>`;
   sndWire();$('#qt').onclick=()=>{if(G){G.quit=1;end()}};hintArm(g,q);$('#an').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;answer(+b.dataset.i,b)};
 }
+const RAPPEL={
+'4e-equations/test':"Pour tester si un nombre est solution : on remplace x par ce nombre dans le membre de gauche, puis dans le membre de droite, et on calcule chacun séparément. Si on obtient le même résultat, le nombre est solution ; sinon, il ne l'est pas.",
+'4e-equations/eq1':"Résoudre ax + b = c : 1) on enlève b des deux côtés (on « passe » b de l'autre côté en changeant son signe) : ax = c − b ; 2) on divise les deux côtés par a : x = (c − b) ÷ a. Exemple : 8x − 2 = 14 → 8x = 16 → x = 2. On vérifie : 8 × 2 − 2 = 14.",
+'4e-equations/eq2':"Résoudre ax + b = cx + d : 1) on regroupe les x à gauche en enlevant cx des deux côtés ; 2) on regroupe les nombres à droite en enlevant b ; on obtient (a − c)x = d − b ; 3) on divise par (a − c). Attention aux signes : enlever −5, c'est ajouter 5.",
+'4e-equations/mise':"Mettre en équation : 1) on choisit l'inconnue (x = le nombre cherché, l'argent de Tom…) ; 2) on exprime les autres quantités avec x (« 5 € de plus » → x + 5) ; 3) on traduit la phrase qui donne l'égalité (« à eux deux ils ont 27 » → x + (x + 5) = 27). « Le double » = 2x, « le triple » = 3x, « augmenté de » = +.",
+'4e-relatifs/enc':"On calcule d'abord les multiplications et les divisions, de gauche à droite, puis les additions et soustractions. S'il y a des parenthèses, on commence par elles. Exemple : 1 + 3 × 8 = 1 + 24 = 25 (et non 4 × 8 = 32).",
+'4e-relatifs/prod':"Pour multiplier deux relatifs : on multiplie les distances à zéro, puis on cherche le signe. Deux nombres de même signe donnent un produit positif, deux nombres de signes contraires un produit négatif. Exemple : (−2) × (−9) = +18 ; (−2) × 9 = −18.",
+'4e-relatifs/quot':"Même règle des signes que pour la multiplication : même signe → quotient positif ; signes contraires → quotient négatif. Exemple : (−20) ÷ (−4) = 5 ; (−20) ÷ 4 = −5.",
+'4e-puissances/p10':"10ⁿ (n positif) s'écrit 1 suivi de n zéros : 10⁴ = 10 000. Et 10⁻ⁿ = 1 ÷ 10ⁿ, c'est un 1 placé au n-ième rang après la virgule : 10⁻³ = 0,001. Attention : 10⁰ = 1.",
+'4e-volumes/cone':"Volume d'un cône = (aire de la base × hauteur) ÷ 3 = π × r² × h ÷ 3. On calcule d'abord r² (le rayon fois lui-même), puis on multiplie par la hauteur, puis on divise par 3. On peut laisser π dans le résultat (valeur exacte) ou l'arrondir.",
+'4e-cosinus/form':"Dans un triangle rectangle, pour un angle aigu : cos = côté adjacent ÷ hypoténuse. L'hypoténuse est le côté opposé à l'angle droit (le plus long). Le côté adjacent est le côté de l'angle droit qui touche l'angle étudié. On écrit toujours la formule avec les noms des côtés avant de remplacer par les nombres.",
+'4e-cosinus/calc':"cos(angle) = côté adjacent ÷ hypoténuse. Repère d'abord l'hypoténuse (en face de l'angle droit), puis le côté adjacent (qui touche l'angle). Un cosinus est toujours compris entre 0 et 1 : si tu trouves plus que 1, tu as inversé les deux côtés. Pense à simplifier la fraction.",
+'4e-cosinus/redac':"Rédaction type : « Dans le triangle ABC rectangle en C, cos(B) = côté adjacent ÷ hypoténuse = BC ÷ AB. » Puis on remplace par les valeurs connues et on isole la longueur cherchée : BC = AB × cos(B), ou AB = BC ÷ cos(B).",
+'4e-vitesses/vit':"Vitesse moyenne = distance ÷ durée. La durée doit être écrite en heures décimales pour obtenir des km/h : 1 h 30 min = 1,5 h ; 15 min = 0,25 h ; 45 min = 0,75 h. Exemple : 18 km en 1,5 h → 18 ÷ 1,5 = 12 km/h.",
+'4e-vitesses/dist':"Distance = vitesse × durée. Avec une vitesse en km/h, la durée doit être en heures : 15 min = 0,25 h, 20 min = 1/3 h, 30 min = 0,5 h. Exemple : 12 km/h pendant 15 min → 12 × 0,25 = 3 km.",
+'4e-vitesses/form':"Utiliser une formule : on écrit la formule, on remplace chaque lettre par sa valeur (avec les unités cohérentes), puis on calcule en respectant les priorités (parenthèses d'abord). Exemple : P = 2 × (L + l) = 2 × (8 + 3) = 2 × 11 = 22 cm.",
+'4e-pourcentages/pct':"Prendre t % d'une quantité, c'est la multiplier par t/100. Exemple : 75 % de 120 = 120 × 75 ÷ 100 = 90. Astuces : 50 % = la moitié, 25 % = le quart, 10 % = diviser par 10.",
+'4e-pourcentages/coef':"Augmenter de t %, c'est multiplier par 1 + t/100 (ex. +30 % → × 1,3). Diminuer de t %, c'est multiplier par 1 − t/100 (ex. −20 % → × 0,8). Un coefficient plus grand que 1 traduit une hausse, plus petit que 1 une baisse.",
+'4e-pourcentages/quot':"Une grandeur quotient se calcule en divisant : densité = habitants ÷ superficie (hab./km²), vitesse = distance ÷ durée (km/h), prix au kg = prix ÷ masse (€/kg). Le mot « par » dans l'unité indique la division.",
+'5e-relatifs/lire':"Pour lire une abscisse : 1) cherche combien vaut une graduation (écart entre deux nombres écrits ÷ nombre de graduations entre eux) ; 2) compte les graduations depuis 0 ; 3) à droite de 0 le nombre est positif, à gauche il est négatif.",
+'5e-propor/pct':"t % d'une quantité = quantité × t ÷ 100. Exemple : 30 % de 40 = 40 × 30 ÷ 100 = 12. Astuce : calcule 10 % (on divise par 10 : 4), puis multiplie par 3 : 12.",
+'5e-propor/coef':"Dans un tableau de proportionnalité, on passe de la 1re ligne à la 2e en multipliant toujours par le même nombre : le coefficient. On le trouve en divisant un nombre de la 2e ligne par celui qui est au-dessus : 12 ÷ 4 = 3.",
+'5e-rationnels/quot':"La fraction a/b est égale au quotient a ÷ b. Pour l'écriture décimale, on pose la division (en ajoutant des zéros après la virgule si besoin) ou on rend le dénominateur égal à 10, 100… : 37/20 = 185/100 = 1,85.",
+'5e-rationnels/part':"Prendre les a/b d'une quantité : on divise la quantité par b (on obtient une part), puis on multiplie par a. Exemple : les 3/4 de 20 km → 20 ÷ 4 = 5, puis 5 × 3 = 15 km.",
+'5e-angles/tri':"Dans tout triangle, la somme des trois angles vaut 180°. Pour trouver le troisième angle : 180° − (premier angle + deuxième angle). Exemple : 180 − 36 − 29 = 115°. Vérifie toujours que le total fait bien 180°.",
+'5e-angles/redac':"Rédaction type : « Les angles … et … sont alternes-internes (ou correspondants). Or, si deux droites parallèles sont coupées par une sécante, alors les angles alternes-internes sont égaux. Donc … » Pour prouver que des droites sont parallèles, on utilise la réciproque : si les angles sont égaux, alors les droites sont parallèles.",
+'5e-litteral1/prog':"Pour traduire un programme de calcul : on part de la lettre et on applique les étapes dans l'ordre. Quand une étape s'applique à tout le résultat précédent, on met des parenthèses. « Ajouter 1 puis multiplier par 2 » donne 2(y + 1), pas 2y + 1.",
+'5e-litteral1/conv':"On peut supprimer le signe × devant une lettre ou une parenthèse : 4 × t = 4t ; 3 × (x + 1) = 3(x + 1) ; a × b = ab. Mais on le garde entre deux nombres : 3 × 5. Et 1 × x = x.",
+'5e-litteral1/subst':"Pour calculer une expression pour une valeur donnée : on remplace la lettre par le nombre en rétablissant le signe × caché, puis on respecte les priorités. Exemple : 5n − 1 pour n = 7 → 5 × 7 − 1 = 35 − 1 = 34.",
+'5e-parallelogrammes/long':"Dans un parallélogramme, les côtés opposés sont parallèles et ont la même longueur (AB = DC et AD = BC). Les diagonales se coupent en leur milieu. Attention : deux côtés consécutifs n'ont pas forcément la même longueur (seulement dans un losange).",
+'5e-parallelogrammes/redac':"Rédaction type : « ABCD est un parallélogramme. Or, dans un parallélogramme, [propriété : les côtés opposés ont la même longueur / les diagonales se coupent en leur milieu / les angles opposés sont égaux]. Donc … » On cite toujours la propriété avant de conclure.",
+'5e-fonctions/form':"Pour calculer y avec une formule : on remplace x par la valeur donnée, puis on calcule en respectant les priorités (la multiplication avant l'addition). Exemple : y = 5 × x + 9 pour x = 6 → 5 × 6 + 9 = 30 + 9 = 39.",
+'5e-equations/dev':"Développer, c'est distribuer le facteur sur chaque terme de la parenthèse : k(a + b) = k × a + k × b. Exemple : 5(y + 6) = 5 × y + 5 × 6 = 5y + 30. N'oublie pas de multiplier le deuxième terme aussi.",
+'5e-equations/test':"Un nombre est solution d'une équation si, en le mettant à la place de la lettre, les deux membres donnent le même résultat. On calcule séparément le membre de gauche et le membre de droite, puis on compare.",
+'5e-solides/pave':"Volume d'un pavé droit = longueur × largeur × hauteur (les trois dans la même unité). Le résultat est en unités cubes : cm³ si les longueurs sont en cm. Pour un cube d'arête a : V = a × a × a.",
+'5e-solides/conv':"Unités de volume : chaque unité est 1 000 fois plus grande que la suivante (1 m³ = 1 000 dm³ ; 1 dm³ = 1 000 cm³). Unités d'aire : 100 fois (1 cm² = 100 mm²). Lien avec les litres : 1 dm³ = 1 L et 1 cm³ = 1 mL.",
+'5e-priorites/par':"On calcule d'abord ce qui est entre parenthèses (en commençant par les plus intérieures), puis les puissances, puis × et ÷, enfin + et −. Exemple : (2 + 5) × 5 = 7 × 5 = 35, alors que 2 + 5 × 5 = 27.",
+'5e-priorites/p10':"10ⁿ = 10 × 10 × … × 10 (n facteurs) = 1 suivi de n zéros. Exemple : 10³ = 1 000 (et non 30). De même 2⁴ = 2 × 2 × 2 × 2 = 16 : l'exposant indique le nombre de facteurs, pas un multiplicateur.",
+'5e-multiples/mult':"a est un multiple de n si a est dans la table de n, c'est-à-dire si a = n × un nombre entier. Pour vérifier, on divise a par n : le reste doit être 0. Exemple : 63 = 7 × 9, donc 63 est un multiple de 7 (et 7 est un diviseur de 63).",
+'3e-calcul/rel':"Additionner deux relatifs : même signe → on additionne les distances à zéro et on garde le signe ; signes contraires → on soustrait les distances à zéro et on prend le signe de celui qui a la plus grande. Soustraire, c'est ajouter l'opposé : 3 − (−5) = 3 + 5 = 8.",
+'3e-stats/eten':"L'étendue mesure la dispersion d'une série : étendue = plus grande valeur − plus petite valeur. Range la série ou repère bien les deux extrêmes avant de soustraire.",
+'3e-proba/contr':"L'événement contraire de A (« non A ») se réalise quand A ne se réalise pas. Leurs probabilités ont pour somme 1 : P(non A) = 1 − P(A). Exemple : si P(A) = 0,3 alors P(non A) = 0,7.",
+'3e-thales/agr':"Dans un agrandissement ou une réduction de rapport k : les longueurs sont multipliées par k, les aires par k² et les volumes par k³. Exemple : k = 2 → longueurs × 2, aires × 4, volumes × 8.",
+'3e-espace/aire':"Aire d'une sphère de rayon R : A = 4 × π × R². Volume d'une boule : V = 4/3 × π × R³. Attention à bien élever le rayon (pas le diamètre) au carré ou au cube.",
+'3e-espace/sec':"La section d'une sphère de centre O et de rayon R par un plan situé à la distance d de O est un cercle de rayon r. Le triangle formé est rectangle, donc d'après Pythagore : r² = R² − d².",
+'3e-transfo/ros':"Une rosace de n motifs identiques est obtenue par rotations successives autour du centre, d'angle 360° ÷ n. Exemple : 8 motifs → rotation de 45°.",
+'3e-grand/dist':"Distance = vitesse × durée, et durée = distance ÷ vitesse. Les unités doivent être cohérentes : vitesse en km/h ↔ durée en heures décimales (30 min = 0,5 h ; 12 min = 0,2 h).",
+'6e-addper/conv':"Unités de longueur : km, hm, dam, m, dm, cm, mm. Chaque unité vaut 10 fois la suivante. Pour convertir vers une unité plus petite on multiplie (1 m = 100 cm), vers une unité plus grande on divise (250 cm = 2,5 m). Un tableau de conversion aide beaucoup.",
+'6e-angles/nom':"Un angle se nomme avec trois points, et la lettre du sommet est toujours au milieu, avec un chapeau : l'angle de sommet B formé par [BA) et [BC) se note ABC (ou CBA).",
+'6e-prealg/suite':"Dans une suite logique, cherche ce qui se passe d'un terme au suivant : on ajoute toujours le même nombre ? on multiplie ? Écris l'écart entre deux termes consécutifs, puis applique la même règle pour trouver le terme manquant.",
+'6e-prealg/trou':"Pour trouver le nombre manquant, on utilise l'opération inverse : ? + 7 = 15 → ? = 15 − 7 = 8 ; ? × 4 = 36 → ? = 36 ÷ 4 = 9. Puis on vérifie en remplaçant.",
+'6e-frac2/mult':"Pour multiplier une fraction par un nombre entier, on multiplie seulement le numérateur : 3 × 2/7 = 6/7. Le dénominateur (le nombre de parts) ne change pas.",
+'6e-frac2/pb':"Dans un problème avec une fraction, cherche d'abord ce que vaut une part : on divise le total par le dénominateur. Puis on multiplie par le numérateur pour avoir le nombre de parts demandé.",
+'6e-divdec/quot':"Pour continuer une division après la virgule, on ajoute des zéros au dividende : 7 = 7,0 = 7,00. Quand on « abaisse » le premier chiffre après la virgule, on place la virgule au quotient.",
+'6e-divdec/pb':"Partager équitablement une quantité, c'est la diviser par le nombre de parts. Pense à donner l'unité et à vérifier : nombre de parts × valeur d'une part = total.",
+'6e-prop/add':"Dans un tableau de proportionnalité, on peut additionner deux colonnes : si 2 kg coûtent 6 € et 3 kg coûtent 9 €, alors 5 kg coûtent 6 + 9 = 15 €. On peut aussi multiplier une colonne par un même nombre.",
+'6e-prop/unite':"Passage par l'unité : on calcule d'abord la valeur pour 1 (division), puis on multiplie par la quantité demandée. Exemple : 4 stylos coûtent 6 € → 1 stylo coûte 1,50 € → 7 stylos coûtent 10,50 €.",
+'6e-prop/kilo':"Prix à payer = prix au kilo × masse (en kg). Si la masse est en grammes, convertis-la d'abord : 500 g = 0,5 kg. Exemple : 4 €/kg × 0,5 kg = 2 €.",
+'6e-sym/lett':"Une figure a un axe de symétrie si, en la pliant le long de cet axe, les deux moitiés se superposent exactement. Imagine un miroir posé sur la droite : chaque moitié doit être le reflet de l'autre.",
+'6e-pourc/prop':"Un pourcentage est une proportion sur 100 : 30 % = 30/100. Pour l'écrire, mets la fraction avec 100 au dénominateur : 3/10 = 30/100 = 30 % ; 1/4 = 25/100 = 25 %.",
+'6e-solides/pave':"Le nombre de petits cubes d'un pavé = nombre de cubes en longueur × en largeur × en hauteur. C'est aussi son volume en « cubes unité ».",
+'6e-solides/elem':"Pavé droit et cube : 6 faces (rectangulaires ou carrées), 12 arêtes et 8 sommets. Une face est une surface plane, une arête est un segment où deux faces se rejoignent, un sommet est un coin.",
+'4e-reciproque/redac':"Rédaction type : « Dans le triangle ABC, le plus grand côté est [AC]. On calcule séparément : AC² = … et AB² + BC² = … Si les deux résultats sont égaux, d'après la réciproque du théorème de Pythagore, le triangle est rectangle en B (le sommet opposé au plus grand côté). Sinon, il n'est pas rectangle. »",
+'4e-pythagore/redac':"Rédaction type : « Le triangle ABC est rectangle en A. D'après le théorème de Pythagore : BC² = AB² + AC² (l'hypoténuse, côté opposé à l'angle droit, est seule d'un côté de l'égalité). » Puis on remplace, on calcule, et on termine par BC = √… avec l'unité."
+};
+const methOf=(g,q)=>q.hint||((g&&g.hints)||{})[q.t]||((g&&HINTS[g.id])||{})[q.t]||'';
+const methHtml=(g,q)=>{const m=methOf(g,q);return m?`<div class="meth">💡 <b>Méthode :</b> ${m}</div>`:''};
+function rapBlock(g,errs){const ts=[...new Set(errs.map(q=>q.t))];const it=ts.map(t=>{const x=RAPPEL[g.id+'/'+t]||methOf(g,{t,hint:(errs.find(q=>q.t===t)||{}).hint});return x?`<div class="rp"><b>${g.themes[t]||t}</b><p>${x}</p></div>`:''}).join('');
+  return it?`<div class="sec dark">Rappels de cours</div><div class="rap">${it}</div>`:''}
 const fixHtml=q=>`<div class="fix">${q.fix.join(q.sep??' = ')}</div>`;
 function answer(i,b){hintOff();const q=G.q,good=q.opts[i].k===q.ans.k;G.na++;G.up=0;{const s=G.th[q.t]||(G.th[q.t]={n:0,ok:0});s.n++;if(good)s.ok++}
   if(good){G.lvc++;if(G.lvc>=4&&G.lv<3){G.lv++;G.lvc=0;LVL=G.lv;G.up=1}}else G.lvc=0;
@@ -2054,62 +2234,96 @@ function answer(i,b){hintOff();const q=G.q,good=q.opts[i].k===q.ans.k;G.na++;G.u
   if(good){SND.play('ok');G.ok++;G.combo++;const mult=Math.min(4,1+Math.floor((G.combo-1)/3));G.score+=10*mult+5*(G.lv-1);G.parts++;
     if(G.parts===8){G.parts=0;G.wins++;G.score+=50;setTimeout(()=>SND.play('win'),180)}
     setTimeout(()=>{if(G&&(ST.mode!=='chrono'||G.left>0))ask()},550)}
-  else{SND.play('ko');b.classList.add('ko');$('#cd').classList.add('shake');G.combo=0;if(ST.mode==='chrono')G.left=Math.max(0,G.left-3);G.errs.push(q);
-    $('#fx').innerHTML=fixHtml(q)+`<button class="next" id="nx">Compris, suivant</button>`;
+  else{SND.play('ko');b.classList.add('ko');$('#cd').classList.add('shake');G.combo=0;if(ST.mode==='chrono')G.left=Math.max(0,G.left-3);q.yours=q.opts[i].h;G.errs.push(q);
+    $('#fx').innerHTML=fixHtml(q)+methHtml(CUR,q)+`<button class="next" id="nx">Compris, suivant</button>`;
     $('#nx').onclick=()=>{if(ST.mode==='chrono'&&G.left<=0)return end();ask()};try{$('#nx').scrollIntoView({behavior:'smooth',block:'end'})}catch(e){}}
 }
 function end(){clearInterval(tick);hintOff();if(!G)return;const g=CUR,r=G;G=null;
+  if(r.na>0)sendScore(g.niv+' - '+CT(g.chap),r.score,(Date.now()-r.t0)/1000,{bonnes:r.ok,questions:r.na,reussite:Math.round(100*r.ok/r.na),niveau:r.lv,abandon:r.quit?1:0});
   SND.stopMusic();const rec=r.score>BEST(g.id);if(rec)setBest(g.id,r.score);SND.play(rec&&r.score>0?'rec':'end');
   $('#app').innerHTML=`<div class="res"><h2>${r.quit?'Partie abandonnée':rec?'Nouveau record !':'Partie terminée'}</h2>
   <div class="hero">${pic(g,r.wins?8:r.parts)}<div><div class="big">${r.score}</div><div>points · ${r.ok} bonne${r.ok>1?'s':''} réponse${r.ok>1?'s':''} sur ${r.n} · ${g.gagne.toLowerCase()} : ${r.wins}</div></div></div>${compBlock(r,g)}
-  ${r.errs.length?`<div class="sec dark">À revoir</div><ul>${r.errs.map(q=>`<li><em>${q.lab||g.themes[q.t]}</em>${q.fig&&q.figEnd?`<div class="figw">${q.fig}</div>`:''}<div>${q.e.replace(/<svg[\s\S]*?<\/svg>/g,'')}</div>${fixHtml(q)}</li>`).join('')}</ul>`:'<p>Aucune erreur, bravo !</p>'}</div>
+  ${r.errs.length?`<div class="sec dark">À revoir</div><ul>${r.errs.map(q=>`<li><em>${q.lab||g.themes[q.t]}</em>${q.fig&&q.figEnd?`<div class="figw">${q.fig}</div>`:''}<div>${q.e.replace(/<svg[\s\S]*?<\/svg>/g,'')}</div><div class="ya">Ta réponse : <b class="no">${q.yours||'—'}</b><br>Bonne réponse : <b class="yes">${q.ans.h}</b></div>${fixHtml(q)}</li>`).join('')}</ul>${rapBlock(g,r.errs)}`:'<p>Aucune erreur, bravo !</p>'}</div>
   <button class="next" id="re">Rejouer</button><button class="next alt" id="mn">Changer de thèmes</button>${SINGLE?'':'<button class="next alt" id="hb">Autres chapitres</button>'}`;
   $('#re').onclick=start;$('#mn').onclick=()=>menu(g);if(!SINGLE)$('#hb').onclick=hub;
 }
 
 // ===== mini-jeu : tables éclair (20 s, clavier numérique) =====
-const TB={tab:[2,3,4,5,6,7,8,9,10],T:null};
+
+// ===== reconnaissance de chiffres manuscrits (réseau 196-96-10, entraîné sur MNIST) =====
+const HW=(()=>{const M={"s1":0.01795296346553544,"s2":0.021748701757403503,"w1":"AAABAAAA+v4AAP8AAAAAAAAAAgD/AP8A/v4BAP0CAQD9/gAABgAAAP//AP8AAAAAAgMAAAADAAAAAAAAAAD/BAD9AAMFAP/+Afv9AP/9AAAAAAAAAAAD/gQBAAAAAAD/BAMTAerxA+4AAQr8D+4BHgAU9gMR8QH/GvgQFxURFPEK+P7/B+oEAAATAvLqFgoB7wP3AQEeA/rqAPnzABcPEfUF6vT79+wJ9g4ACBIP/gwM+wDlAAD9E/f3AvwHEQDv/PYGDu/x8fn5EAzyAcYYHRQTAhj5BvIPFQj0HBMIChvyBOIBIer1+ScGGgQEFf/7/v3qGfwXJgII+/b/FggL7Qfu9+sG4gz6BQf49/gT/RL+AfcA++oGDOEIAeQjCwf47uwa4ezq3/fJ+Qn6B9D5/QsDBP7//w8t3xHbCxMBFw3p+9AXNP8K6goOAAsMGfT7BBX2+PYVCQQ0/PYM9f3uDPHgG/0a4BUAEv3Y4+LiEQQj6BEU9OQYBvEeFNv/+AML9dUZ+NgA1vTqBPX8BMwXEfL1GervBO8jIOXj8v4h/yTg+McIHg/29ggNC/YKD+wM8CIJ8OYQ+egN9xXzAA/lAfcD8ggS/CDfIR/g4Or4/hQC/fYNCuASHfAlGMr2BgL649wHCODmxvLrHeEE994K7fQIGQbE9/cnL+z3C+4a/RrfBgDiHPrkAejeGN0F8+kACQvs9QYgCwUJ+dvx7+PNFOkR+QEr/iLe9yji7sDsEQAEBQMPDNECDPYYHtkT4vX5BOoMDvcCs+YFFeTl9+cF5gH9CATcAPMuI/nqEPcRBxLXAe3PEfLo8/f9Gf0H5tPyCwjmDez/6+/i9ADzzuSrCuYsGAAZ/zn06Ar8E+LeCvr4AOQM6d3+8g0LHeoS9v/8+v8SHQQcwNoCFQTp/Pgn6+7/KQHm4/0kItT1B/ME+RrIBcvi7hbu4toODA0X4QHSERv//OkK9ATl8Qz36uG2AugaAwH1ESHz8ur9Fuv7AhYL/dEIEt4Xy+sLDwgOAAzs+RoX9BEbq/QJJhrw+wsz/cIIG/Pi9/8GF/IEGOMF6Ajh4933/hgE99L9AhIP8PDWEDIM8AYC0ujtA/f1/uvJAPwfHP/5ESDlCrv7EfbfCg0H9O4b+uQR7soaA+QF/O7k/hwHAwwLydwHHBPm9v40IMgeFhLc5/sGFA74CdQR4vkV/wMQAQHiB/LcA+oMBOviIQsICyoa5dfsBRAE+wW+Auv85vgf7ib2968AGfnoCPr99foJ+eYSDNkF9cb56RkK9BL+IgAV2AkHKyDm+u8v9dsLCxHs3vsMM/sI+Oz009gB9QsaITD1/f/X9fH8FA7pIwoT9gMN6cnw7AT7Cerc/QDp++g48xfrB+X39uT1+AHy/OsNBeoPC7ki298X9Snm+/sYCP751fD5GO76Etr9+vLkAf7r5/cZA//n8/332vki+Q8RBib2BBX6BPrkFOLzDiIi8gYB9v0O9Or+APjfDQTk8/w0DjX63ADe6M/nDA4MJPUE7A0EB9cf7/Ae+hvw3/cSDfjaAP7qBQgF6d4DAAMA8+76APgHE/IA3/8B9fr4DwEDABUQ/xL2/xLu6+4LKgwMExYDH/H8/xErFgTg9wP0//sS/iwABQnsD+XvIe7zFBEABOn6D+MY+/X/8w8H9v0GBADtAPX3BPoA/f4CAAAD+/oG/wEICP0B/QH1A/4B+QDsAAgH/wAA8gsC6fkI/f4D/g79Dv0AAQIEDAD6/wQAAAQABPoECQH2BAD/BgEBBgIAA/UBCPQH7gD3/QABBAX+Af7+/P0DBAEI/woAAQAA+v4CAgMBAPwH///5Af0A/gD/AP0CAQUA/QAEBAgGAPoE//8ECQAAAAb/AAsB/gABAP4BAwABAwAAAAb+/QD//AP//wX9AAD+AP77AAH4EvneBQrq++f9IOfs+Bf5+vPuByTh+fcZCuD8H+n62TASHwwn+f7iGwfx7hsWKQoB5gX7FwkRLRIO7g37ASbx7+3v6v4TFvPd5wAC5iXu3fz0APz9Dg7v9gAF3/0U//vq9fgDIPDb7uTrDPLgA/bqCx4DAB3lBP4gB/j6JfTS1xQZHAc/DwLt/CLd6woUDuf+8wQBARQKLBAe8AsVCA7y++L63Q0OBg7oBe33BPLz9uoHBPve/gDrC/4f+ekF+wD08vkIDeDf1AHH9bb8BvzvCgrxE/z3FAssC/T+A/bu9PsTGwQoFP79Gfj8AA0KCvfe/vjU++/9/gcKCu/99vDdDbYExfIKAfMZBAT7ANX/D/MD+QrbGxT4G+cFAMIc7vrz9Pn6EOL3u+rlB7ME+f8ADxP/FAP29gs/99cJAfsJA/beDPIOFfr8D7YACgAbB/jU/t2o/tsOGP358+746Pv4C8QDywAK9/cS/SED8N/xCOsD7PHFOBf8IuvpCckP1vkH/w4IFu/12PcEBtAS+/QP/QIRC/z66gQ38+4EBPb5GP4KFwO6FPX75asFCPkO6vTcBOnRBdcHAP36+sHsBPjoGrAj0+j/Bf8LASPy/+4ADNT8+wbpHwnuAgbyArAS4Qnu/vsB9+f64wnv//MBBeoU+fMYHwIGAf8jCOoMCu/3FQwKBgnNBhQD6uL7+fgB9eHgA/MB+tX+8gzW9d3oCfzxD8Ua4vjwCwURANsIEeLuCOcDCfb1FAbd2tUE/qoH0QHx9gsH/vD52v/79AL5/ukiBAAPMf7/AQoaCN8AC+rpFAkL8woD5QwB9fzx/QYL/+32DgkK+PcDAQn16fn7AQDzEsz51hfBDPII+YEAAOD9C/ADBvgGAgrv393//c4R0+/6/hcG+gAJ1frv/wT/+vYUCwwHIPv07fofBPn39ebpBucN9/chzhv7DAEI+wINDPftFgYN/yP8+gL06wnu7PL3GPMHyAqi+fH4AKwC+Pb4FOsE9/4H8hro7eL/9uMS6e8CBBT4+gcG3fr6+BT+/gENAwb/D//95QcKFxUQBt/y+tgKCuIjmw33DQD7AwQNDuwBEAoH+g7/8/b+5QfyCPnxAPnizwzN6gED+973ERbuDfD29/Lv3h3zGfv0+dIIBxEFCBH7BvUOuO0B+CPvAO4ZAhIFHRf58AIPHBAb/+ru988CDsP+uQrz7/326QcL/e38MgkM+QYI7tQN+gzuC/r76v/X7w218PkCCB7yCQzmEOz3/ALfzBz9DeHv+8MW9w8FGBHy+OwE4RbX+P34DvcKDusHAgT47v4aFwwZ+PP6AOknDvL10wzqAQsB+Q7jB/gGJwAMAff35uEQ+Rvy+A/1H/vU2BwB9fgW/CvmHAP/CvH1Evz43RHwCvP0A98l4xEEFhL17fP9ISkN+uH9Df/2LN79EgT54AQEHfr/+ODm5BX4Bv/84w71GhL5/fXyEQf19hL08OMEAvv57QsHESDh/ukF3BDxDvALAQr/GhLuDesEB/f17RP+AvcG99gX5vj4IgXgBeH7IvsVBwkTAwUf//oOC/8D9AkGEf/7AxIA/CjrCQD7APj5Dwf95/fxGAD2Ge326/wAAgj39BYECRDo5wH99Bv/Av/9DgMOERsA8RPvCQz2APIOEuTwAv8I+vzp/vT9Iv0D/g3t9Q0W9vfoAvjv+Ar/CPoM/gMK/A70AAgFEAQTEvIA8vYCBvsLAffx5esIHQDvB//9Afb7AQj7BwX1/RUM9BAC8A0VCBAX+vv7+w/99gME8fD6FfD/Av0XAQn2Ctbq/Pn9A+0IBAjsA/D6CDP9CPkZ+A34FOzz2CPqFgMnEBL6/x7d8QL/GADk8+f7CB8CGQYT9AoJ/hoLDNj73iDxAQTY/wEMABH8BN356QboFRDwFQgSAOf89gTx8PkCFMj62wzi9e/1Agf79/H5CvTlCfwYGCb1DwPJ3Aj9/gY5MRToCS3H8/n4BvrN8/IJF/IQNQcb6gQHARMECbkE0v7tEBr1/N4BDA/yGvb8DQXK7Qv6GewAAPP05fn/8e/u/N7s3wPvCLTy+A38BAYC7gDvBQAr/QsJDP3f/f3u9gEqFAjoAenvFAL7Aw7ZCASi9P39JA/y7tn7AwkTI88B6d8DAhP59/r8/hkCBv36BO/A/B0IIPLw9gUEwxP/9ugE/8705gbzCuMA+f4GAgoKCBEA6QEW9fAMBgj3+gMED/35IP779L8X+v71FwPQDQu8B+n2KAv28M8F+Qzv7dwg6fv5Cv3q/h74/hcM/Pzy9/276xQHGMz08vUK0gIEAfEG78Tw+w/2D/4ACP8NCA4fAAr41gUc/foHFRT5BAYPCQDEEfH78NMEBfP8CwDv/BMF/+D/JAD5+Mrx6wPv/uUu3QkKBgL08BADBAsD/vsG+BLJ2wv536kA/fYL8gH6/fn978L3EQ7yDAsCE/8LCxITFwkCAREi/fUWDAz9EAYAAwnOHfoC8AHpBvYACgIAFfkR5uf2HQj/9uf0/Qz99+AT7RgNBPkECssU/woK++YHAwTX6A722bb889MT8vXzA/0G+9T3CAf2EAAHDfkUARkdLQUFChEb+e4ODe36CgUE/QofFg0HAfv8CQMFDQkKGuIZ+QkBFRT++gXwBQoKE+T19g34//wK/ZIJAQP6/PQL+Prf7wr39d0B8t3+7QMC+wcK+N4L4AQKDfsFCfELCCkIKAME9RAP7/QNBfb4+O4H8Pkm9Qv6Avn9Av0HCQsNJvkEABf8HRv4+wv6/wQDDPbqCRyzAf0E+OLu/P/98/wT8gb19Q36CfcD9e0E/gMCCAIB/vod1AfxDA4VC+0XCyMBHP8H/xAP9gIGBv359MQHC936xAoH/vbzA/sDBxAVLBH+DwoLFv35/AoL/P/0APHhAxCaCQYAAQ/rBQ0C6fQS+ALIBhL/FuMG9OsTCgYOFw4D/vQJ9P4ECvwaBfQR/QkBCgoMDRoI9AcJG+4F8t4GE8DcqBMD+QjyBPz5CA8TEAv3/QQLDtgC/wscBP0D6O/7AQfZ+/sJBQz3BQX0+fID9wbU+wUBEuwH9dkR/RIPFAn77AIIFPj7CPIRBQ0QBfgCDv0F/QP7//8VCeoI8esGANLr0gf55A3mBAHxDhYY4Q/u+QIDBq8A+AIqBAcG+ukG/RP/BusGBAsEAw/9/AEBGgrRBRnfDPTz6+EF9AP8AfwCCP7m8xD6/d8W/QURCuX///j/9/oTGAD6CAED6igS/u8G2AP79ijv/wzvEBoUu/Xt/Pz7D+f93gEk/QHe//LnDvIOEukU/f0G+QoH8+X1HwjN5SAEDPLx3eEW8v75EOvh+BQB4/4MA+kwAhQWA+ks+u0EAAYIJvP1Awz29yAABvUR++n2+gn89+3yBQD49gDy6vAVAu0CzfseBv3j7AwDBPUHBNEHDu798f8k4v7wIR3v5Qr2BPDvDfTyAhb7Af73CQ0Q9Qns9fH7+gIODwbv9AsHBw0HG/0DEgDq+gYWGwUKGgcD8Az59PYAEPrz8/EKG/sQChAgB//3+Aj6CvP4+BIPAgIE+/IRDAUM9P4G/xoE+/T06/f+7Prs9/4E+goFDfz54QX1Afj9ChIB/AoOAh34AvEYCP3uChXxBA/hD+4cGQD/4hnn8OkL+/P7AgcG+/8WDRAO7xH5ACL9DvgGAw3pChHy7/P7/AH7DtYG4hEF9vvwFeERFfLxChkH9fb98Qj5+QMC/O0FBRH0CAQHBf8GA/MX8QLxAwTu8wT3Bv4ZJRD8+SLB8wv59BG37BPR+O4RFxL+Bd/wDB0FCAEEDekAAgf2+PgL+Qrl9e4D/wb14g/zI74BAxT3wQb/A/H/7Rf9/Pr6B7EG9AMEEBUT+wvzD/Qm8QUC+vbf9PMQDQkcJBf7++76/PoB+RDT/Saz/AYSHAL1CtAKDwQA/eYSF/YDEwsACvzu/PsA/P338wcG4AwJK7jyCAb2wP0I+vz96AsE5AQBFdsT/AkEGgsv6xT4Ae8b8gEGBAzsBv4WAwsIIAcI+MMkBgD4/xjY+yjaC+DtLv7yBc0HBQX39P4dD/f4DxXt9xXv9gTzCP32/Pno6hAJErUB8BAD7/cEAAX14xD9AAr+FBwBDxERDB0l6RwE6Pgi+wACDAoDCQcPDAfcGAr/99r4/f78AxYK8QoUEvz+LAX6Bur7/f/oA94nAfT8GBX8ACQO9wj9//T8+gb78AkQyY//7AwRAvz9AfoF7v7zGAr3BSQGJgQWDyAc+ScM+AsdCfwLBwII9hEHFxHXF/0D6Qzn+QH99ggN8+If+QsCNAX3Bf8E/QHzBOQBCf4KFw4EBcYY+BMA/PYBCAPuBwT968EF+QYQ8fsD//kKCPTyAgT5CAYFFAEXDSQAISkV/AcTBPYKE/4F+P77CBArDv8FDAoCAQj1BBAX6+QU+hwAJxf0+QYR/voOD9fiDxIFEgsPA7by9P/399/+C/rzGQAFFOL8+/gO/v0LBAgDAvkGywMDDPYKBgoRBhT0JRMM9AgXBvcICRIHBdv79fwgEf4LCRYJDw7//AYTwwXzBBD/Mh4EAPkZ7AsKEOjxECDpFQIHCBXq/AUB+PYADvroJQUCEvAHBPQDAwIB/AgI9wo15Qn2EQIACAMXB/v5FAYJCg4OBgv9Dv8I/doBB+7bGQUMBBIBCAv8AA0TowrqCxb8Gf36/wQa/P0DC+76/CCpAPj/BCj6AQP7/AUO/wH2GQAGDfcPAwr8/gb+/vkP/Qgd+gj6Eubw+wEKCPrpGRAMBAsL9/z/DQQG8fH6/+3U4RIVARP+/AH9/QILiQ/06g4HE7r9BPwVAwX6/PoRDhuh8fT/DQgC//j2/v0MAAf/AfgAAfYeAPD6CwQDBv0M/Qfr/gf+E/XnAwEKB/r2EAkGCAAM+gUHEAoE8Q776K36xfwH4wYR9xH4Af8DgwYA5ggX/rMD+OcLBw7y9f8S/hX37/oFBgER9xML+v4JAwsDCQP+8fb7+QD58AoF+Pv8ABLY7fgEAuzs8xIDAOHjEf75BvYN+ADyBwXu+A8E5M4K0vT79QkU+AQFFfoHpvkB9QIIHP347+L4AQPi+/EHAwMCBwkLA/v+7gEgBuz6FBEC6hAi3gr69wD08wwKF/X6+AvjAen3Fvkf/g8i/QL39woP+wMX/fznAvHO8/wU6fcNBvYV+A8D8foF9PwU7/sT9v8dGx/53fXg+gXXBAUP9xrfAPzyGvXz8gMF0/XzCxUO6QQO7dcI9PYSAw3/9ff4EQ4N9gf7+A799P4JAgTk6AoF+AMIDhX5CwAGDQ0QDPsZFgkDAAP7CwQHC/sHGw8MEAoC/fgTBv3//gD8Af0K3wAVDfkMBwoe//YK9uIK8AvnAQn6//MLGgAK8vTyDfYHDhD6ABj6EN4CAw4J/gMf+s//APAV7wnh8QDoBwTy+PcWEgD69i7LE/T44ADbByv5BAb55R0S/88ABSEF+hv8DPYAAhj69AUc/gED7v0CHA77DAvHEPUJ9P3w1O73Bv366SQEAQ4DENcV9RcL9AkT0/D8DfcI+wXmD+/65/j39PkHFAkF+Q3qBQjz+R/GFzbh7/758xEGI7P3ChcR3PkSD+gAEv4C9wkP/e3vB+T87xYEAhL8H8wJ9vYEx/8DCfsH7iwWBQL7Dr4SAxUIAw4p7vv4FPAM/hH8F/Hg//wT8wgNAw37COcVBfX+9Bfl/BjQ+u/v6wH7GeAABAMP7vr/FwoDDAb9Cv/+/gTuGfX27QgFDxcQNsIO+fME8g4T/PD/9DIM3wIDEe4DCAYR8hE68QL6E+8E9QQLEwjwDQwF8QQU/Av9BKcqA/wB9hIG9eQB+f/w+vwCIPH+CQMCBf0XHAP+CBXv+Q37+ATnCvfz9AULIRUQCbEL5/sBAgH+9vgH6kD89BH8/R4BFgUc8wIa5QIKCA4NBP4OEAHz8hP99AfhAfMH7O//Bfvx9hIn59YiDwIG/wPxIQP2+/34AgceGvMHGBH5CSUE+gv4+QMP9A0SIQ0Dw9YF8QUFAQ0C+/f+7TbyEwf4EiETH/IC/uYJ5QATAPoADwoODPUL7hgPDQ/cAQP9+S3j9/ru/xEP3e8a9hH+B/z1DggBAgD5CfzvI/ADGAP8AtMG8Q/76PkD/wsOIgwG/OYF/QIO9AkN/AD9BC/R8Qv3DecCFvT49dkF/wcR+/v7DPQM/f4N/fvmCRAxFAQUGQ0G/wjyAhgO2Ab79xD/GST7/QPo/AEW/PvrJf4ICQHzAsz5+A349u7+APgSGgb8Iw4MAggR+wf8AQ4FChcLxBEREvn6Bwf4/vYQFwQI/wv5DvYBBBAABcUDAvYKJgQUCA/9Avr4BA//0AD2CwQTGzEAAPvT2/oP+QL/Dvn+9gD9FTEB9AH8ANn5BvQb+wf8/iMNEAIKAPz0BAsCCAg7CQ78FAL6EAkABg8QG/0KAwDzCw8NA/j1/ur3C+jJMAYO/BIFAgP4BvT11wQB9v0BDPb1AgzG/AHz/fIXBgDr8gj3Ex4A+AH5B/gFCvYY/AH6BxAOB/MO9w4C9wETBwEgHAgFGPvyAgD+BhwGHvj9A//9CPwW/gH5+Qr5/e4DGQQKAQMB/wT/DwLx1w8C3xj4Dqr8/wizAgHq+u4VAP+76QUFB/gM+/v6FvoGA/0e9Qrw/AkZ//UB9AML+AYXFgTvFA31Dwrn9f/7AA36FgQCFv7w+P4H/wP93Rz13Nf+7RIN+AEJBAwECA3z7v7/1RvvCMkD9gGNBgXpAAEFAQOiDQb+Cu/9/QH3AugC8eQjAg7mzgsP8ff27g0R6wMPGArOHv7xDRL47/f9+QD1Gwr3C/P6A/8B/fXU6RT938gLygcFF+oQ+Q0IAwLx9OoR+yD5Cv/55gav/A7Y7vr3GuzY+vz8DvHL4fMPDPb+9NoYAgYF0gsD9gfj6/cI8foHCATmFuztA/4k9fMk9AD3+QQS8vLgAPHsA//IBwfx9uwW8QAYGez/9xjt5fsS9dwOHyICEiwD9PiuF/rOCwb+AP3RKRUFCfvi5+zyDPj2494T+PACCfMKBQkKBvQSEfbqIvsaLwwM9g7+BwDm5+0D8+gPCBrpDhvoBPv5CfTpBPEMCvwI/PLnCf3tHwjk9f33CRHs0yMJ+ALfGAcG/AwN+/sABQcKAPEqFBMDD+8E3wUC+g3kCezrAycL9fUAFgsD+hUJ8Cj6Ctgk9QsO4Qwh7r3rEvof8fTUAOMM7/7n1hfu9wL3+inhCfoF8g3U8BTpC/P01+4DC7X76CDr8unyDgoPBiTt8wYZ+v7y9Qj8Cuf3BQ3jAPME++77xQTxEhAC5xYB7BoA/Ocb+RQM4/4k5LH3E/z49fIUBfvM7gX31fzv8gAB+gno//L89hHeDejQBdPw5fb0IOj6ARsJ9fYL/u0TCAQH6Pn59QHvDvwC6gDw9wwGHNMD9+z70wEIBhIQ6CD4ABQA+/Ug/BsW5QUyBbL4HPLn/goBAvPZ/gUI1vf06gj4/fEDA/f26wsFB8LhBvn12Qv6DwIE/BUYDAD7AAgUChoN/O0C9wT6DAEA3gH3GQMKMt0C8vEH/QQA/PEE6hoG4xL29vb7/BIm4+gSCqX+DAbw/PgUFf75Aw346fwH7QEF/cMxCPX7/P0TCeYP/gL12vz+8PX/BwYKAQcPCQILDxcFBf4E/Aj5AvEE4AAGEwTzDQMT+QEJCAz6+f4B5hcD7RoB/yIFAwgC6t32A58BDBb6CgYgGPXz+hAD8xDq7gH9AAIRC/wBDPUiAxAF/Pj+2PIP0/Dy/AIM/xAXBPwFFBEBCQ37+wby/f4K+AMR8AoH0PP38vkLAhr8BQPt8g7rGCz79wcMCv/E+eYK78QBARcIEAYKG/sH6hcMFRDl+wkFDyfyCxEHDv0GFhQB7ewCyhDx2O/xGwP+/AHmEgEPGhD4EdH6+wrxAxUDCvsVwgoH9QAA5goV1QcIAAkGBwnM+hj4A8sR/ufr+v8c9OgC7AoEDvsEGQUO8uzpDxcY+REPBQ7+Dv8PCwXwFQj7/+8YziPr9PvsCwIn8QnzC/YSBBX4CfcA/gb4EP0I9+sO3xEBASEN2wAP6vznCAT+AwMS8RUIDv4DCuXt8RIgB/oCAgQECgb2Bv4CDcL99QTo/AQK/ALv/QAJCf36G/T4AfIK7yz///ngyQQf8goHDOEW/BoEER4JBAT1DdAE++0M9A/e+SIH6w3/9ArqAwT89P43JxH/AwEFF+3q+AsbGgEJCg/1/wj7E/P2Evr6+fvtB/gF+RAF/Pj+FwHwLQD67+f//+D/CgjS/QTsCPsPD90M+Rr4FQTzCgUA/AYI/uoKBxbZ/RIG8Pr+AAIICAMEBP0gGRHvCPUGDfbnBwklHgsXCgr28fgL9vrw/CIA5eYDHgMK6Pz5BwL5EAUMJQ4D8/gB/LYB+g/pGv/mC/8S/97t6hwFD/wGAwL3/xEO+u4AAxXc/hAG8Pfu/gr9A/wLGfv2EBji9/Yl/wbxDwMIHwwL9/f/6AT59fTxDh395dMMDw0PEPoG9hTqDgHyJg8K6QP6AeH3+hfaHAf0CgPy++PH9xkP+/zx+gf0FgIN+tUIAfPU/xUJ9ALV/w0RIAcVBPfCEhDV5e8HAw//AwUQG/gE2wTv6+Po9eTp9gn98Pb35AgFG+gDBxEB/wXmFfj18hv18Qf38y3Q8gbi9AT2+sHI7hwK/fbV6v/hH/sQ7sEOFMbAChYL8f3gCBsIDwj2EhDgEATt6QsO8+YTDOfq8Q4Z2Qfj/e3j6+vnEs3dAObv5/YS8wfmEQDi8P/mHa3/Gynb/SkC6B/ZFPnuAQoMDdvNFh4Q9gMP8MjRHeHy2OINBeLfIBb2/gUWGwv+Egj78O8LEv8E8/AVDiDjDPMY6fERCh8V+hXt+uTeAQn09Pj9DQoVCvME/gXmCwwO/vvf7yMO3/ok2tjmDxDs+BEI8/QK9Oj+Evz77BfqCy0RtvkE8xL5IAD9BBIR6t/p/hEDAO4k6/UQ5+0R6wIS7/YTFKgCAArl8QXI0Oz75/7/1Qju2REA9Pj0CNn6GQ/8//7eBP3s9vH/39Hz7ej3AwUOBf8FCxQJ9gIT7ereDA4D3bMC69f89wEG/+UKxAEQFQgL9twL8PoK9QUd+Bcd7/EbFsMO8gu4/e3u1/Kf+A788vj2+wUF+effAuMJDgMBC/Xc+cn38vj/vBcFDwj79A4KD/ENEBEP8fn5Agfv/gQM9rz+3PEBB+gO+OIG7fkADA3+/Nzy+ggE8gkc9x4U/esdGMIGAhK/FPYI2e7s/P378vb8/ggR//H2DugMF/YZCwXk/fH3+v0PjBgAEBYJ9A8FBQwBDRIK9PL7ARADDhAS4bkM2/n/GgYJ+QYNGQIXCfoFAtT6+uj27QgJ9CUI/PH4B90W+xbnDAESAPgBBfv5CgkCCRAWBOUREfAKEOATCBoA9/D1BPoRnvgAFycE+A8OCQgFCBcYCPgBAQAFFgr/68oM0fz8FB389RMLDQX7+Pr66df2/+UJ+Bn0+S3SCffrAAQE9hP8CgILDvf/DgARJxntAwcF9A4aDBAQDO4JBwzz7vvuAPUE6PAB+x8N/gASAQ7/ERUdAf329Qb8Fv//Hc0N1A3z7wYB8wAIEQES7wL65djyCeML/fEAERHmCAH7/RAJ+AkDA/0DI/gV8/cAJw4B9wIEBhsOGRIFFOkLDPER/hH0+wTbCvsIIRDx+vnu7w/9GBENDOze/fzmEwoDDfMH3RQF7Ab/8QAQ/fIJ9A0B5vXi+9HxD+ERFfcC+/H5+RQE/QAKBA0TF/UJ893m/QAP9f79DAQEJQkECAHxCOwDHBHv6CT0AwsbEQwc9grh4RIJ7xLu/woFAwLsFPoB/g31CSTyBRj/+Q8Y4uvl7wn85wIZ/u0WCgP8FwL+9Pb5/QQH8gf9Bxj2C/oF7ewFAQb07Pb9Cun7Dv3/DQL5HPgGAwH96An7/QAhyQotBQn6//wH+hzy+g8P/Q3xD84D9wXiDx/iABoJ9QsD8fns8wEB4w4uAP8N8f8BFQDg9+r0AAIR0g78/QjbCAYMDh75CAkL9ugEAQkaBQT/CRMDFgYL/PcR+9L4//sbBwr6C/8FFPEPBhkE/gr9ARv6AAoA/f/XCxbqCw706P/8/QEK+wMJ0QQS4wX09PL7FwHYDvgABQYa2BXyC+jtBvwFAiYCB/oCFAIJ3w0fBQn2AAwHHwL8CtYVBuj3AAEaJg3fAgIC9uD6BiAH+vsE/Rjo+RoP//bLAd7zChH8+P7aEPnz8AQE3/XzyP7q5AcA+fD3EPQNEw0Tww4CCwX38Oz2CQgEFuL3CxAP7P8X8gj0DOr9IxX6/Mkb+QL1BwIMEQ7/9RTz+Njf/hcK7fr78Rbu+gsR8gi8ANHz/goH9vfVEw8FAgwNxe7LsA311f729uYECwALDP8EvwT+8Nn8++Dy8+sHDO358wUE7xX8ERHtBuLpJvLv/eoVAxf7AhoQ+wwV9Bj1Ddf6+BsV8vD57RbqCPT/9wOw8szg+yED9v4BGhD6Kxn73Pvz0uEM2Af98OAQAgTx5PoE4RMLIOjQ8NLr/qkhJvjjAwT6/w3uHPTp+OAMHs/4Efj7EhkN0xsM5v/2EfopA+X/Hv8S9gURAhPAD9Dv3CDn7+/cJR709Pr4PP7yE9vzFe8kJPgRDfQH8BDlMigjBf3t8fX37gDu3hTJ4QMPEAoBD+/u+PXfBfAD8OkRCwDcCBwoAuLx6dYMCPHtHQvaEBkdBwjcDPj/1gDc8Q/63OkYDw4AASr86hUC2fPrHQH2DcESBdkV8/IQCvUHBfsa/ez/zQ3DBOgM1/Xg5Rf5CvsN9PH+/xgH+/D6++r8AQf76fgYAPMLwNkA9L0ACQ38+PcCF/wDCvgU1fnuAw4A6+Mi0PL5DQUCFu3w2wv0JOn3Cd78+9n48PQiAvYNGesJBCcT3hO8BB/PwuW3APbwEAgP/vUM9PbzAM309+gV7gX12/4T/gErsQQICdQC9xMDDvz0DgQE/f4EAgAHEwABzNIX4vwHCBcIGvwJ/wT9NvwFBOz6+9T+/AcRDAz9HfEK/CUe5w7TCAjzp+X7CvPwEgX/+v0g8gHzH9To/PD/+v/43vL6CP8n0B8LBdkGAAr+/PkGCggPDvUD9wkNFxUMweX/3PkNGAwPGRUGDQIQJ+0KGPYGB9kFAgsO/hrvEw0C9CcU8wHFD/v/n/oQDPQMHgIJBAsc8+sFD/P/5f4CAQf65QHy+fcGD/4QB/cH+P8QCPH6DAEUCAYS+RkJGwkD9vj47vsFFAgQEgz1D/wSE/QNAAX8+t0LChP8DyzVCwDy/Bf99u/Q9e0Ru/0MEfkPJv4AAQwF6gz8CCD3xwEPCwL1+vro/QfTLvALChwA9fER/fX8HfQAAvzgAiAKFu8LIQH4AAj/+gIVHQAEIfoi+/QNAwH+/Ozz/ev7Eyz3B/npAAH6EPns/BIV4+gJ+gL7/AAJ8AX9EwwLICLuygECEAwRFgHXCBDtFBgKGiPoDPD15v8CEgYV+wXxFB3/Gv39JwsACBr55QkRHRAkGfMI9PsG8P37/PDZ/eYGExP8BQLu5wUJFvz4AxEF+vEG+AH6AQoE8P4AHPwCEQ329g3w/QgGCQnv/wkYBRP+ABMgGPnv7AEJ1/YOBAUnBxTzD+4FFhb+EhYMAgcGHA4L/PT8+AsG9gIdBN4f/gv3GQP09/r99P4QDwH/Axzz+ewE9hL4CfoBAP0HCOj9EAr9ERD7Av/+/wEL9Ov3/xAWwggt+fb8+QAP6/gA/wEH+x7uB/oBAxMLFuT2/AoEFvzZ8vwV+PcC5Asa/eQSD/72DwLm9fr28/MP//73AQzo9/oHBCH9BvD9/vcNBQIGHQUSDQj1/fQJCAcLAuX9AfEgAAHe6fgDE/0N/P/58wb/9RXyBir9Ahj6BdP9BvgDDP3NBvoN9/MMxw/9APYGEgDtD/7lCPHy/vkKAP/9E/C5BusRBx4RBNn7CAkUAQT0Av8Z/9gB/QMGBuUSAPf+99kGCvvm6hUDAP36/QvyAAAD/Qn88y8RDBfv99UA+/IUA/TgHAL77P0QyAzr6PYIFAXbBPz2+w39Av4T9fsGHAfKDfIQB/kHDvMBCRId3fz2/g0QAtIIDfDx/6UN9fgJA9kDA/UI/iEAAfT7BBkA7PX4+x337SkH/xzsBN76BPQd+/f0GhES6vEUvPDry9wSAwbiEOQB4Ar7EAoM8fX+Hgv8B+/s+QH2GvMF+AUQyhD3Ew7oDLwVBwH9+Mcb9/4EDOQZ5+sFFBr2HAAUCQAT4Ov39ib98hQYAyHV8esB/v4UBALqGCL59esRvuMGAtwI4Pny/dz07RX8AgsH+AIAGRDr3Are+NtEESIJBwz7+vDoAgbk5MQADfLx+OcBBf0cCe0g99EKHAUVDgEXNgMt4vMQAAThCgcR7xXI+vwPGgX+8w3lAwz6BAH8KAIgEe79+uwL/BD1DBXvFxXr5gr0/hMU+Rvb+/cDDvr46fPlAfIHGREJ8esB1Rv1GgoRDwQBI/vxA/rbAfTT9hEQ+wH34/wLHv8bAhQNA/rlHvn97RfoER8B1wkJ+fX7Bd4EBdAL8OEfDtf68foI9BIR3BrzEgcHBQoA/gUEEgEI6uv4A/X5AeQF3M0FCRf0/BQbCeEDD+v4Dc/0AwwM8/YCCPgL7QQP/egP/gAJCQoF6/P6BgTvGwr1AAzy/v37BwT7FMbz9gofBuT51gIT/SYG0hAGCBbiAgDvCAf6He0BBPEI+f349Lnvy9UL/P/jAfoYCvwK9QEM87wNAgsHCf79AfH8BvgS8cwS+vQH8BAB8RQGAg0FIxXyDP8DC+z4Cwb8ENv8BxH4BdbrxPQF+hkN7xADA/PM/wT9DPz8IPf6+OwP/APy/cX00O8ABAH7APoZAAj/A/r69qAKCRMC9v/5A+v+BgQO9cwTEggK3hkB5goACgYBFhP8/gYNIOkDEgX9B+QbBAb1D+/4zf35/g8LAQfzBc/j9wIdDe3+GuT+BNgN5/v0Cvjp0//7/Qf3BAUGAwXLCfgD+5UQBRsJAfkADOIKAgL8/dYTAQoN7h3+DQv7DAgDDwkAEQcMMQ8EDgj6/AT78/nvCA3i6ff5CwYBDP7o//r/5gMaEgb5/ucC+PEJ3/75Ex3f2QcEBAvvE/UNDBTKFgcIAqPx/gAO9vcHItgJAQDdAfMH+vUPABH7B+sICwUFEvscDAQZKfoCBf8AAhTi6/EAEibq9QD6AvUOBv/o/hgVzuMSEg7z7A0I/e/98gf7GwvnvPX5/xMBHAoTCQgZ/gv0BdPyFfr54ukBDtwTEREWAAERAfoACwPwA+sS8QX/DhYmDvkMEAcHBfcSCwrnAecDCBr6+AD95v36DgD3BB4F3foNDBH3AvkG+wUFBufuEP/06wL39woBBgMJEf8S9gX15fEe/f/07AH34PYOEPYn4/gRGv8GCw8CDdoi8Pn+Ew2+CPckDw0H9PcQCAEiCg7aFgLv+QDy+f35Gv8ACP4C9fgPAQn/+/MN+QsEA+zmFQsOEgb7/gED9wL5AOoG/gwJy+8J7PsIBwEL5/YIB/f/9Pn9ECIFEg4GAuf7AvUDDQLc/O4iDfz+7AMEAeMJEwPlDgLsAvPyAPcAIf4CHOzb9gkC+gv0/fkG8AL0BfnuDAQZAO768QoGCwPh//IC+vwIAffh5w4CBQQN7/oB9/z7AfH19in+EgwS+Pz1BewKHgr+BO4Q/e8B5wwAAN8CEfjuBv7uCvn4BPYHHAMAFPa+/QMSAv/7DeMH+AALDfbz8vwa+fEO9vkHDezv7/8A/9oIBvTx/B8C/P0X8P7w3AP6Dvj9BBUDChEM/QL9+/cPGgUHBAr77u393AABFOT+GgrxAgPy/xDpBPv/G/kLFxDxBQUU/f74A/AT/fsG5hDw8v0F9/QW8gkHEab69Rb6AM78CQYNChD+BQoNBQPvuhDuEwEB9xMFDhn08wT3AfMYEAX5CSwE0usJxfwGAO/2EAbf/Pr6DfT0Bg38AfgQGBEO2PgJ6P/bCxAQ2AkC1fvyCA32Aez3AfwFG9D34AH5/cgE9vftGQ4Q9woYI/wC3gEjAvT6B/8O9xTf8Q7xA/UQGBAH7ikQ1Nnt1fgECBD29wP3+u396wIa8AMOIg39Hx0fzRgG/+QKDAwR8OL9/uv8CQUR7vUa+9gCDt8J8vgOBMb+DfcGAwwaAw8BHPcN//Yc9QYE/QD2/Art3fj7GRnrARj//SES1gQEHSMD/BEV+AMi6QgQBQHv9Q/6/voH/BQR+RnXAtgID+foBPL6Cub2Cvn66+Ad/g0FCQTkG/EPGvcOBQ3YC/vw/xAJ/PQF1eccEP4FBvH4CATvE/oA4RLtETQH2wsZ1ukOFQP/7dgG8AESBvAF7vn2ChMG+uYEC/v88wwMCwD8DuoA7vwCI+wF7M0I2d/+GBD08R367vfxDPsFDfoACgv+/ucFD+j56/EUCdgf+A0JLQ0KAQoDAvYLAxDy6hQFuP0DCQEACf0J7QfmD/X/1vsEBQQMFPobCPER/xMFBhEJEeL/+eUHH/gB05wR7dwK9wDrGhf6+vz37fj29PsHCh36+fACE+cC/AQd/8waC/8UBRMKCRwJ/AgEAhLqAQMEwu8GCfwDBgUS7ArdBtwI1wb8CP8JGgEiC8LsER3xFQcI+dT6DekIFwkDzN0V7vIC8/r3EwYN9wbT+/oF7QUWBx8C7f4IAN8O9QMSBM/6Ag4W9xgRCA7/CvQBA/cFDAT43/76Cv8C/fgN4AjcBM4Mwu77A/4LGgAj/tjbGR8OEP8A+tz+/fL+C/H/0woOBvkC8woCChAfBQuo//oG9QwCDhMJ6+kHFQIJ7Pj+874G5wcI7RARC+gNCvP9/AMNBAH5+AwHBwD3Bwr68AzhD9r7tvsKDvwHCgcMCBn6CRoaCQb88+YB//gC5QQF3wsdFQED/f77HgMwDQAG/vL5/P/hDhME4/MJFvgcAAvz/LX+3fgD5wgBBOYKAfn2+wAW/wAAEggJFv8BDBTO/f4DD+z10wQD+foI+wf+ChgL9xASCAf59QsIAQUF2/f35gEg8O0DAwb6G/slDAQlA/UA8+j4/Rvn1/39++4GCAck8sAGBQkB9vgBCeMR+fgE/Q8KEfECEhcTCPz9CQseBAD7Dv/27/Xv5wABA/r9FAUD6QoJBQ7/+ggG/BP+8+QI8fMR9Pr8AQ4DCvkOCRIdAhIJ8vEM4RHw9fUH6PYAFfwe9tUTDQn9Cv4E9/MT/+8NEwi+CtkhCQ37AfoDCAYn/RDtEvf//v/9AAAAB/n+GtPV7A0L/gL+/Q0PAAj7C/Lr5wkLFg38BgL8CwEBAvwZARIO/gDy9Ab/9vsJ7/D+BP4CCewMBxz2E/sO/QP8AvP/EAv4Bd8dA///Cfn8Af39FAT6D/EBAf72BQj0DfIFBuuy9x0IAfHt+AYAAAMBDez02fj2Ev0C/AQIEAfx8vkQAfoICPLcAyX48vwL7efv/PYHCOr5+BH4DO4N+QACEOwDIx8B9A4DCgn/AQr+AfXoFQDxEv8NBffxDPD9GAEKCujpAgr+BPLpAOwQ7fgJEvT33/npGQAK+QMRBQXg7gERAur5F+/mFh/66BIK3fHwpQQOGOzsDfn/Afj66w8A+PwJHAgL+BID/wYF9AMHAgvtGQfnBgT+/fzvC+3wFAb+7/Dy/w37Avb8C+kRBvv0//721/72CQYC7QANBLXo8u/5//kCB/zTAwwM4Q0DA/r6tQb+Hef0//z88wflAR798wEIG/0H+BYF6P379ekH9AruDAH3Bv4AA/z5AAP4FfwF6vYa4wj6Bv32AAUC8/z/4+/38+n1/Rrz6fsKDtYC5QX7A98H+grlFwEXAREYF+314gwaA/cS/PoK4RHnEhf9Ag74FBQo8xP87v8K/fgG8APcAQL79+oIAwoY8xP2JvMN6+4bB/r0Euj18/H4Gv/wAAH7ENcUCwEW8/0XGfQMGf0d/N4k7w8OGPUJEBkR/QEBBPMi/gQW9PoF4B4B+vcSARj8FPYSGv388gQBAiIjChP09wLoAAb6DAjzBfT5EAwLHfsICQLe/PYEIv/+DfL4BvPI/wsE9uzzARf4Bw3rBQADA/kJBhPXCQPp6SIDDvgS3vv5Iv8K49ENAhH1Fg4C+wX3+B3h0Pz+/vwQCQcS5AsZ6SH3DyUKEAb9BAEWDwMPCtT23gntGPILGQcM/vP/AuLn9qr/6c8KBRIF5fHJ+f7QBgAG9wn6CO3+9PfkG/AX5tscFwcn1wUKGCL0AAYRAvn+7goC8gDu5gQgEwb85RAn6vz8+xUS/vzwBgMGD/0I+t0K7gTYCfUF9ADz+/sIDgD897IM6/8J7RH8+PnU/vfT9Pz2DAANCPv+Avv/Bv4K7vwIEgAS/AIOGw/1/Q4KBAsM8AD4CRb+4/8TDvoA8RAV7Pv+/QUJA/33DPUFEvgc+tQU8gvoDBEQ//cFDQYKAgUN7eYkCv/6Cg3+BwXp9Py7+e31BBcHBfgL+vj4AvUY+AUQ+QkFAvQOCPHrG/wRCQr/AeoKAO37ygAKEQP59gX/5wvzAQUCDgHzDvUWAwMSBf8R9QzgAP0P//oIAQwMGAb/4wNCBQPyAwUBB/7x9gLn//L6BBj78gsY+/T/Dwch8f75/gkM6fID8wPlBu0XCAD99/QRDuHr0gMfCgIB+AXX9wUCEAAJIf4ADvsL+fYLGhwH+xLk/wIQCQIB/wYPEQwB2BJEAQEA/f38Ewb+AQEYAwEG8RP48RYSCwEG/QcYBAn1AQ4M7vwE+f76/vIZDAUU8vgVA+zu4Q4PEQACCgPF/QQbEPb/Hf/39fUG+/IHDRv/ARXpAQsM/RIO/A4J/f380hQu/QP/APgPDvj7DAYIDQgM/wMD4gb6Egj8/QT2DgELGPgUAhYE+QMIBPQLAfsK+/b4Devw/QERHgP5Agcq+wIAFP7/CAT2/Pr09fH9BQ7s8xvvDwkB9xQI+w/8++cF2f4J7AL4BgUJD/EHAQYRDQkcDPkSAgz9//4F9/fpDgELL+4WAwAGBwQEA/MKAP4M/QDQ/tn4AfwBHwf+/gAhDw8KCAAKBAP/BgP99vMADOar/Bz3Efz5/BUF+vX4FP/01fn+Cxb3BAsJC/T98/8cCgcGBPQEFRby9QL85vXvBAP2MOIP9BECDP0D9u0P/fkKEQfY8Q/xDwEDEv4I+An/EA4TDPr/AAPj/AL7BAEB9+TA8hL2Bf3+7hj39QIEFfT60v/tIAz5APwM/gwN/fQVDQfr+/37EBgB7wgI9u7w2vcDG98NDwn8DAD7+/AABPAPGwv29xYBCQ74DfgO+wPxDvUMEwER8wL8AgQO+vf++O4P9xL0DwP47QP98AMGDPwCzvnxEQHyBQQFBvgE9PARCAHoCffyEQ/78jEP5+H6iw4DGOoE//j2/wL3Cv37/v4GIgT67RP/CAwIAgME6gX6AhMPABYN8wMCD/cDDfwF2esI7A71Ie8Z9wsA6Pr75P7v2+/0Cgj39Qn+9M/p5+sCCf3zDQH4BA4H6jQF9sbq5v8ECQUBEQD68fXiB/chCAABEAL4ARb+CA8OA/Ts7vv1/+0JEBv07/8OAwb4C/gbs+MB4hABGwAL9hH75v/36/kF0PL2CQH75Pv46uz30QoQE/kCBwICDAQQ8h8I7Mrj/QQRBwwI+/793vsFDPIZBQ30IQvsEP/36wYwF/8OCvz18Qv+Bury8AUWBx8K/O0FzvwJBRoNLukJ3AL0GAgI5g79/gfx/+4V0BQc/N34A/sXHPgeAPkOGvvk/w8X4PXxBfAJDBIYBicP0vf9CN4s1+0ELvoMJdsUFAgL/QcW5f/+7gPy+QgC+RcAGwcD+fwKA/IE/g4CBv0HFwgREvv+8P3uB/j0+/77zwz+APQJ/g7+Bvr3Ae8ADwL2AREYAecN5Pf/CwwZ//IT//nz7gj/8/v9DA395wkNH/wg/+8P3wIq9g/r8vwK9iUCD/ULBPYL7sMHDA3+EgAP8A/+BwgR3gDtC88C1P0L4PkJ4ugHGgPIAAfvAvABDOIL6SD6Au8PAPv4D/wNxAgKDADy9+sZ/Q4N+AwC+RTmKBIH//j9/A0s7fzkAhMQK/fkAfYI/QP34ukCAQvjGQoa9yH7/foP7xgDAbv67gkQ+PcQ1fGrEhDOCfb4BwsCAtsMBhr3/PcOCAUCHhkd1vkACQTuEfIV/vkG6fQNAf7oGAQSBf0DDRAT7/X3+gX/Dg38E+4T/f8F8A8S7wz0AQEh+BX8CvkR+woODe0PCB4L/QsG7+2x//nvBvj8APrnAf8X/yXxCgIZBgEEJxgS9P0Q/OjtCvIPCwYE9AkIC+f6HwkTAvz6BQf0/QX2/P0JIA7yFf4RAQcM8w8M8wzr9v0W9RIHDBQM+/4I8/kXEAEJBgkG6f/G7PsA/wECBQQDCgASESj+//gU/AHyKREf9/YJ/wHv/PQCAQz58v4RBfzvFxQLAf4JFwvU+QEPBP0FJRD1AvcEAwQL/AEP/A7n9/YY+hMJBwQGBAgD7Az/9vn9Bf7w/QnL9v7++wQLAv8LDAESHSUFBfsL//7yLAEZ6A4NBP0F9AUEBxACEfkLBvLr/g/99f4CBwjtAPsQCP77Egz18/cDBQMC6gn9BQ/k+QEa/QYEDPkB+wX66wXx+wAC/AP6CwrY9v8LBgQJC/4AIfsEESv97P/wDQgBNAUGwxQK/QQDAA0D/QsEAf35/+/w+Qb/DwT0BAkg/gP+BwgHDAsA///6/Ar86BvE+Q/h9gYb/gIB/fn7BvgJ5gLz5PME+wH9BBLy9P8MBv36CwcBJQHzCywG9e/yCQz4I/kXyfgHCwX7AvUB9AIK/PrTAwTg9hIEFgP3ChQrBQf6EO0EDhf2CvYF/wALx/2f+BLmAQsS+/zy/gEICPgD9BMN+vYH+wsBAQ0I/fcO/P/mDwL8GAf5AiD0//ED9AHhIOsk8AX9EAb3/vYG/Pf+8friBw7X/Q8AHv7/BP4WGAwIFvYFEBHtBPv++wv5seru9wf0/QUg/gwKBQL9Fvr8+AoRFf/+APcP9g8M/PUPCxvvC///EA3/+Sr++PACq//oAPUp4g0IFgno/PwB+PgE9eH7ARrRBhkCH+P8BBj59vYTGO8CChr+//8EAfP+uuYj6f3nF+sj8gcFAgH3AQQN7/wJIQD39QsF6fAF5/wVByXzBfcJ/Azn8h8E5ugNjAgO9vMa4fwBBvvvA+nvCP/5APj+8Q7sAAkSEOoA/BDe6fwWFfb6/wMKCQIFE+/7tur08gj2Ffow6QcR8wv81wHx4+sRDP3z0hP/5dT++/YUFBkTE//rCfoB+C8C7+r78PrnA/MP++0M+gL3E/MS9BIJ/PDMCQ71DRsNIvb46v33AfX1Dx/oD/sM5QEBFAUj1fYB5Aj1Dfgs4Bb97g7u0yUC5fMNCfcL1vwB2e/6+fQRGgkSB/T3/PAFBQbx5dvn4gfE+/EW8P7+3/v8F+UY6CD1C/nRHgDo0Q4iABgpAhP//wT0ANfe9wMOIxfx8e0V0RYN4w0EL90J2u/tHAPy++AL9Q8S6/kQ7Svt7OwKEgYRHgAC+uoECATmFfMk3A3u8Ajh3/IL6kASyfn09vkt+Qn0MwIIBfD5BQYIB/76+wj1/xD9/PgD/P4BBgIHCAUME/rn9/76BvQP/P4A/g4K/QYBAevfAQAFA/0NCPIB9/H5BPgH/u30BAMRAwPyEvET+QMDDfQAAAIEBgH/+P4AAQQC+/3o/gEACQH8CPAU7BAKAvsN/wAIA/wHEe719gYGAOYF/QHpAAYXCBvu7Q338fzrDc/wBQAKEfT67ez97gTk/PD0INTwDfoI6x/2FPoIBBDsAwD77RYGBOn3CPcAAxD34gLd4hHj9AAEBO0BAxX+Du7t++/zDgrwEfQJ+A7izvz0DAP3GP8b6yH0BfoC7gUAEMnm+gj6C+kJ4PQO7wD1CQIFB+EPGOcN6yf9Bg0AD/8E/wsH5f4K+fMEE+0J+xH9/wcCBOzmCBMb/u/5ChLuD/foBO0RExLmDf8L/gH0rxH/BAT4CgIW6BkFA+4L/gTuBM3fCxIK+vP87/sZ9fv2AQEnFePzH+gPByT/Dv0PE/8ABwr7oAQSDPzwBwcKDAgB4hAMBefrCg0HBgAJCBLQBf/aBgQVEg3nAQwA/QEBpwwIAAUFAPMb+REEB+0E/fgF/OHLFAj/9wIE+wAH7fT2/ggUDegMIPoZExv0BN37APreDPkDgxwJAQT89fIGBwT3/f/9CP3z+RYOEAESBg7a+AL4BQAJCRgD7Qb87AgJjP//CQj5/vwb+w0IDvn7+/77APvDDAL4/gDy+gYQ7vkDAvQCCP78IQEQ+xkJHPf3DPrwBwYHmhoMAf779P7+/AkAAQL1Bfba/Qv4BPP/AxT5/AP+Av0BABT4Cv7/9A4Jn//X8P/y+v4e9wr5CfEACgL1APfb+fkA/fr18BUJ7vQB/AHxCvnwHvsK9yf7Df/sEw/3/ggNhRMLAfAA9vr3AwPtBwjzDB3iAg3/BfztAREGAPH6DwAB/xvzFAEE8BYInAnA9v/w9wgw9Az+DPD6+gD9/Pb05fENAPf48A4R+/cI/wTnC/7xD/797xv+8wfzAwP45QEHp/gREvzv+vH09Ab9//nuFBbiAhj2CP70/QUcCQn9Egj6BQ8DDwgC8g4Ljwbb6QTr8Asx6P8EB//27wQF9PsJAfsIB/D58h379Q4HChbuDfz0DQsA/CX95v/+xAbf3AsVpvIACgPz/vMSAgMD6ODZGCfdBgYHGvrrCgkcF/kFEez+Chf+/gP47Q3/rvAE1vry4wAe6f0NGAn75/P5EQgCIgMC8Pz55/YF8/0E9Bb8AfIAAwr9+Rf76/8BjAWwwgMVqwIM9/bxBu4F9PoB3d/CBSTOAwkBFfj2EA4NEO0RC+7eDh7/BwH+9f0FwusbxPPn6O0c8AXsIPsE+Ab6/woKHvQHCf7u8uHtDef8/SYPAvYHBwDsGxEB8QT8xw7Jzvscyvb87fLhGeP7AwEH+ufnEBHKERwDBvQHEgbn/+kDFBDtDwcF//P+BATv3v/y9/X08f0Z5RDyEQ738gLxDQ/sFvz38/UR0831FOYL+T79+uj5AvvyCBTt6vv2zwDZ4PgIse0B2QD4HOD0+RsJ+9zYG/7PCgH9Gw8u4gYLBAbpBQX4EwINBOwGBPgX9yT46QkLC/wW4Q36LO0C3AHuGBkCAfME5Pb56uX2GOECCxIIDPMMDwP8EwHx7hHe5PDl6f8HvQ8AyvAS89j+CiD8CvzlIP7f9QQBAf0wDQT8CBH4EurpDwkDJAX09O4f3QYD7QYDH/b64PL86+3uBfH+/xIVDPIF+/by7PECARHwDxH+A/4G+fvsEff/4BTq8Rfz6AAA/BoB7/7r5/sYAAbwGvkUIe3//P7+AAIDBQMA//8B+/0BAP3+AwAAAwEAAAb5AP///QD9AP4AAgABAgABAgD4Av4ACwD/AQAAAAMAAvgCAP4BAQQD/wABAwQBAQEI+v/5AAL/AAAHAAD/AP0A/gL//gAAA+4G4+cL6uoT9gYPCwIFK/MUFAgD/voFCwIAIhUCDfT97O/t++EB8wsE+OPhD/QGDgYF7/gh6P3y/t0UAwATGRX+zBD58Avv+wgP5R/zAhcLAfj68uf9EwUA6hbs/wHaDvkE8fUD5gwECif8FQUzHwMLEOML8w7t9vTtIR/4BPgH1g33/+L36tn6/dm/HPn9ABj/2AId3fcC/g0P4OT3FQX88CT+/hz28/UeBhMEzQIS8tgF8uH3Cuvy9BMXBgEBKgr71gv9/Ae2CxfrFSAbAfT/DBf/AQsOvvzoDvn69AMFzwD0++YA/+z/6dzWHhD8+QX/9BcYDQXvAfohBfr5Ef34Fh74D/TdEPsJ4PPct+4G/esWDvMMCP8GDgcGDQQIEAr75/4N+hvE/xPfDBQK/Abu7SEH+RgWn/XSE/b35wsQ7u7nEOMI1gP/8+3i/SH//uwK4AIkJ/zjCQr+DP/w9/QKBhH3CxP2A/71yOzrvg8O4NcNJfP8+Aj8DBD2BBcGBxX1BvwM+RX17/n3BwgP3wv58QsC8hjquPPZ+wXz9QsO5/P3Een83/f8+O396wcO/QgN6AQo/v7zAPf0AgrxBPEXDSLzAAIKDvn6sPvzyhwT/PL8BeXsAPAFDgfa/AzxABT6+gUA9AH2++HuBA/43A/tCfYA9xn5uQP3AewBAQgS1u8GE/743w7vAvHj/QYG9/jt3AYXGfXp/gHx+/X49usL/yL9Av/tDPgDkvb33wUW9uf7+dzmA/z7Cvf6DhUFCBwB7wAJBAIGBQLwFQ8K1xD3HQ4C7CP+ywDpA+cB9AgY3esLFAUExwX7FO8TAgEQAwT12f4GHgn3AxX9/+716/0U7xf28vTk+fMFg+z2yvcf7PP+D/PzAf/5Cvz0GRbuDiT62g4AA/kWBPr1CwMP7wACAwgF6yHz3hDZ4+794gMa6foKE/762vXtGgAXDQAH/vv14f0dFxnvDBLmB+7w9fcN8ivx5wLmyfkDhQEI1gAb6P8E8uIL7Pv6Av67HhH7Cg8G3Afs+wEKFAr0APIUCw0C5hIF/Bvb7wDk+A4B0AMM8dTwCAYL2/zVBgEPDwIK8Qn6BgsOKfD/AB0ICOjlBg4G9BAD5gnzuRXmtewH6hYX6v0ACfEL/w8Q5u3IEgwBCg/36Ar8BQkJEQr2CP4bCRkSBPYA8A742gjk5vPl2voR6fnhEgYJ3Qnn9/sMDvwKC/j1BOka//jv/hoeEvfN+gQQ/v7/5RPou//YxPUdyQQI3+7+CugLCPgQBeYRHvXvAhEACfgk+fn3BADzCPgKE+7yCPkI+QP33Pj+APYC7ff7AQ3+FvIQAAf2GQsFE/n4DOAF99oR8gPzAx3+GfTo6g4BAuME5R3U4/PivvcM0g8J9AUL9dfvC/oR/fEAFujoDQMKDvoX2gQHEAjrDwID8QoVDev89P4B5QcA/gUVCO8W+AP0NvYF9/XuFw4L8/789+z98wQx+wbv8xDl9QACBg3vDfMJ8Qf2+uj09QAL0ygP/gj+BvkG/AsMFgLwFPPyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","w2":"zdfWNAsj4vEDDegJFAPwAujwE/kF7wL4+vIO9BAOtgAg0xcmKcvv1ffXGx6wCqso8OsAMQwOCaXFHuUS6STc7ksd7w/R0+UFNA3rGfEW78/VIfTNH+LINuoK7PbcBPMW+AEJDgIa57Mc+iwd0gHrJgHLFgTGBgwX7vHsChT+B+cTC8j52SIEKMP2CQQmOvHuGAUOLLLI5gsIL70gqRrEEBLeCwab/PX0Dx0b1OnrCx8l0/klFBwZGvDO4SjXErknHSPKBZEhALkH5PfzFfr9/A7+q/0fDBMZ/RsHuP3nCQ4LA+wGE/fqGwYE2x6h+RcHHAv9FOIaEKn/uuAiGM4VvvYb/Pv+z6UwAy/19OQVt9C5ITwYwfHsKwftGOkw+A8C3gDyMvTfCP4e5b0kAuMT3Q8B/Nn/GuhH5y7/wgQI/PwUHhX0/f0OzA3P5RsREQgADx74qwErDxvo8Nzm2u7zK+fiOfkkEeOhHNcdDqDrCBgIEgQN+vXq7AH4HfcI5PfzCvwCCRIGByDKHBcYD8L79Q8q4rb9KR4E8unYFgG6IiL+9R8MGucs7RPtBhCODh3rEMcW5P//E/4E3gcqwxjm5c0VnzkDFRcA1g7y8/wK/OwL68gFHw4NGQ7O6CIG3ukN2/Dm8sBEKDrv3//1FirR0gbi/BEHA+3V/w8f1Q0FDA4NAfgfDxDitRPl5AzCHifhEA7d2O425DTwswATIeUF+MMNzUPj4OsfAhkRpN8a9Qv1AiT76twWIy6eGgohMf3h+Rm3pPUAAgDqF/G5EQfrgfIO2CkxHPkHGSwQ1yXq6DPH/5ns2xgwEaYI6iEfJvjcHezMDsUOF+H/FrwLDdz7EQPO3vIN8PAj8Q4bLvDKBhon/AXbHBgP6uIG3Rm4AQv//gqeGjDr/90wDh0TzMHhFvEgDxXyEtsN/d4c1eOrHP8H/jQW7PMK8Rv1BPEA8hPf9emxBv4WBBcPEQQ9vd4vCTng1LsDJAHNGvIiGNDqHvYHEMgVGroH0NjG9xMz9M8J2yXsCxQBJfYhyfXwDPs56dzsH+QY1gn2Id4Vv9sU9hwB5gkOBe75/hIJEunOBAYUI+j4/qIIIQH0Iw8eDKvo5d4C0D3RPu4HyxMNIarc1AcKCdf1CBAC3tbWNiTOGf3s7AAV+wgsDefbvSonKPAA/R4x+fLGKs7y9wYB7uwA9/gOBw8MweEg9SAXBe/cHSPaBw0M98QS6grAIBrPB8TtKe7+//vm2BwVDd8lFhv63Bj2Hegg0PcmBiPjAuAR/cXv","b1":[0.0155,0.2561,0.318,0.3379,-0.1273,-0.025,0.1269,-0.1405,-0.0917,0.0097,-0.1328,-0.1935,0.2026,0.0886,0.5557,0.1887,0.1286,-0.0886,-0.183,0.1403,0.2748,0.0435,0.2868,-0.2049,0.0282,-0.0881,0.1994,0.1411,-0.0167,0.1896,0.2034,-0.0908,-0.1602,-0.2537,-0.158,-0.2045,0.0901,0.4827,0.284,0.1129,0.08,0.1902,0.1822,0.1862,-0.2647,-0.0131,0.1059,-0.2861,0.27,-0.2653,-0.0835,-0.3954,0.3849,-0.0604,0.1241,0.0533,-0.0878,-0.0809,0.1797,0.0613,0.1691,0.1294,-0.5642,-0.1003,0.0316,0.1827,-0.1268,-0.0261,0.3002,0.209,0.0042,0.3375,0.3697,0.1964,-0.0755,0.0833,0.2253,0.1629,0.4898,0.1925,0.2498,-0.1129,-0.0075,-0.0299,-0.1106,0.2694,0.2664,0.1256,0.4286,0.1141,0.2245,0.1744,0.254,0.0407,0.1574,0.0367],"b2":[-0.08,-0.1007,0.0869,0.0286,0.1821,0.0656,-0.0439,-0.1828,0.6492,0.1433]};const dec=(b,s)=>{const r=atob(b),a=new Float32Array(r.length);for(let i=0;i<r.length;i++){let v=r.charCodeAt(i);if(v>127)v-=256;a[i]=v*s}return a};
+  const W1=dec(M.w1,M.s1),W2=dec(M.w2,M.s2),H=M.b1.length;
+  function net(x){const h=new Float32Array(H);for(let j=0;j<H;j++){let s=M.b1[j];for(let i=0;i<196;i++)s+=x[i]*W1[i*H+j];h[j]=s>0?s:0}
+    let best=-1,bv=-1e9;for(let k=0;k<10;k++){let s=M.b2[k];for(let j=0;j<H;j++)s+=h[j]*W2[j*10+k];if(s>bv){bv=s;best=k}}return best}
+  const cv=document.createElement('canvas');cv.width=cv.height=28;const cx=cv.getContext('2d',{willReadFrequently:true});
+  function img(strokes){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of strokes)for(const [x,y] of s){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+    const w=Math.max(x1-x0,1),h=Math.max(y1-y0,1),k=20/Math.max(w,h);
+    const draw=(ox,oy)=>{cx.clearRect(0,0,28,28);cx.strokeStyle='#000';cx.lineWidth=2.4;cx.lineCap=cx.lineJoin='round';
+      for(const s of strokes){cx.beginPath();s.forEach(([x,y],i)=>{const X=ox+(x-x0)*k,Y=oy+(y-y0)*k;i?cx.lineTo(X,Y):cx.moveTo(X,Y)});if(s.length===1)cx.lineTo(ox+(s[0][0]-x0)*k+.1,oy+(s[0][1]-y0)*k);cx.stroke()}
+      return cx.getImageData(0,0,28,28).data};
+    let d=draw(14-w*k/2,14-h*k/2),mx=0,my=0,m=0;for(let i=0;i<784;i++){const a=d[i*4+3]/255;m+=a;mx+=a*(i%28);my+=a*Math.floor(i/28)}
+    if(m>0)d=draw(14-w*k/2+(13.5-mx/m),14-h*k/2+(13.5-my/m));
+    const x=new Float32Array(196);for(let r=0;r<14;r++)for(let c=0;c<14;c++){let s=0;for(const [a,b] of [[0,0],[0,1],[1,0],[1,1]])s+=d[((2*r+a)*28+2*c+b)*4+3];x[r*14+c]=s/4/255}return x}
+  // regroupe les traits en chiffres (de gauche à droite) selon le recouvrement horizontal
+  function groups(strokes){const S=strokes.filter(s=>s.length).map(s=>{const xs=s.map(p=>p[0]);return {s:[s],a:Math.min(...xs),b:Math.max(...xs)}}).sort((p,q)=>p.a-q.a);const G=[];
+    for(const t of S){const g=G[G.length-1];if(g){const ov=Math.min(g.b,t.b)-Math.max(g.a,t.a),mn=Math.max(4,Math.min(g.b-g.a,t.b-t.a));if(ov>-2&&ov>=.25*mn-6){g.s.push(...t.s);g.a=Math.min(g.a,t.a);g.b=Math.max(g.b,t.b);continue}}G.push(t)}return G}
+  return {read(strokes){return groups(strokes).map(g=>net(img(g.s))).join('')},net,img,groups}})();
+const TB={tab:[2,3,4,5,6,7,8,9,10],mode:'pad',T:null};
+const TMODE={pad:{dur:40,lab:'⌨️ Pavé numérique',d:'tu tapes le résultat',th:[20,13,7],rec:'tables'},ecr:{dur:60,lab:'✏️ Écrire au doigt',d:'tu écris le résultat avec le doigt',th:[18,12,6],rec:'tables-ecr'}};
 const COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']];
 function compOf(p){return COMPL.find(c=>p>=c[0])}
 function tablesMenu(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors({col:['#5e35b1','#311b92']});
   $('#app').innerHTML=`${SINGLE?'':'<button class="back" id="bk">← Tous les chapitres</button>'}
-  <div class="hero"><div class="big" style="color:#fff">7×8</div><div><div class="chap">Tous niveaux · calcul mental</div><h1>Tables éclair</h1><div class="best">Record : ${BEST('tables')} bonnes réponses</div></div></div>
-  <p>Le maximum de multiplications en <b>20 secondes</b> ! Tape le résultat sur le clavier, il est validé tout seul.</p>
-  <div class="sec">Tables</div><div class="chips" id="tt">${[2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" aria-pressed="${TB.tab.includes(n)}">× ${n}</button>`).join('')}</div>
-  <button class="next" id="go">C'est parti !</button>`;
+  <div class="hero"><div class="big" style="color:#fff">7×8</div><div><div class="chap">Tous niveaux · calcul mental</div><h1>Tables éclair</h1><div class="best">Records : pavé ${BEST('tables')} · écriture ${BEST('tables-ecr')} bonnes réponses</div></div></div>
+  <div class="sec">1. Tables</div><div class="chips" id="tt">${[2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" aria-pressed="${TB.tab.includes(n)}">× ${n}</button>`).join('')}</div>
+  <div class="sec">2. Choisis ton mode pour lancer la partie</div>
+  <div class="tmodes">${Object.entries(TMODE).map(([k,m])=>`<button class="next tmode" data-m="${k}">${m.lab}<small>${m.dur} secondes · ${m.d}</small></button>`).join('')}</div>`;
   if(!SINGLE)$('#bk').onclick=hub;
   $('#tt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;let t=TB.tab.includes(n)?TB.tab.filter(x=>x!==n):[...TB.tab,n];TB.tab=t.length?t.sort((a,b)=>a-b):[n];tablesMenu()};
-  $('#go').onclick=tablesPlay}
-function tablesPlay(){const T=TB.T={left:20,ok:0,n:0,errs:[],cur:null,typed:'',lock:false};SND.startMusic();clearInterval(tick);
-  $('#app').innerHTML=`<div class="top"><div class="pill">Bonnes <b id="tok">0</b></div><button class="quit" id="qt">Arrêter</button>${sndBtn()}<div class="pill"><span id="sec">20 s</span></div></div>
+  document.querySelectorAll('.tmode').forEach(b=>b.onclick=()=>{TB.mode=b.dataset.m;tablesPlay()})}
+function tablesPlay(){const MD=TMODE[TB.mode],DUR=MD.dur,T=TB.T={left:DUR,ok:0,n:0,errs:[],cur:null,typed:'',lock:false,st:[]};SND.startMusic();clearInterval(tick);const ecr=TB.mode==='ecr';
+  $('#app').innerHTML=`<div class="top"><div class="pill">Bonnes <b id="tok">0</b></div><button class="quit" id="qt">Arrêter</button>${sndBtn()}<div class="pill"><span id="sec">${DUR} s</span></div></div>
   <div class="timer"><i id="tm" style="width:100%"></i></div><div class="card"><div class="tbq" id="q"></div></div>
-  <div class="pad" id="pad">${[7,8,9,4,5,6,1,2,3].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del">⌫</button><button data-k="0">0</button><button data-k="ok" class="v">OK</button></div>`;
+  ${ecr?`<div class="hwz"><canvas id="hw"></canvas><div class="hwl">Écris le résultat ici</div></div><div class="hwb"><button class="next alt" id="hx">Effacer</button><button class="next" id="hok">Valider</button></div>`
+     :`<div class="pad" id="pad">${[7,8,9,4,5,6,1,2,3].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del">⌫</button><button data-k="0">0</button><button data-k="ok" class="v">OK</button></div>`}`;
   sndWire();$('#qt').onclick=()=>tablesEnd(1);
-  const nq=()=>{let a,b;do{a=pick(TB.tab);b=R(2,10)}while(T.cur&&T.cur[0]===a&&T.cur[1]===b);if(Math.random()<.5)[a,b]=[b,a];T.cur=[a,b];T.typed='';draw()};
+  let cv,cx,tm=null;
+  const clr=()=>{T.st=[];T.typed='';if(cx){cx.clearRect(0,0,cv.width,cv.height)}const l=document.querySelector('.hwl');if(l)l.style.display=''};
+  const nq=()=>{let a,b;do{a=pick(TB.tab);b=R(2,10)}while(T.cur&&T.cur[0]===a&&T.cur[1]===b);if(Math.random()<.5)[a,b]=[b,a];T.cur=[a,b];clr();draw()};
   const draw=(c)=>{const q=$('#q');if(!q)return;q.className='tbq'+(c?' '+c:'');q.innerHTML=`${T.cur[0]} × ${T.cur[1]} = <u>${T.typed||'&nbsp;'}</u>`};
-  const check=()=>{if(T.lock||!T.typed)return;const v=T.cur[0]*T.cur[1],good=+T.typed===v;T.n++;T.lock=true;
-    if(good){T.ok++;SND.play('ok');$('#tok').textContent=T.ok;draw('ok');setTimeout(()=>{T.lock=false;if(TB.T===T&&T.left>0)nq()},180)}
-    else{SND.play('ko');T.errs.push(`${T.cur[0]} × ${T.cur[1]} = ${v} (tu as tapé ${T.typed})`);T.typed=String(v);draw('ko');setTimeout(()=>{T.lock=false;if(TB.T===T&&T.left>0)nq()},700)}};
+  const check=()=>{if(T.lock||!T.typed)return;clearTimeout(tm);const v=T.cur[0]*T.cur[1],good=+T.typed===v;T.n++;T.lock=true;
+    if(good){T.ok++;SND.play('ok');$('#tok').textContent=T.ok;draw('ok');setTimeout(()=>{T.lock=false;if(TB.T===T&&T.left>0)nq()},ecr?350:180)}
+    else{SND.play('ko');T.errs.push(`${T.cur[0]} × ${T.cur[1]} = ${v} (${ecr?'lu':'tu as tapé'} : ${T.typed})`);T.typed=String(v);draw('ko');setTimeout(()=>{T.lock=false;if(TB.T===T&&T.left>0)nq()},900)}};
+  if(ecr){cv=$('#hw');const fit=()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx=cv.getContext('2d');cx.scale(d,d);cx.lineWidth=7;cx.lineCap=cx.lineJoin='round';cx.strokeStyle='#2b1a12'};fit();
+    let cur=null;const P=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+    const read=()=>{if(!T.st.length||T.lock)return;T.typed=HW.read(T.st);draw();if(T.typed.length>=String(T.cur[0]*T.cur[1]).length)check()};
+    cv.onpointerdown=e=>{if(T.lock)return;e.preventDefault();cv.setPointerCapture(e.pointerId);clearTimeout(tm);cur=[P(e)];T.st.push(cur);document.querySelector('.hwl').style.display='none';cx.beginPath();cx.moveTo(...cur[0]);cx.lineTo(cur[0][0]+.1,cur[0][1]);cx.stroke()};
+    cv.onpointermove=e=>{if(!cur)return;e.preventDefault();const p=P(e),q=cur[cur.length-1];cur.push(p);cx.beginPath();cx.moveTo(...q);cx.lineTo(...p);cx.stroke()};
+    cv.onpointerup=cv.onpointercancel=()=>{if(!cur)return;cur=null;clearTimeout(tm);tm=setTimeout(read,700)};
+    $('#hx').onclick=()=>{if(T.lock)return;clearTimeout(tm);clr();draw()};$('#hok').onclick=()=>{clearTimeout(tm);if(T.st.length&&!T.lock){T.typed=HW.read(T.st);check()}}}
   const key=k=>{if(T.lock||TB.T!==T)return;if(k==='del'){T.typed=T.typed.slice(0,-1);return draw()}if(k==='ok')return check();
     if(T.typed.length>=3)return;T.typed+=k;draw();if(T.typed.length>=String(T.cur[0]*T.cur[1]).length)check()};
-  $('#pad').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
+  if(!ecr)$('#pad').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
   document.onkeydown=e=>{if(TB.T!==T)return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter')key('ok')};
-  tick=setInterval(()=>{if(TB.T!==T)return;T.left-=.25;const t=$('#tm');if(t)t.style.width=Math.max(0,T.left/20*100)+'%';const s=$('#sec');if(s)s.textContent=Math.ceil(Math.max(0,T.left))+' s';
+  tick=setInterval(()=>{if(TB.T!==T)return;T.left-=.25;const t=$('#tm');if(t)t.style.width=Math.max(0,T.left/DUR*100)+'%';const s=$('#sec');if(s)s.textContent=Math.ceil(Math.max(0,T.left))+' s';
     {const sc=Math.ceil(T.left);if(sc<=5&&sc>0&&sc!==T.ls){T.ls=sc;SND.play('tick')}}if(T.left<=0)tablesEnd()},250);
   nq()}
-function tablesEnd(quit){clearInterval(tick);const T=TB.T;if(!T)return;TB.T=null;document.onkeydown=null;SND.stopMusic();
-  const rec=T.ok>BEST('tables');if(rec&&!quit)setBest('tables',T.ok);SND.play(rec?'rec':'end');
-  const p=T.ok>=15?90:T.ok>=10?70:T.ok>=6?50:20,c=compOf(T.errs.length>T.ok?Math.min(p,20):p);
+function tablesEnd(quit){clearInterval(tick);const T=TB.T;if(!T)return;TB.T=null;document.onkeydown=null;SND.stopMusic();const MD=TMODE[TB.mode],th=MD.th;
+  if(T.n>0)sendScore('Tables éclair - '+(TB.mode==='ecr'?'écriture':'pavé')+' (×'+TB.tab.join(',')+')',T.ok,MD.dur-Math.max(0,T.left),{bonnes:T.ok,questions:T.n,reussite:Math.round(100*T.ok/T.n),niveau:'',abandon:quit?1:0});
+  const rec=T.ok>BEST(MD.rec);if(rec&&!quit)setBest(MD.rec,T.ok);SND.play(rec?'rec':'end');
+  const p=T.ok>=th[0]?90:T.ok>=th[1]?70:T.ok>=th[2]?50:20,c=compOf(T.errs.length>T.ok?Math.min(p,20):p);
   $('#app').innerHTML=`<div class="res"><h2>${quit?'Partie arrêtée':rec?'Nouveau record !':'Temps écoulé !'}</h2>
-  <div class="hero"><div class="big">${T.ok}</div><div>bonne${T.ok>1?'s':''} réponse${T.ok>1?'s':''} en 20 s · ${T.errs.length} erreur${T.errs.length>1?'s':''}</div></div>
-  <div class="comp"><span class="dot" style="background:${c[2]}"></span><div><b>${c[1]}</b><br><small>Repères : 15 et plus → très satisfaisant ; 10 à 14 → satisfaisant ; 6 à 9 → fragile ; moins de 6 → insuffisant</small></div></div>
+  <div class="hero"><div class="big">${T.ok}</div><div>bonne${T.ok>1?'s':''} réponse${T.ok>1?'s':''} en ${MD.dur} s (${MD.lab.slice(3).toLowerCase()}) · ${T.errs.length} erreur${T.errs.length>1?'s':''}</div></div>
+  <div class="comp"><span class="dot" style="background:${c[2]}"></span><div><b>${c[1]}</b><br><small>Repères en ${MD.dur} s : ${th[0]} et plus → très satisfaisant ; ${th[1]} à ${th[0]-1} → satisfaisant ; ${th[2]} à ${th[1]-1} → fragile ; moins de ${th[2]} → insuffisant</small></div></div>
   ${T.errs.length?`<div class="sec dark">À revoir</div><ul>${T.errs.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>
-  <button class="next" id="re">Rejouer</button><button class="next alt" id="mn">Choisir les tables</button>${SINGLE?'':'<button class="next alt" id="hb">Autres jeux</button>'}`;
+  <button class="next" id="re">Rejouer</button><button class="next alt" id="mn">Changer de tables ou de mode</button>${SINGLE?'':'<button class="next alt" id="hb">Autres jeux</button>'}`;
   $('#re').onclick=tablesPlay;$('#mn').onclick=tablesMenu;if(!SINGLE)$('#hb').onclick=hub}
-function compBlock(r,g){const n=r.na||0,p=n?Math.round(100*r.ok/n):0,c=compOf(p);
+function compBlock(r,g){const n=r.na||0,p=n?Math.round(100*r.ok/n):0;let c=compOf(p),note='';
+  if(n<8){c=[0,'Non évalué','#9e9e9e'];note=' · réponds à au moins 8 questions pour être évalué'}
+  else if(c[0]===85&&r.lv<3){c=COMPL[1];note=' · atteins le niveau 3 pour obtenir « très satisfaisant »'}
   const ths=Object.entries(r.th||{});
-  return `<div class="comp"><span class="dot" style="background:${c[2]}"></span><div><b>Niveau de compétence : ${c[1]}</b><br><small>${p} % de réussite sur ${n} question${n>1?'s':''} · niveau atteint : ${r.lv}/3${n<6?' · trop peu de questions pour être fiable':''}</small></div></div>
-  ${ths.length>1?`<div class="compth">${ths.map(([k,v])=>{const q=compOf(Math.round(100*v.ok/v.n));return `<span><i style="background:${q[2]}"></i>${g.themes[k]||k} : ${v.ok}/${v.n} (${q[1].toLowerCase()})</span>`}).join('')}</div>`:''}`}
+  return `<div class="comp"><span class="dot" style="background:${c[2]}"></span><div><b>Niveau de compétence : ${c[1]}</b><br><small>${p} % de réussite sur ${n} question${n>1?'s':''} · niveau atteint : ${r.lv}/3${note}</small></div></div>
+  ${ths.length>1?`<div class="compth">${ths.map(([k,v])=>{const q=v.n<3?[0,'pas assez de questions','#9e9e9e']:compOf(Math.round(100*v.ok/v.n));return `<span><i style="background:${q[2]}"></i>${g.themes[k]||k} : ${v.ok}/${v.n} (${q[1].toLowerCase()})</span>`}).join('')}</div>`:''}`}
 if(typeof window!=='undefined')window.__J={GAMES,makeQ};
 if(SINGLE==='tables')tablesMenu();else if(SINGLE)menu(GAMES.find(g=>g.id===SINGLE));else hub();
 
