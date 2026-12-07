@@ -29,7 +29,10 @@
     try { localStorage.setItem(cle, JSON.stringify(valeur)); } catch (e) {}
   }
 
-  function eleve() { return lire(CLE_ELEVE, null); }
+  // seul un élève vérifié par le serveur compte (les anciennes saisies non vérifiées sont redemandées)
+  function eleve() { const e = lire(CLE_ELEVE, null); return e && e.verifie ? e : null; }
+  // joueur hors de mes classes : il joue librement, rien n'est envoyé
+  function estInvite() { const e = lire(CLE_ELEVE, null); return !!(e && e.invite); }
 
   // ---------- Fenêtre de saisie du nom ----------
   let fenetreOuverte = null;
@@ -47,29 +50,57 @@
         '<form style="background:#fff;color:#222;border-radius:14px;padding:22px;width:100%;max-width:360px;' +
         'box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:17px">' +
         '<h2 style="margin:0 0 6px;font-size:21px">Qui joue ?</h2>' +
-        '<p style="margin:0 0 16px;font-size:14px;color:#555">Tes scores seront envoyés à ton professeur.</p>' +
+        '<p style="margin:0 0 16px;font-size:14px;color:#555">Tu es en ' + CLASSES.join(', ') + ' ? Écris ton vrai prénom et ton nom : tes scores sont envoyés à ton professeur. Les pseudos ne sont pas acceptés.</p>' +
         champ('Prénom', 'prenom', actuel.prenom) +
         champ('Nom', 'nomFamille', actuel.nomFamille) +
         '<label style="display:block;margin-bottom:18px">Classe<br>' +
         '<select name="classe" required style="' + styleChamp() + '">' +
         '<option value="">— choisir —</option>' + optionsClasses + '</select></label>' +
+        '<p class="jm-msg" style="color:#c62828;font-size:15px;margin:0 0 12px;min-height:0"></p>' +
         '<button type="submit" style="width:100%;padding:13px;font-size:18px;border:0;border-radius:10px;' +
-        'background:#2563eb;color:#fff;font-weight:bold">Valider</button></form>';
+        'background:#2563eb;color:#fff;font-weight:bold">Valider</button>' +
+        '<button type="button" class="jm-invite" style="width:100%;margin-top:10px;padding:11px;font-size:15px;border:1px solid #bbb;' +
+        'border-radius:10px;background:#fff;color:#333">Je ne suis pas dans ces classes : jouer sans envoyer mes scores</button></form>';
       document.body.appendChild(fond);
 
-      fond.querySelector('form').addEventListener('submit', function (ev) {
+      const msg = fond.querySelector('.jm-msg');
+      fond.querySelector('.jm-invite').addEventListener('click', function () {
+        ecrire(CLE_ELEVE, { invite: true });
+        fond.remove();
+        fenetreOuverte = null;
+        try { window.dispatchEvent(new Event('jm-eleve')); } catch (er) {}
+        resolve(null);
+      });
+      const btn = fond.querySelector('button[type=submit]');
+      fond.querySelector('form').addEventListener('submit', async function (ev) {
         ev.preventDefault();
         const f = ev.target;
         const prenom = f.prenom.value.trim();
         const nomFamille = f.nomFamille.value.trim().toUpperCase();
         const classe = f.classe.value;
         if (!prenom || !nomFamille || !classe) return;
-        const e = { prenom: prenom, nomFamille: nomFamille, classe: classe };
-        ecrire(CLE_ELEVE, e);
-        fond.remove();
-        try { window.dispatchEvent(new Event('jm-eleve')); } catch (er) {}
-        fenetreOuverte = null;
-        resolve(e);
+        if (!navigator.onLine) { msg.textContent = 'Connecte-toi à internet pour t\'inscrire (une seule fois).'; return; }
+        btn.disabled = true; btn.textContent = 'Vérification…'; msg.textContent = '';
+        try {
+          const q = '?verif=1&classe=' + encodeURIComponent(classe) + '&nom=' + encodeURIComponent(nomFamille) +
+            '&prenom=' + encodeURIComponent(prenom);
+          const r = await (await fetch(URL_SCRIPT + q)).json();
+          if (!r.trouve) {
+            msg.textContent = 'Je ne trouve pas « ' + prenom + ' ' + nomFamille + ' » en ' + classe +
+              '. Écris ton vrai prénom et ton nom comme sur la liste de la classe.';
+            return;
+          }
+          const e = { prenom: r.prenom, nomFamille: r.nom, classe: classe, verifie: true };
+          ecrire(CLE_ELEVE, e);
+          fond.remove();
+          fenetreOuverte = null;
+          try { window.dispatchEvent(new Event('jm-eleve')); } catch (er) {}
+          resolve(e);
+        } catch (er) {
+          msg.textContent = 'Vérification impossible pour le moment. Réessaie dans un instant.';
+        } finally {
+          btn.disabled = false; btn.textContent = 'Valider';
+        }
       });
     });
     return fenetreOuverte;
@@ -115,11 +146,15 @@
   async function envoyerScore(jeu, score, duree, extra) {
     extra = extra || {};
     let e = eleve();
+    if (!e && estInvite()) return; // invité : pas d'envoi
     if (!e) e = await demanderEleve();
+    if (!e) return;
     const file = lire(CLE_FILE, []);
     file.push({
       id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
       nom: e.nomFamille + ' ' + e.prenom,
+      nomFamille: e.nomFamille,
+      prenom: e.prenom,
       classe: e.classe,
       jeu: String(jeu),
       score: Number(score),
@@ -137,12 +172,12 @@
 
   // Au chargement : demander le nom si besoin, et envoyer ce qui attend
   function demarrer() {
-    if (!eleve()) demanderEleve();
+    if (!eleve() && !estInvite()) demanderEleve();
     viderFile();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
   else demarrer();
   window.addEventListener('online', viderFile);
 
-  window.JeuxScores = { envoyerScore: envoyerScore, changerEleve: demanderEleve, eleve: eleve };
+  window.JeuxScores = { envoyerScore: envoyerScore, changerEleve: demanderEleve, eleve: eleve, estInvite: estInvite };
 })();

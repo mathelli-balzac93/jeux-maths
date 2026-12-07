@@ -2120,7 +2120,7 @@ function colors(g){const r=document.documentElement.style;r.setProperty('--bg',g
 const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function sendScore(jeu,score,duree,extra){try{const S=window.JeuxScores;if(S)S.envoyerScore(jeu,score,duree,extra)}catch(e){}}
 function whoBar(){const S=window.JeuxScores;if(!S)return '';const e=S.eleve();
-  return `<div class="who">${e?`👤 ${escH(e.prenom)} ${escH(e.nomFamille)} · ${escH(e.classe)}`:'👤 Élève non renseigné'}<button id="who">${e?'Ce n\'est pas moi':'Me présenter'}</button></div>`}
+  return `<div class="who">${e?`👤 ${escH(e.prenom)} ${escH(e.nomFamille)} · ${escH(e.classe)}`:S.estInvite&&S.estInvite()?'👤 Invité · scores non envoyés':'👤 Élève non renseigné'}<button id="who">${e?'Ce n\'est pas moi':S.estInvite&&S.estInvite()?'Je suis dans une de ces classes':'Me présenter'}</button></div>`}
 function wireWho(){const b=$('#who');if(b)b.onclick=()=>window.JeuxScores.changerEleve().then(()=>{const w=document.querySelector('.who');if(w){w.outerHTML=whoBar();wireWho()}})}
 if(typeof window!=='undefined')window.addEventListener('jm-eleve',()=>{const w=document.querySelector('.who');if(w){w.outerHTML=whoBar();wireWho()}});
 function hub(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
