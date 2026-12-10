@@ -9,7 +9,8 @@
 <style>
 :root{--bg1:#1f3c88;--bg2:#0b1d4d;--ink:#14213d;--card:#fffaf0;--gold:#ffc93c;--ok:#2e7d32;--ko:#c62828;--muted:#5c677d}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;font-family:Fredoka,"Segoe UI",Arial,sans-serif;color:#fff;background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed}
+html,body{margin:0;min-height:100%;font-family:Fredoka,"Segoe UI",Arial,sans-serif;color:#fff;background:transparent}
+body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;background:linear-gradient(160deg,var(--bg1),var(--bg2));pointer-events:none}
 button,select{font:inherit}
 html{background:var(--bg2);min-height:100%}
 #app{max-width:640px;margin:0 auto;padding:max(14px,calc(env(safe-area-inset-top,0px) + 8px)) max(14px,env(safe-area-inset-right,0px)) max(40px,calc(env(safe-area-inset-bottom,0px) + 24px)) max(14px,env(safe-area-inset-left,0px))}
