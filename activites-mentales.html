@@ -11,7 +11,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;font-family:Fredoka,"Segoe UI",Arial,sans-serif;color:#fff;background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed}
 button,select{font:inherit}
-#app{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+html{background:var(--bg2);min-height:100%}
+#app{max-width:640px;margin:0 auto;padding:max(14px,calc(env(safe-area-inset-top,0px) + 8px)) max(14px,env(safe-area-inset-right,0px)) max(40px,calc(env(safe-area-inset-bottom,0px) + 24px)) max(14px,env(safe-area-inset-left,0px))}
 h1{font-size:28px;margin:4px 0 2px}
 .sub{opacity:.8;margin:0 0 14px;font-size:15px}
 .back{background:none;border:0;color:#fff;opacity:.85;font-size:15px;padding:4px 0;cursor:pointer}
