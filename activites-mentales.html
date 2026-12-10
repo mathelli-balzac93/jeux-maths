@@ -60,6 +60,9 @@ table.conv tr.sub th{font-weight:400;font-size:11px;color:var(--muted)}
 .who{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;margin:0 0 12px;font-weight:600;font-size:15px}
 .who button{border:0;border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink);font:600 13px Fredoka,sans-serif;cursor:pointer;white-space:nowrap}
 .note{font-size:13px;opacity:.75;margin-top:14px;line-height:1.4}
+.ex{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;margin-top:10px;text-align:left;font-weight:400;font-size:17px;line-height:1.45}
+.ex b{font-weight:700}.exd>div{margin:4px 0 0 10px}.exm{margin-top:8px}.exp{margin-top:8px;color:#b45309;font-weight:600}
+details.cx{margin-top:6px}details.cx summary{cursor:pointer;font-weight:600;color:var(--ink);opacity:.8}
 </style>
 </head>
 <body>
@@ -137,6 +140,7 @@ function options(it,pool){const a=it[1],q=it[0],set=new Set([a]),out=[a];
   const yn=['Oui','Non'];if(yn.includes(a)){add(yn.find(x=>x!==a));return shuffle(out)}
   const co=a.match(/^\(([^;]+) ; ([^)]+)\)$/);
   if(co){const neg=x=>x.startsWith('−')?x.slice(1):(x==='0'?'0':'−'+x);[[neg(co[1]),co[2]],[co[1],neg(co[2])],[co[2],co[1]],[neg(co[1]),neg(co[2])]].forEach(([u,v])=>add(`(${u} ; ${v})`))}
+  const et=a.match(/^(\d+) et (\d+)$/);if(et){const k=+et[1];[[k-1,k],[k+1,k+2],[k-2,k-1],[k+2,k+3]].filter(x=>x[0]>=0).forEach(x=>add(`${x[0]} et ${x[1]}`));return shuffle(out)}
   const p=parseNum(a);
   if(p&&!co){const st=p.dec?Math.pow(10,-p.dec):1,dix=/10|conversion|=\s*…|…/i.test(q),rel=/−/.test(q);
     const cand=shuffle([p.v+st,p.v-st,p.v+10*st,p.v-10*st,p.v+2*st,p.v-2*st].concat(dix?[p.v*10,p.v/10]:[]).concat(rel?[-p.v]:[])).filter(x=>(p.v>=0&&!rel?x>=0:true)&&Math.abs(x)<1e9);
@@ -150,6 +154,346 @@ function convTable(th,q){if(!/^Conversions/.test(th))return '';
     return `<table class="conv"><tr>${V.map(u=>`<th colspan="3">${u}</th>`).join('')}</tr><tr class="sub">${L.map(x=>`<th>${x}</th>`).join('')}</tr></table>`}
   const U=/masses/.test(th)?(/(^|[^a-z])(k|h|da|d|c|m)?L\b/.test(q)?["kL","hL","daL","L","dL","cL","mL"]:["kg","hg","dag","g","dg","cg","mg"]):["km","hm","dam","m","dm","cm","mm"];
   return `<table class="conv"><tr>${U.map(u=>`<th>${u}</th>`).join('')}</tr><tr>${U.map(()=>'<td>&nbsp;</td>').join('')}</tr></table>`}
+
+// ---------- corrections expliquées (activités mentales) ----------
+const EX=(()=>{
+const SP=/[\s  ]/g;
+const N=s=>{const m=String(s).replace(SP,'').replace(/−/g,'-').replace(/,/g,'.').match(/^[+-]?\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN};
+const F=v=>{let r=Math.round(v*1e9)/1e9;if(Object.is(r,-0))r=0;let s=Math.abs(r).toFixed(9).replace(/\.?0+$/,'');let [e,d]=s.split('.');if(e.length>=4)e=e.replace(/\B(?=(\d{3})+(?!\d))/g,' ');return (r<0?'−':'')+e+(d?','+d:'')};
+const P=v=>v<0?'('+F(v)+')':F(v);           // relatif entre parenthèses s'il est négatif
+const S=v=>(v<0?'(':'(+')+F(v)+')';         // relatif toujours avec son signe
+const g=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+const fr=(n,d)=>{if(d<0){n=-n;d=-d}const k=g(n,d)||1;n/=k;d/=k;return d===1?F(n):(n<0?'−':'')+`{${Math.abs(n)}/${d}}`};
+const FR=/\{(\d+)\/(\d+)\}/g;
+const fracs=s=>[...String(s).matchAll(FR)].map(m=>[+m[1],+m[2]]);
+const nums=s=>(String(s).match(/[−-]?\d+(?:[   ]\d{3})*(?:,\d+)?/g)||[]).map(N);
+const SUP={'⁰':0,'¹':1,'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6,'⁷':7,'⁸':8,'⁹':9};
+const supN=s=>{const neg=/⁻/.test(s);const v=+[...s].filter(c=>c in SUP).map(c=>SUP[c]).join('');return neg?-v:v};
+const toSup=n=>(n<0?'⁻':'')+String(Math.abs(n)).split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
+
+// --- calcul pas à pas avec les priorités ---
+function tok(str){const t=[];let i=0;str=String(str);
+  while(i<str.length){const c=str[i],rest=str.slice(i);
+    if(/[\s  ]/.test(c)){i++;continue}
+    let m;
+    if(c==='('&&(m=rest.match(/^\(\s*([+−-])\s*(\d+(?:,\d+)?)\s*\)/))){const v=N(m[2])*(m[1]==='+'?1:-1);t.push({n:v,lit:m[0].replace(SP,'').replace('-','−')});i+=m[0].length;continue}
+    if(c==='('||c===')'){t.push({o:c});i++;continue}
+    if(/[²³]/.test(c)){t.push({o:c});i++;continue}
+    if((m=rest.match(/^\d+(?:[   ]\d{3}(?!\d))*(?:,\d+)?/))){t.push({n:N(m[0])});i+=m[0].length;continue}
+    if(/[−+-]/.test(c)){const pv=t[t.length-1];if(!pv||pv.o==='('){m=rest.slice(1).match(/^\s*(\d+(?:,\d+)?)/);if(m){t.push({n:N(m[1])*(c==='+'?1:-1)});i+=1+m[0].length;continue}}
+      t.push({o:c==='+'?'+':'−'});i++;continue}
+    if(/[×*]/.test(c)){t.push({o:'×'});i++;continue}
+    if(/[÷/:]/.test(c)){t.push({o:'÷'});i++;continue}
+    return null}
+  return t}
+function show(t){let s='';t.forEach((x,i)=>{const pv=t[i-1];
+  if(x.n!=null){const txt=x.lit||(x.n<0&&pv&&pv.n==null&&pv.o!=='('?'('+F(x.n)+')':F(x.n));s+=(s&&!s.endsWith('(')?' ':'')+txt}
+  else if(x.o==='('){s+=(s&&!s.endsWith('(')?' ':'')+'('}
+  else if(x.o===')'||x.o==='²'||x.o==='³')s+=x.o;
+  else s+=' '+x.o});return s}
+function calc(str){const t=tok(str);if(!t||!t.length)return null;const steps=[show(t)];
+  for(let it=0;it<40;it++){
+    if(t.length===1&&t[0].n!=null)return {steps,v:t[0].n};
+    let j=t.findIndex(x=>x.o===')'),i=-1;
+    if(j>=0){for(let k=j-1;k>=0;k--)if(t[k].o==='('){i=k;break}if(i<0)return null}
+    const a=j>=0?i+1:0,b=j>=0?j-1:t.length-1;
+    if(j>=0&&b===a&&t[a].n!=null){t.splice(j,1);t.splice(i,1);delete t[i].lit;continue}
+    let k=-1;
+    for(let q=a;q<=b;q++)if(t[q].o==='²'||t[q].o==='³'){k=q;break}
+    if(k>=0){const x=t[k-1];if(!x||x.n==null)return null;t.splice(k-1,2,{n:Math.pow(x.n,t[k].o==='²'?2:3)})}
+    else{for(let q=a;q<=b;q++)if(t[q].o==='×'||t[q].o==='÷'){k=q;break}
+      if(k<0)for(let q=a+1;q<=b;q++)if(t[q].o==='+'||t[q].o==='−'){k=q;break}
+      if(k<0)return null;const x=t[k-1],y=t[k+1];if(!x||!y||x.n==null||y.n==null)return null;
+      const o=t[k].o,v=o==='×'?x.n*y.n:o==='÷'?x.n/y.n:o==='+'?x.n+y.n:x.n-y.n;t.splice(k-1,3,{n:v})}
+    // parenthèses devenues inutiles
+    for(let q=1;q<t.length-1;q++)if(t[q].n!=null&&!t[q].lit&&t[q-1].o==='('&&t[q+1].o===')'){t.splice(q+1,1);t.splice(q-1,1);q=0}
+    steps.push(show(t))}
+  return null}
+const ligne=st=>st.map((x,i)=>i?'= '+x:x);
+const subst=(e,vars)=>{e=e.replace(/(\d)\s*(?=[a-zA-Zℓ(])/g,'$1 × ');return [...e].map(c=>c in vars?(vars[c]<0?'('+F(vars[c])+')':F(vars[c])):c).join('')};
+
+// --- conversions ---
+const U={km:[1e3,'L'],hm:[100,'L'],dam:[10,'L'],m:[1,'L'],dm:[.1,'L'],cm:[.01,'L'],mm:[.001,'L'],
+  kg:[1e3,'M'],hg:[100,'M'],dag:[10,'M'],g:[1,'M'],dg:[.1,'M'],cg:[.01,'M'],mg:[.001,'M'],
+  kL:[1e3,'C'],hL:[100,'C'],daL:[10,'C'],L:[1,'C'],dL:[.1,'C'],cL:[.01,'C'],mL:[.001,'C'],
+  'm³':[1e3,'C'],'dm³':[1,'C'],'cm³':[.001,'C'],'mm³':[1e-6,'C']};
+const rel=f=>f>=1?'× '+F(f):'÷ '+F(1/f);
+
+// --- méthodes et pièges par thème ---
+const M={
+'Tables de multiplication':['Connaître ses tables par cœur. Une division se vérifie par une multiplication : 72 ÷ 8 = 9 car 8 × 9 = 72.','Réviser en priorité les tables de 6, 7, 8 et 9.'],
+'Ajouter, soustraire 9, 11, 99…':['Arrondir au nombre rond le plus proche, puis corriger : + 99 = + 100 − 1 ; − 31 = − 30 − 1.','Ne pas oublier la correction à la fin (le « − 1 » ou le « + 1 »).'],
+'Priorités opératoires':['On calcule d\'abord les parenthèses, puis les × et ÷, puis les + et − de gauche à droite.','Ne jamais calculer simplement de gauche à droite : 3 + 6 × 2 = 15, pas 18.'],
+'Multiplier, diviser par 10, 100, 1 000':['× 10, 100, 1 000 : la virgule se décale de 1, 2, 3 rangs vers la droite. ÷ : vers la gauche. On ajoute des 0 si besoin.','Compter les zéros : 100 a deux zéros donc 2 rangs.'],
+'Comparer des relatifs':['Un positif est plus grand qu\'un négatif. Entre deux négatifs, le plus grand est celui le plus proche de 0.','−3 > −8 : avec les négatifs, c\'est l\'inverse des distances à zéro.'],
+'Conversions de longueurs':['Utilise le tableau km | hm | dam | m | dm | cm | mm : chaque colonne vaut 10 fois la suivante.','Vers une unité plus petite on multiplie, vers une plus grande on divise.'],
+'Additionner des relatifs':['Même signe : on ajoute les distances à zéro et on garde le signe. Signes contraires : on soustrait les distances et on prend le signe du nombre le plus loin de zéro.','(−7) + (−13) donne un nombre négatif, pas positif.'],
+'Critères de divisibilité':['Par 2 : chiffre des unités pair. Par 5 : 0 ou 5. Par 10 : 0. Par 3 (ou 9) : somme des chiffres divisible par 3 (ou 9). Par 4 : le nombre formé par les deux derniers chiffres est divisible par 4.','Pour 3 et 9, on regarde la somme des chiffres, pas le dernier chiffre.'],
+'Proportionnalité':['Cherche le prix d\'une unité (division), puis multiplie. Ou utilise un rapport simple entre les quantités.','Vérifie que le résultat est cohérent : plus de quantité → plus cher.'],
+'Pourcentages':['p % de N = N × p ÷ 100. Repères : 50 % = moitié, 25 % = quart, 10 % = ÷ 10, 1 % = ÷ 100.','75 % = 3 quarts : on divise par 4 puis on multiplie par 3.'],
+'Soustraire des relatifs':['Soustraire un nombre, c\'est ajouter son opposé : a − b = a + (−b). Puis on applique la règle de l\'addition.','On change l\'opération ET le signe du deuxième nombre.'],
+'Symétrique d\'un point par rapport à l\'origine':['Le symétrique de A(x ; y) par rapport à l\'origine est A\'(−x ; −y) : on change le signe des deux coordonnées.','Les deux coordonnées changent de signe, pas une seule.'],
+'Fraction d\'une quantité':['{a/b} de N : on divise N par b, puis on multiplie par a.','On divise par le dénominateur (en bas), on multiplie par le numérateur (en haut).'],
+'Doubles et moitiés':['Sépare la partie entière et la partie décimale, calcule le double (ou la moitié) de chacune puis ajoute.','Attention aux retenues entre la partie décimale et la partie entière.'],
+'Conversions de masses et contenances':['Tableau kg | hg | dag | g | dg | cg | mg (ou kL … mL) : chaque colonne vaut 10 fois la suivante.','Vers une unité plus petite on multiplie, vers une plus grande on divise.'],
+'Périmètres et aires':['Rectangle : P = 2 × (L + ℓ), A = L × ℓ. Carré : P = 4 × c, A = c × c. Triangle équilatéral : P = 3 × c.','Le périmètre est en cm, l\'aire en cm² : ne pas les confondre.'],
+'Fractions égales':['On multiplie (ou divise) le numérateur et le dénominateur par le même nombre.','Le nombre par lequel on passe du dénominateur au nouveau dénominateur sert aussi pour le numérateur.'],
+'Comparer des fractions':['Même dénominateur : on compare les numérateurs. Sinon on met au même dénominateur. Une fraction est plus petite que 1 si son numérateur est plus petit que son dénominateur.','{1/4} n\'est pas plus grand que {1/3} : un dénominateur plus grand donne des parts plus petites.'],
+'Simplifier une fraction':['On divise le numérateur et le dénominateur par leur plus grand diviseur commun.','« Au maximum » : vérifie qu\'on ne peut plus simplifier à la fin.'],
+'Durées':['1 h = 60 min et 1 min = 60 s. On compte les paquets de 60.','Les durées ne sont pas décimales : 1,5 h = 1 h 30 min, pas 1 h 50 min.'],
+'Angles complémentaires et supplémentaires':['Complémentaires : la somme fait 90°. Supplémentaires : la somme fait 180°.','Complémentaire → 90°, supplémentaire → 180°.'],
+'Angles d\'un triangle':['La somme des trois angles d\'un triangle vaut 180°. Isocèle : les deux angles à la base sont égaux. Rectangle : un angle vaut 90°.','Dans un triangle rectangle, les deux autres angles font 90° ensemble.'],
+'Multiples':['On divise N par k pour trouver combien de fois k « tient » dans N, puis on prend le multiple suivant.','« Supérieur à N » : le résultat doit être strictement plus grand que N.'],
+'Fractions et décimaux':['0,7 = 7 dixièmes = {7/10} ; 0,25 = 25 centièmes = {25/100}, puis on simplifie.','Penser à simplifier la fraction obtenue.'],
+'Calculer une expression':['On remplace la lettre par sa valeur (en rajoutant le signe ×), puis on respecte les priorités.','6x veut dire 6 × x, et x² veut dire x × x (pas 2 × x).'],
+'Aires du triangle et du parallélogramme':['Parallélogramme : A = base × hauteur. Triangle : A = base × hauteur ÷ 2.','Ne pas oublier le « ÷ 2 » pour le triangle.'],
+'Sommes algébriques':['On calcule de gauche à droite (ou on regroupe les positifs d\'un côté, les négatifs de l\'autre).','Chaque signe appartient au nombre qui le suit.'],
+'Programmes de calcul':['On applique les étapes une par une, dans l\'ordre, en partant du nombre choisi.','Le carré d\'un nombre, c\'est ce nombre multiplié par lui-même.'],
+'Arrondis':['On regarde le chiffre juste après le rang demandé : de 0 à 4 on garde, de 5 à 9 on augmente de 1.','Dixième = 1 chiffre après la virgule, centième = 2 chiffres.'],
+'Additionner des fractions (même dénominateur)':['Même dénominateur : on ajoute (ou soustrait) les numérateurs et on garde le dénominateur. Puis on simplifie.','On n\'additionne jamais les dénominateurs.'],
+'Angles et parallèles':['Avec deux droites parallèles, les angles alternes-internes sont égaux, les angles correspondants aussi. Deux angles qui forment un angle plat font 180° ensemble.','Alterne-interne et correspondant : même mesure ; angle plat : 180°.'],
+'Utiliser une formule':['On remplace chaque lettre par sa valeur, puis on calcule en respectant les priorités.','La multiplication passe avant l\'addition.'],
+'Tester une égalité':['On calcule séparément chaque membre en remplaçant la lettre. Si on trouve le même résultat, l\'égalité est vraie.','Calculer les deux membres, pas un seul.'],
+'Carrés':['n² = n × n. Pour trouver le nombre dont le carré est donné, on cherche n tel que n × n donne ce nombre.','20² = 20 × 20 = 400, pas 20 × 2 = 40.'],
+'Réduire une expression':['On regroupe les termes en x², les termes en x, puis les nombres seuls. 7 × 3x = 21x.','On ne peut pas additionner des x avec des nombres seuls.'],
+'Développer':['k(a + b) = k × a + k × b : on multiplie le facteur par chaque terme de la parenthèse.','Multiplier aussi le deuxième terme de la parenthèse.'],
+'Équations':['On isole x : ce qui est ajouté passe en soustraction, ce qui multiplie passe en division (on fait la même opération des deux côtés).','On peut vérifier en remplaçant x par la solution.'],
+'Additionner des fractions':['On met les fractions au même dénominateur, puis on ajoute (ou soustrait) les numérateurs. On simplifie à la fin.','On n\'additionne jamais les dénominateurs.'],
+'Volume du pavé et du cube':['Pavé : V = L × ℓ × h. Cube : V = c × c × c.','Un volume s\'exprime en cm³.'],
+'Conversions de volumes':['1 L = 1 dm³ et 1 mL = 1 cm³. Dans le tableau des volumes, chaque unité vaut 1 000 fois la suivante.','Entre m³, dm³, cm³ : on multiplie ou divise par 1 000, pas par 10.'],
+'Cercle et disque':['Périmètre = π × diamètre = 2 × π × rayon. Aire = π × rayon × rayon.','Pour l\'aire, il faut le rayon : si on a le diamètre, on le divise par 2.'],
+'Quatrième proportionnelle':['On trouve le coefficient de proportionnalité (ou le rapport entre les deux nombres connus de la même ligne), puis on multiplie.','Vérifie avec un rapport simple : si on double d\'un côté, on double de l\'autre.'],
+'Probabilités':['Probabilité = nombre de cas favorables ÷ nombre total de cas. Probabilité de l\'événement contraire = 1 − p.','Le total, c\'est toutes les issues (toutes les boules).'],
+'Moyenne':['Moyenne = somme des valeurs ÷ nombre de valeurs.','Bien compter le nombre de valeurs.'],
+'Égalité de Pythagore':['L\'hypoténuse est le côté opposé à l\'angle droit (le plus long). Égalité : hypoténuse² = somme des carrés des deux autres côtés.','L\'hypoténuse ne contient jamais le sommet de l\'angle droit.'],
+'Multiplier des relatifs':['On multiplie les distances à zéro. Signe : deux nombres de même signe → positif ; de signes contraires → négatif.','(−7) × (−3) est positif.'],
+'Diviser des relatifs':['On divise les distances à zéro. Signe : même règle que pour la multiplication.','(−35) ÷ (−7) est positif.'],
+'Multiplier des fractions':['On multiplie les numérateurs entre eux et les dénominateurs entre eux, puis on simplifie.','Pas besoin de même dénominateur pour multiplier.'],
+'Racines carrées':['√a est le nombre positif dont le carré est a. Repères : 1, 4, 9, 16, 25, 36, 49, 64, 81, 100.','√1,44 = 1,2 car 1,2 × 1,2 = 1,44.'],
+'Priorités avec des relatifs':['Mêmes priorités qu\'avec les nombres positifs (parenthèses, puis × ÷, puis + −), en appliquant les règles des signes.','Faire attention au signe à chaque étape.'],
+'Inverse et division de fractions':['L\'inverse de {a/b} est {b/a}. Diviser par une fraction, c\'est multiplier par son inverse.','On ne retourne que la deuxième fraction (celle par laquelle on divise).'],
+'Triangle rectangle ou pas ?':['On compare le carré du plus grand côté avec la somme des carrés des deux autres. Égaux → rectangle.','Le plus grand côté est l\'hypoténuse éventuelle.'],
+'Puissances de 10':['10ᵃ × 10ᵇ = 10ᵃ⁺ᵇ ; 10ᵃ ÷ 10ᵇ = 10ᵃ⁻ᵇ. Préfixes : kilo = 10³, méga = 10⁶, giga = 10⁹, milli = 10⁻³, micro = 10⁻⁶, nano = 10⁻⁹.','Pour la division, on soustrait les exposants (attention aux signes).'],
+'Puissances':['aⁿ = a × a × … × a (n facteurs). (−2)² = 4 mais −2² = −4 : sans parenthèses, le signe n\'est pas mis au carré.','Exposant pair → résultat positif pour un nombre négatif entre parenthèses.'],
+'Écriture scientifique':['a × 10ⁿ avec 1 ≤ a < 10. On compte de combien de rangs la virgule se décale.','Nombre plus petit que 1 → exposant négatif.'],
+'Calculer une expression (relatifs)':['On remplace x par sa valeur entre parenthèses, puis on applique les priorités et les règles des signes.','x² avec x = −3 : (−3)² = 9, positif.'],
+'Volume de la pyramide et du cône':['Pyramide et cône : V = aire de la base × hauteur ÷ 3. Cône : aire de base = π × r².','Ne pas oublier le « ÷ 3 ».'],
+'Développer (relatifs)':['k(a + b) = k × a + k × b, en appliquant les règles des signes.','−7 × (−9) = +63 : moins par moins donne plus.'],
+'Factoriser':['On repère le facteur commun aux deux termes et on le met devant la parenthèse.','Vérifie en redéveloppant.'],
+'Augmentations et réductions':['Augmenter de p % : multiplier par 1 + p/100. Diminuer de p % : multiplier par 1 − p/100.','On calcule le pourcentage, puis on l\'ajoute ou on l\'enlève.'],
+'Signe d\'un produit':['On compte les facteurs négatifs : nombre pair → positif, nombre impair → négatif.','Ne compter que les facteurs négatifs.'],
+'Cosinus':['Dans un triangle rectangle : cos(angle) = côté adjacent ÷ hypoténuse.','Le côté adjacent touche l\'angle et n\'est pas l\'hypoténuse.'],
+'Médiane':['On range les valeurs dans l\'ordre croissant. Nombre impair de valeurs : celle du milieu. Nombre pair : moyenne des deux du milieu.','Ne pas oublier de ranger les valeurs d\'abord.'],
+'Vitesse, distance, durée':['d = v × t ; t = d ÷ v ; v = d ÷ t. 30 min = 0,5 h ; 1 h 30 min = 1,5 h.','Exprimer la durée en heures pour une vitesse en km/h.'],
+'Agrandissement et réduction':['Longueurs × k, aires × k², volumes × k³.','Pour une aire on multiplie par k², pas par k.']
+};
+
+// --- explications détaillées (calculées à partir de la question) ---
+const H={};
+H['Tables de multiplication']=q=>{const m=q.match(/(\d+) ([×÷]) (\d+)/);if(!m)return;const a=+m[1],b=+m[3];
+  if(m[2]==='×')return {s:[`${a} × ${b} = ${a*b}`],v:a*b};return {s:[`${a} ÷ ${b} = ? revient à chercher ${b} × ? = ${a}`,`${b} × ${a/b} = ${a} donc ${a} ÷ ${b} = ${a/b}`],v:a/b}};
+H['Ajouter, soustraire 9, 11, 99…']=q=>{const m=q.match(/^(.+?) ([+−]) (\d+)$/);if(!m)return;const a=N(m[1]),b=+m[3],o=m[2];
+  let R=b>=90&&Math.abs(b-Math.round(b/100)*100)<=2?Math.round(b/100)*100:Math.round(b/10)*10;const k=b-R;
+  const r1=o==='+'?a+R:a-R,v=o==='+'?a+b:a-b;const corr=(o==='+'?k:-k);
+  return {s:[`${F(b)} = ${F(R)} ${k<0?'−':'+'} ${Math.abs(k)}`,`${F(a)} ${o} ${F(b)} = ${F(a)} ${o} ${F(R)} ${corr<0?'−':'+'} ${Math.abs(corr)} = ${F(r1)} ${corr<0?'−':'+'} ${Math.abs(corr)} = ${F(v)}`],v}};
+const EVAL=q=>{const c=calc(q.replace(/^Calcule\s*:?\s*/,''));if(!c)return;return {s:[ligne(c.steps).join(' ')],v:c.v}};
+H['Priorités opératoires']=EVAL;H['Priorités avec des relatifs']=EVAL;H['Sommes algébriques']=EVAL;
+H['Multiplier, diviser par 10, 100, 1 000']=q=>{const m=q.match(/^(.+) ([×÷]) (1[\s  ]?0+)$/);if(!m)return;const a=N(m[1]),p=m[3].replace(SP,'').length-1,v=m[2]==='×'?a*10**p:a/10**p;
+  return {s:[`${m[2]} ${F(10**p)} : la virgule se décale de ${p} rang${p>1?'s':''} vers la ${m[2]==='×'?'droite':'gauche'}`,`${F(a)} ${m[2]} ${F(10**p)} = ${F(v)}`],v}};
+H['Comparer des relatifs']=q=>{const n=nums(q.replace(/^Compare\s*:/,''));if(n.length<2)return;const [a,b]=n;const o=a<b?'<':a>b?'>':'=';let w;
+  if(a>=0&&b>=0)w='Deux nombres positifs : on compare comme d\'habitude.';else if(a<0&&b<0)w=`Deux négatifs : ${F(a)} est à ${F(-a)} de 0 et ${F(b)} est à ${F(-b)} de 0 ; le plus grand est le plus proche de 0.`;else w='Un positif est toujours plus grand qu\'un négatif.';
+  return {s:[w,`${F(a)} ${o} ${F(b)}`],r:`${F(a)} ${o} ${F(b)}`}};
+const CONV=q=>{const m=q.match(/^(.+?)\s*(k|h|da|d|c|m)?(m³|m|g|L)\s*=\s*…\s*(k|h|da|d|c|m)?(m³|m|g|L)$/);if(!m)return;
+  const u1=(m[2]||'')+m[3],u2=(m[4]||'')+m[5];if(!U[u1]||!U[u2])return;const a=N(m[1]),f=U[u1][0]/U[u2][0],v=a*f;
+  return {s:[`1 ${u1} = ${F(f)} ${u2}`,`${F(a)} ${u1} = ${F(a)} ${rel(f)} ${u2} = ${F(v)} ${u2}`],v}};
+H['Conversions de longueurs']=CONV;H['Conversions de masses et contenances']=CONV;H['Conversions de volumes']=CONV;
+const ADDREL=(a,b)=>{const s=a+b;if((a>=0)===(b>=0)||a===0||b===0)return `Même signe : ${F(Math.abs(a))} + ${F(Math.abs(b))} = ${F(Math.abs(s))}, on garde le signe → ${F(s)}`;
+  const big=Math.abs(a)>Math.abs(b)?a:b;return `Signes contraires : ${F(Math.max(Math.abs(a),Math.abs(b)))} − ${F(Math.min(Math.abs(a),Math.abs(b)))} = ${F(Math.abs(s))}, signe de ${S(big)} → ${F(s)}`};
+H['Additionner des relatifs']=q=>{const n=nums(q.replace(/\(\+/g,'('));if(n.length<2)return;return {s:[ADDREL(n[0],n[1])],v:n[0]+n[1]}};
+H['Soustraire des relatifs']=q=>{const n=nums(q.replace(/\(\+/g,'('));if(n.length<2)return;const [a,b]=n;return {s:[`${S(a)} − ${S(b)} = ${S(a)} + ${S(-b)}`,ADDREL(a,-b)],v:a-b}};
+H['Critères de divisibilité']=q=>{const m=q.match(/^(.+?) est-il divisible par (\d+)/);if(!m)return;const s=m[1].replace(SP,''),n=+s,d=+m[2];let w;
+  if(d===3||d===9){const sum=[...s].reduce((x,c)=>x+(+c),0);w=`Somme des chiffres : ${[...s].join(' + ')} = ${sum}. ${sum} ${sum%d?'n\'est pas':'est'} divisible par ${d}.`}
+  else if(d===4){const l=+s.slice(-2);w=`Deux derniers chiffres : ${l}. ${l} ${l%4?'n\'est pas':'est'} divisible par 4.`}
+  else w=`Chiffre des unités : ${s.slice(-1)}.`;
+  return {s:[w],r:n%d?'Non':'Oui'}};
+H['Proportionnalité']=q=>{const n=nums(q);if(n.length<3)return;const [a,p,b]=n;const u=p/a,v=b*u;const unit=(q.match(/(€|km|g|kg|L)\b/)||['€'])[0];
+  if(Number.isInteger(b/a))return {s:[`${F(b)} = ${F(a)} × ${F(b/a)}`,`donc le prix est ${F(p)} × ${F(b/a)} = ${F(v)} ${unit}`],v};
+  if(Number.isInteger(a/b))return {s:[`${F(b)} = ${F(a)} ÷ ${F(a/b)}`,`donc le prix est ${F(p)} ÷ ${F(a/b)} = ${F(v)} ${unit}`],v};
+  return {s:[`Pour 1 : ${F(p)} ÷ ${F(a)} = ${F(u)} ${unit}`,`Pour ${F(b)} : ${F(b)} × ${F(u)} = ${F(v)} ${unit}`],v}};
+H['Pourcentages']=q=>{const m=q.match(/^(\d+(?:,\d+)?) % de (.+)$/);if(!m)return;const p=N(m[1]),n=N(m[2]),v=n*p/100;let s;
+  if(p===50)s=[`50 % = la moitié : ${F(n)} ÷ 2 = ${F(v)}`];else if(p===25)s=[`25 % = le quart : ${F(n)} ÷ 4 = ${F(v)}`];
+  else if(p===75)s=[`75 % = 3 quarts : ${F(n)} ÷ 4 = ${F(n/4)}`,`${F(n/4)} × 3 = ${F(v)}`];
+  else if(p===10)s=[`10 % = un dixième : ${F(n)} ÷ 10 = ${F(v)}`];else if(p===1)s=[`1 % = un centième : ${F(n)} ÷ 100 = ${F(v)}`];
+  else if(p%10===0)s=[`10 % de ${F(n)} = ${F(n/10)}`,`${F(p)} % = ${p/10} × 10 % : ${F(n/10)} × ${p/10} = ${F(v)}`];
+  else s=[`1 % de ${F(n)} = ${F(n/100)}`,`${F(p)} % : ${F(n/100)} × ${F(p)} = ${F(v)}`];return {s,v}};
+H['Symétrique d\'un point par rapport à l\'origine']=q=>{const n=nums(q.replace(/^[^(]*\(/,''));if(n.length<2)return;const r=`(${F(-n[0])} ; ${F(-n[1])})`;
+  return {s:[`On change le signe des deux coordonnées : ${F(n[0])} → ${F(-n[0])} et ${F(n[1])} → ${F(-n[1])}`],r}};
+H['Fraction d\'une quantité']=q=>{const f=fracs(q)[0],n=N(q.split(' de ')[1]);if(!f||isNaN(n))return;const v=n/f[1]*f[0];
+  return {s:[`${F(n)} ÷ ${f[1]} = ${F(n/f[1])}`,`${F(n/f[1])} × ${f[0]} = ${F(v)}`],v}};
+H['Doubles et moitiés']=q=>{const m=q.match(/^(Double|Moitié) de (.+)$/);if(!m)return;const a=N(m[2]),e=Math.floor(a),d=Math.round((a-e)*1e9)/1e9,k=m[1]==='Double'?2:.5,v=a*k;
+  if(!d)return {s:[`${m[1]} de ${F(a)} = ${F(v)}`],v};
+  return {s:[`${F(a)} = ${F(e)} + ${F(d)}`,`${m[1].toLowerCase()} de ${F(e)} = ${F(e*k)} et ${m[1].toLowerCase()} de ${F(d)} = ${F(d*k)}`,`${F(e*k)} + ${F(d*k)} = ${F(v)}`],v}};
+H['Périmètres et aires']=q=>{let m,n=nums(q);
+  if((m=q.match(/Périmètre d'un rectangle/)))return {s:[`P = 2 × (${F(n[0])} + ${F(n[1])}) = 2 × ${F(n[0]+n[1])} = ${F(2*(n[0]+n[1]))} cm`],v:2*(n[0]+n[1])};
+  if(/Aire d'un rectangle/.test(q))return {s:[`A = ${F(n[0])} × ${F(n[1])} = ${F(n[0]*n[1])} cm²`],v:n[0]*n[1]};
+  if(/équilatéral/.test(q))return {s:[`3 côtés égaux : P = 3 × ${F(n[0])} = ${F(3*n[0])} cm`],v:3*n[0]};
+  if(/Aire d'un carré de côté/.test(q))return {s:[`A = ${F(n[0])} × ${F(n[0])} = ${F(n[0]**2)} cm²`],v:n[0]**2};
+  if(/Périmètre d'un carré d'aire/.test(q)){const c=Math.sqrt(n[0]);return {s:[`Côté : ${F(c)} cm car ${F(c)} × ${F(c)} = ${F(n[0])}`,`P = 4 × ${F(c)} = ${F(4*c)} cm`],v:4*c}}
+  if(/Périmètre d'un carré de côté/.test(q))return {s:[`P = 4 × ${F(n[0])} = ${F(4*n[0])} cm`],v:4*n[0]}};
+H['Fractions égales']=q=>{const f=fracs(q)[0],d=+(q.match(/\{…\/(\d+)\}/)||[])[1];if(!f||!d)return;const v=f[0]*d/f[1];
+  if(d>f[1])return {s:[`${f[1]} × ${d/f[1]} = ${d}, donc on multiplie aussi le numérateur : ${f[0]} × ${d/f[1]} = ${F(v)}`],v};
+  return {s:[`${f[1]} ÷ ${f[1]/d} = ${d}, donc on divise aussi le numérateur : ${f[0]} ÷ ${f[1]/d} = ${F(v)}`],v}};
+H['Comparer des fractions']=(q,a)=>{const f=fracs(q);
+  if(/plus petit ou plus grand que 1/.test(q)){const [x,y]=f[0];return {s:[`${x} ${x<y?'<':x>y?'>':'='} ${y} : le numérateur est ${x<y?'plus petit':'plus grand'} que le dénominateur`],r:x<y?'plus petit':x>y?'plus grand':'égal'}}
+  if(f.length<2)return;const [[a1,b1],[a2,b2]]=f;const L=b1*b2/g(b1,b2);const n1=a1*L/b1,n2=a2*L/b2;const o=n1<n2?'<':n1>n2?'>':'=';
+  const s=[];if(b1===b2)s.push(`Même dénominateur : on compare ${a1} et ${a2}`);else{s.push(`On met au dénominateur ${L} : {${a1}/${b1}} = {${n1}/${L}} et {${a2}/${b2}} = {${n2}/${L}}`);s.push(`${n1} ${o} ${n2}`)}
+  return {s,r:`{${a1}/${b1}} ${o} {${a2}/${b2}}`}};
+H['Simplifier une fraction']=q=>{const f=fracs(q)[0];if(!f)return;const k=g(f[0],f[1]);
+  return {s:[`${f[0]} et ${f[1]} sont divisibles par ${k} (leur plus grand diviseur commun)`,`{${f[0]}/${f[1]}} = {${f[0]} ÷ ${k}/${f[1]} ÷ ${k}} = ${fr(f[0],f[1])}`.replace(/\{(\d+) ÷ (\d+)\/(\d+) ÷ (\d+)\}/,'($1 ÷ $2) / ($3 ÷ $4)')],r:fr(f[0],f[1])}};
+H['Durées']=q=>{let m;
+  if((m=q.match(/^(\d+) min = … h … min$/))){const t=+m[1],h=Math.floor(t/60);const mm=String(t-60*h).padStart(2,'0');return {s:[`${t} = ${h} × 60 + ${t-60*h}`,`donc ${t} min = ${h} h ${mm} min`],r:`${h} h ${mm} min`}}
+  if((m=q.match(/^(\d+) s = … min … s$/))){const t=+m[1],h=Math.floor(t/60);const ss=String(t-60*h).padStart(2,'0');return {s:[`${t} = ${h} × 60 + ${t-60*h}`,`donc ${t} s = ${h} min ${ss} s`],r:`${h} min ${ss} s`}}
+  if((m=q.match(/^(\d+) h (\d+) min = … min$/))){const v=60*m[1]+ +m[2];return {s:[`${m[1]} h = ${m[1]} × 60 = ${60*m[1]} min`,`${60*m[1]} + ${m[2]} = ${v} min`],v}}
+  if((m=q.match(/^(\d+) min (\d+) s = … s$/))){const v=60*m[1]+ +m[2];return {s:[`${m[1]} min = ${60*m[1]} s`,`${60*m[1]} + ${m[2]} = ${v} s`],v}}
+  if((m=q.match(/^(.+) h = … min$/))){const h=N(m[1]),v=h*60;return {s:[`${F(h)} h = ${F(h)} × 60 min = ${F(v)} min`],v}}};
+H['Angles complémentaires et supplémentaires']=q=>{const a=nums(q)[0],t=/Complémentaire/.test(q)?90:180;return {s:[`${t}° − ${F(a)}° = ${F(t-a)}°`],v:t-a}};
+H['Angles d\'un triangle']=q=>{const n=nums(q);
+  if(/isocèle/.test(q)&&/sommet/.test(q)){const v=(180-n[0])/2;return {s:[`Les deux angles à la base sont égaux : (180° − ${F(n[0])}°) ÷ 2 = ${F(180-n[0])}° ÷ 2 = ${F(v)}°`],v}}
+  if(/rectangle/.test(q))return {s:[`Les deux angles aigus font 90° ensemble : 90° − ${F(n[0])}° = ${F(90-n[0])}°`],v:90-n[0]};
+  if(n.length>=2)return {s:[`180° − ${F(n[0])}° − ${F(n[1])}° = ${F(180-n[0]-n[1])}°`],v:180-n[0]-n[1]}};
+H['Multiples']=q=>{const [k,n]=nums(q);const c=Math.floor(n/k),v=(c+1)*k;return {s:[`${k} × ${c} = ${k*c}${k*c===n?' (égal, pas supérieur)':''} et ${k} × ${c+1} = ${v}`],v}};
+H['Fractions et décimaux']=q=>{let m;
+  if((m=q.match(/^(\d+),(\d+) sous forme/))){const d=10**m[2].length,n=+(m[1]+m[2]);return {s:[`${m[1]},${m[2]} = {${n}/${d}}`+(g(n,d)>1?` = ${fr(n,d)}`:'')],r:fr(n,d)}}
+  const f=fracs(q)[0];if(f)return {s:[`${f[0]} ÷ ${f[1]} = ${F(f[0]/f[1])}`],v:f[0]/f[1]}};
+const EXPR=q=>{const m=q.match(/^Calcule (.+?) pour (.+)$/);if(!m)return;const vars={};for(const a of m[2].matchAll(/([a-zA-Zℓ])\s*=\s*([−-]?[\d,]+)/g))vars[a[1]]=N(a[2]);
+  const e=subst(m[1],vars);const c=calc(e);if(!c)return;return {s:[`On remplace : ${m[1]} = `+ligne(c.steps).join(' ')],v:c.v}};
+H['Calculer une expression']=EXPR;H['Calculer une expression (relatifs)']=EXPR;
+H['Aires du triangle et du parallélogramme']=q=>{const [b,h]=nums(q);if(/triangle/.test(q))return {s:[`A = ${F(b)} × ${F(h)} ÷ 2 = ${F(b*h)} ÷ 2 = ${F(b*h/2)} cm²`],v:b*h/2};return {s:[`A = ${F(b)} × ${F(h)} = ${F(b*h)} cm²`],v:b*h}};
+H['Programmes de calcul']=q=>{const parts=q.replace(/\.\s*Résultat.*$/,'').split('→').map(s=>s.trim());let x=N(parts[0].replace('Choisir',''));if(isNaN(x))return;const s=[`On part de ${F(x)}`];
+  for(const p of parts.slice(1)){let m,y;
+    if((m=p.match(/ajouter (.+)/))){y=x+N(m[1]);s.push(`${P(x)} + ${F(N(m[1]))} = ${F(y)}`)}
+    else if((m=p.match(/soustraire (.+)/))){y=x-N(m[1]);s.push(`${P(x)} − ${F(N(m[1]))} = ${F(y)}`)}
+    else if((m=p.match(/multiplier par (.+)/))){y=x*N(m[1]);s.push(`${P(x)} × ${F(N(m[1]))} = ${F(y)}`)}
+    else if((m=p.match(/diviser par (.+)/))){y=x/N(m[1]);s.push(`${P(x)} ÷ ${F(N(m[1]))} = ${F(y)}`)}
+    else if(/carré/.test(p)){y=x*x;s.push(`${P(x)} × ${P(x)} = ${F(y)}`)}
+    else return;x=y}
+  return {s:[s.join(' ; ')],v:x}};
+H['Arrondis']=q=>{const m=q.match(/^Arrondi (?:au |à l')([a-zéè]+) de (.+)$/);if(!m)return;const k={unité:0,dixième:1,centième:2,millième:3}[m[1]];if(k==null)return;
+  const s=m[2].replace(SP,''),dec=(s.split(',')[1]||''),nxt=dec[k]||'0',a=N(s),v=Math.round(a*10**k+1e-9)/10**k;
+  return {s:[`Le chiffre juste après est ${nxt} : ${+nxt>=5?'5 ou plus, on augmente de 1':'moins de 5, on garde'}`],r:F(v)}};
+const FOP=(q,meme)=>{const m=q.match(/^\s*(−?)\{(\d+)\/(\d+)\} ([+−]) \{(\d+)\/(\d+)\}$/);if(!m)return;let [a,b,o,c,d]=[+m[2]*(m[1]?-1:1),+m[3],m[4],+m[5],+m[6]];
+  const L=b*d/g(b,d);const n1=a*L/b,n2=c*L/d,n=o==='+'?n1+n2:n1-n2;const s=[];
+  if(b!==d)s.push(`Même dénominateur ${L} : {${a}/${b}} = {${n1}/${L}} et {${c}/${d}} = {${n2}/${L}}`.replace(/\{−/g,'−{'));
+  s.push(`{${n1}/${L}} ${o} {${n2}/${L}} = {${n}/${L}}`.replace(/\{−(\d+)/g,'−{$1')+(g(n,L)>1||n%L===0?` = ${fr(n,L)}`:''));return {s,r:fr(n,L)}};
+H['Additionner des fractions (même dénominateur)']=FOP;H['Additionner des fractions']=FOP;
+H['Angles et parallèles']=q=>{const a=nums(q).filter(x=>x>0).pop();if(/plat/.test(q))return {s:[`180° − ${F(a)}° = ${F(180-a)}°`],v:180-a};
+  if(/alterne-interne|correspondant/.test(q))return {s:[`Les droites sont parallèles, donc les angles ${/alterne/.test(q)?'alternes-internes':'correspondants'} ont la même mesure : ${F(a)}°`],v:a}};
+H['Utiliser une formule']=q=>{const m=q.match(/^\s*([^=]+)=\s*([^.]+?)\.\s*(.+)$/);if(!m)return;const vars={};for(const a of m[3].matchAll(/([a-zA-Zℓ])\s*=\s*([−-]?[\d,]+)/g))vars[a[1]]=N(a[2]);
+  const c=calc(subst(m[2],vars));if(!c)return;return {s:[`${m[1].trim()} = `+ligne(c.steps).join(' ')],v:c.v}};
+H['Tester une égalité']=q=>{const m=q.match(/égalité (.+?) = (.+?) est-elle vraie pour (.+?) \?/);if(!m)return;const vars={};for(const a of m[3].matchAll(/([a-zA-Z])\s*=\s*([−-]?[\d,]+)/g))vars[a[1]]=N(a[2]);
+  const L=calc(subst(m[1],vars)),R=calc(subst(m[2],vars));if(!L||!R)return;const ok=Math.abs(L.v-R.v)<1e-9;
+  return {s:[`Membre de gauche : ${ligne(L.steps).join(' ')}`,`Membre de droite : ${ligne(R.steps).join(' ')}`,`${F(L.v)} ${ok?'=':'≠'} ${F(R.v)}`],r:ok?'Oui':'Non'}};
+H['Carrés']=q=>{let m;if((m=q.match(/^(.+)²$/))){const a=N(m[1]);return {s:[`${F(a)}² = ${F(a)} × ${F(a)} = ${F(a*a)}`],v:a*a}}
+  const n=nums(q)[0];const r=Math.sqrt(n);return {s:[`${F(r)} × ${F(r)} = ${F(n)}`],v:r}};
+H['Réduire une expression']=q=>{let e=q.replace(/^Réduis\s*:\s*/,'');let m;
+  if((m=e.match(/^([−-]?\d+) × ([−-]?\d*)x(²?)$/))){const k=N(m[1])*N(m[2]||'1');return {s:[`${m[1]} × ${m[2]||1} = ${F(k)}, donc ${F(k)}x${m[3]}`],r:`${F(k)}x${m[3]}`}}
+  const T={x2:0,x:0,c:0},L={x2:[],x:[],c:[]};
+  for(const t of e.replace(/\s/g,'').replace(/−/g,'-').match(/[+-]?[^+-]+/g)||[]){const mm=t.match(/^([+-]?)(\d*(?:,\d+)?)(x²|x)?$/);if(!mm)return;const k=(mm[1]==='-'?-1:1)*(mm[2]===''?1:N(mm[2]));const key=mm[3]==='x²'?'x2':mm[3]?'x':'c';T[key]+=k;L[key].push(k)}
+  const part=(k,sfx)=>(k===1&&sfx?'':k===-1&&sfx?'−':F(k))+sfx;let res=[];if(T.x2)res.push(part(T.x2,'x²'));if(T.x)res.push(part(T.x,'x'));if(T.c)res.push(F(T.c));if(!res.length)res.push('0');
+  const r=res.join(' + ').replace(/\+ −/g,'− ');const s=[];const show=(k,lst,sfx,nom)=>{if(lst.length>1)s.push(`${nom} : ${lst.map((x,i)=>(i?(x<0?' − ':' + ')+F(Math.abs(x)):F(x))).join('')} = ${F(k)}${sfx?' → '+part(k,sfx):''}`)};
+  show(T.x2,L.x2,'x²','Termes en x²');show(T.x,L.x,'x','Termes en x');show(T.c,L.c,'','Nombres seuls');return {s,r}};
+const DEV=q=>{const m=q.replace(/^Développe\s*:\s*/,'').match(/^([−-]?\d*)\((\d*)x ([+−]) (\d+)\)$/);if(!m)return;const k=N(m[1]===''?'1':m[1]==='−'?'-1':m[1]),a=N(m[2]||'1'),b=N(m[4])*(m[3]==='−'?-1:1);
+  const ka=k*a,kb=k*b;const r=`${ka===1?'':ka===-1?'−':F(ka)}x ${kb<0?'−':'+'} ${F(Math.abs(kb))}`;
+  return {s:[`${P(k)} × ${a===1?'':F(a)}x + ${P(k)} × ${P(b)} = ${F(ka)}x ${kb<0?'−':'+'} ${F(Math.abs(kb))}`.replace(/^\(?1\)? × /,'')],r}};
+H['Développer']=DEV;H['Développer (relatifs)']=DEV;
+H['Équations']=q=>{const e=q.replace(/^Résous\s*:\s*/,'').replace(/\s/g,'').replace(/−/g,'-');const side=s=>{let a=0,b=0;for(const t of s.match(/[+-]?[^+-]+/g)||[]){const m=t.match(/^([+-]?)(\d*(?:,\d+)?)(x)?$/);if(!m)return null;const k=(m[1]==='-'?-1:1)*(m[2]===''?1:N(m[2]));if(m[3])a+=k;else b+=k}return [a,b]};
+  const [l,r]=e.split('=');const A=side(l),B=side(r);if(!A||!B)return;const a=A[0]-B[0],b=B[1]-A[1];if(!a)return;const v=b/a;const s=[];
+  if(B[0])s.push(`On enlève ${F(B[0])}x des deux côtés : ${a===1?'':a===-1?'−':F(a)}x ${A[1]<0?'−':'+'} ${F(Math.abs(A[1]))} = ${F(B[1])}`.replace(/ \+ 0 =/,' ='));
+  if(A[1])s.push(`On ${A[1]>0?'enlève':'ajoute'} ${F(Math.abs(A[1]))} des deux côtés : ${a===1?'':a===-1?'−':F(a)}x = ${F(b)}`);
+  if(a!==1)s.push(`On divise par ${F(a)} : x = ${F(b)} ÷ ${P(a)} = ${F(v)}`);
+  s.push(`Vérification : on remplace x par ${F(v)} dans l'équation de départ.`);return {s,r:`x = ${F(v)}`}};
+H['Volume du pavé et du cube']=q=>{const n=nums(q);if(/cube/.test(q))return {s:[`V = ${F(n[0])} × ${F(n[0])} × ${F(n[0])} = ${F(n[0]**3)} cm³`],v:n[0]**3};return {s:[`V = ${F(n[0])} × ${F(n[1])} × ${F(n[2])} = ${F(n[0]*n[1]*n[2])} cm³`],v:n[0]*n[1]*n[2]}};
+H['Cercle et disque']=q=>{const x=nums(q)[0],dia=/diamètre/.test(q),r=dia?x/2:x;
+  if(/Périmètre/.test(q))return {s:[dia?`P = π × ${F(x)} = ${PIs(x)} cm`:`P = 2 × π × ${F(x)} = ${PIs(2*x)} cm`],r:`${PIs(dia?x:2*x)} cm`};
+  return {s:[(dia?`Rayon = ${F(x)} ÷ 2 = ${F(r)} cm ; `:'')+`A = π × ${F(r)} × ${F(r)} = ${PIs(r*r)} cm²`],r:`${PIs(r*r)} cm²`}};
+H['Quatrième proportionnelle']=q=>{const [a,b,c]=nums(q);const v=b*c/a;
+  if(Number.isInteger(b/a))return {s:[`Coefficient : ${F(b)} ÷ ${F(a)} = ${F(b/a)}`,`? = ${F(c)} × ${F(b/a)} = ${F(v)}`],v};
+  if(Number.isInteger(c/a))return {s:[`${F(c)} = ${F(a)} × ${F(c/a)}`,`? = ${F(b)} × ${F(c/a)} = ${F(v)}`],v};
+  if(Number.isInteger(a/c))return {s:[`${F(c)} = ${F(a)} ÷ ${F(a/c)}`,`? = ${F(b)} ÷ ${F(a/c)} = ${F(v)}`],v};
+  return {s:[`? = ${F(b)} × ${F(c)} ÷ ${F(a)} = ${F(v)}`],v}};
+H['Probabilités']=q=>{let m;
+  if((m=q.match(/(\d+) boules rouges et (\d+) bleues.*boule (rouge|bleue)/))){const R=+m[1],B=+m[2],f=m[3]==='rouge'?R:B;return {s:[`${f} boule${f>1?'s':''} ${m[3]}${f>1?'s':''} sur ${R+B} boules en tout : {${f}/${R+B}}`+(g(f,R+B)>1?` = ${fr(f,R+B)}`:'')],r:fr(f,R+B)}}
+  if((m=q.match(/Dé équilibré à 6 faces : probabilité d'obtenir (.+?) \?/))){const w=m[1];let f=null;const D=[1,2,3,4,5,6];
+    if(/^\d+$/.test(w))f=D.filter(x=>x===+w);else if(/multiple de (\d+)/.test(w)){const k=+w.match(/multiple de (\d+)/)[1];f=D.filter(x=>x%k===0)}else if(/premier/.test(w))f=[2,3,5];else if(/impair/.test(w))f=[1,3,5];else if(/pair/.test(w))f=[2,4,6];else if(/supérieur à (\d+)/.test(w)){const k=+w.match(/supérieur à (\d+)/)[1];f=D.filter(x=>x>k)}else if(/inférieur à (\d+)/.test(w)){const k=+w.match(/inférieur à (\d+)/)[1];f=D.filter(x=>x<k)}
+    if(!f)return;return {s:[f.length?`Issues favorables : ${f.join(', ')} → ${f.length} sur 6 : {${f.length}/6}`+(g(f.length,6)>1?` = ${fr(f.length,6)}`:''):'Aucune face ne convient : événement impossible, probabilité 0'],r:f.length?fr(f.length,6):'0'}}
+  if(/ne se réalise pas/.test(q)){const f=fracs(q)[0];if(f)return {s:[`1 − {${f[0]}/${f[1]}} = {${f[1]}/${f[1]}} − {${f[0]}/${f[1]}} = ${fr(f[1]-f[0],f[1])}`],r:fr(f[1]-f[0],f[1])};const p=nums(q)[0];return {s:[`1 − ${F(p)} = ${F(1-p)}`],v:1-p}}};
+H['Moyenne']=q=>{const n=nums(q.split(':')[1]);const s=n.reduce((a,b)=>a+b,0);return {s:[`(${n.map(F).join(' + ')}) ÷ ${n.length} = ${F(s)} ÷ ${n.length} = ${F(s/n.length)}`],v:s/n.length}};
+H['Égalité de Pythagore']=q=>{const m=q.match(/triangle ([A-Z])([A-Z])([A-Z]) est rectangle en ([A-Z])/);if(!m)return;const R=m[4],o=[m[1],m[2],m[3]].filter(x=>x!==R);if(o.length!==2)return;
+  const hyp=o.join(''),c1=[R,o[0]].sort().join(''),c2=[R,o[1]].sort().join('');
+  const s=[`L'angle droit est en ${R}, donc l'hypoténuse est le côté opposé : [${hyp}]`,`${hyp}² = ${c1}² + ${c2}²`];
+  let r;if(/hypoténuse/.test(q))r=`[${hyp}]`;else if(/Vrai ou faux/.test(q)){const e=q.match(/:\s*([A-Z]{2})²/);const h2=e&&e[1];r=h2&&[...h2].sort().join('')===[...hyp].sort().join('')?'Vrai':'Faux';s.push(r==='Vrai'?'L\'égalité proposée a bien l\'hypoténuse seule à gauche.':`Faux : ${h2}² n'est pas l'hypoténuse au carré.`)}
+  return {s,r}};
+const MULREL=(q,div)=>{const n=nums(q.replace(/\(\+/g,'('));if(n.length<2)return;const [a,b]=n,v=div?a/b:a*b;const same=(a<0)===(b<0);
+  return {s:[`Signes ${same?'identiques → résultat positif':'contraires → résultat négatif'}`,`${F(Math.abs(a))} ${div?'÷':'×'} ${F(Math.abs(b))} = ${F(Math.abs(v))}, donc ${S(a)} ${div?'÷':'×'} ${S(b)} = ${F(v)}`],v}};
+H['Multiplier des relatifs']=q=>MULREL(q,false);H['Diviser des relatifs']=q=>MULREL(q,true);
+H['Multiplier des fractions']=q=>{const neg=/^\s*−/.test(q);const f=fracs(q);let a,b,c,d;
+  if(f.length===2){[[a,b],[c,d]]=f}else if(f.length===1){a=nums(q)[0];b=1;[c,d]=f[0];if(a<0){a=-a}}else return;
+  const n=(neg?-1:1)*a*c,D=b*d;return {s:[`${b===1?a:`{${a}/${b}}`} × {${c}/${d}} = {${a} × ${c}/${b} × ${d}}`.replace(/\{(\d+) × (\d+)\/(\d+) × (\d+)\}/,'($1 × $2) / ($3 × $4)')+` = ${neg?'−':''}{${Math.abs(n)}/${D}}`+(g(n,D)>1?` = ${fr(n,D)}`:'')],r:fr(n,D)}};
+H['Racines carrées']=q=>{let m;
+  if((m=q.match(/√(.+?) est compris/))){const x=N(m[1]),k=Math.floor(Math.sqrt(x));return {s:[`${k}² = ${k*k} et ${k+1}² = ${(k+1)**2} ; ${k*k} < ${F(x)} < ${(k+1)**2}`],r:`${k} et ${k+1}`}}
+  if((m=q.match(/^\(√(.+)\)²$/)))return {s:[`Le carré d'une racine carrée redonne le nombre : (√a)² = a`],v:N(m[1])};
+  if((m=q.match(/^√(.+)$/))){const x=N(m[1]),r=Math.sqrt(x);return {s:[`${F(r)} × ${F(r)} = ${F(x)}, donc √${F(x)} = ${F(r)}`],v:r}}};
+H['Inverse et division de fractions']=q=>{const f=fracs(q);let m;
+  if((m=q.match(/^Inverse de (\d+)$/)))return {s:[`L'inverse de ${m[1]} est 1 ÷ ${m[1]} = {1/${m[1]}}`],r:`{1/${m[1]}}`};
+  if(/^Inverse/.test(q)&&f[0])return {s:[`On échange numérateur et dénominateur : {${f[0][1]}/${f[0][0]}}`],r:fr(f[0][1],f[0][0])};
+  if(f.length===2){const [[a,b],[c,d]]=f;const n=a*d,D=b*c;return {s:[`{${a}/${b}} ÷ {${c}/${d}} = {${a}/${b}} × {${d}/${c}} = {${n}/${D}}`+(g(n,D)>1?` = ${fr(n,D)}`:'')],r:fr(n,D)}}};
+H['Triangle rectangle ou pas ?']=q=>{const n=nums(q).sort((x,y)=>x-y);if(n.length<3)return;const [a,b,c]=n;const ok=a*a+b*b===c*c;
+  return {s:[`Plus grand côté : ${F(c)}, et ${F(c)}² = ${F(c*c)}`,`${F(a)}² + ${F(b)}² = ${F(a*a)} + ${F(b*b)} = ${F(a*a+b*b)}`,`${F(c*c)} ${ok?'=':'≠'} ${F(a*a+b*b)} donc ${ok?'rectangle':'pas rectangle'}`],r:ok?'Oui':'Non'}};
+H['Puissances de 10']=q=>{let m;
+  if((m=q.match(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+) ([×÷]) 10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/))){const a=supN(m[1]),b=supN(m[3]),e=m[2]==='×'?a+b:a-b;
+    return {s:[m[2]==='×'?`On additionne les exposants : ${a} + ${b<0?'('+b+')':b} = ${e}`.replace(/-/g,'−'):`On soustrait les exposants : ${a} − ${b<0?'('+b+')':b} = ${e}`.replace(/-/g,'−'),`10${toSup(e)}`],r:`10${toSup(e)}`}}
+  if((m=q.match(/préfixe (\w+)/))){const T={kilo:3,méga:6,giga:9,téra:12,hecto:2,déca:1,déci:-1,centi:-2,milli:-3,micro:-6,nano:-9};const e=T[m[1]];if(e==null)return;return {s:[`${m[1]} = 10${toSup(e)}`],r:`10${toSup(e)}`}}
+  if((m=q.match(/^10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+) en écriture décimale/))){const e=supN(m[1]);return {s:[e>=0?`1 suivi de ${e} zéro${e>1?'s':''}`:`${-e} rang${-e>1?'s':''} après la virgule : le 1 est au rang ${-e}`],v:10**e}}};
+H['Puissances']=q=>{let m;
+  if((m=q.match(/^\((−?\d+)\)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/))){const a=N(m[1]),e=supN(m[2]),v=a**e;return {s:[e<=6?`${Array(e).fill(P(a)).join(' × ')} = ${F(v)}`:(a<0?`${e} facteurs ${P(a)} : exposant ${e%2?'impair → résultat négatif':'pair → résultat positif'}, et ${F(Math.abs(a))}${toSup(e)} = ${F(Math.abs(v))}`:`${F(a)}${toSup(e)} = ${F(v)}`)],v}}
+  if((m=q.match(/^(−?)(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/))){const a=+m[2],e=supN(m[3]),v=(m[1]?-1:1)*a**e;return {s:[(m[1]?`Sans parenthèses, seul ${a} est élevé à la puissance : −(`:'')+(e<=6?Array(e).fill(a).join(' × '):`${a}${toSup(e)}`)+(m[1]?')':'')+` = ${F(v)}`],v}}};
+H['Écriture scientifique']=q=>{let m;
+  if((m=q.match(/^Écriture scientifique de (.+)$/))){const x=N(m[1]);const e=Math.floor(Math.log10(x)+1e-12),a=x/10**e;return {s:[`${F(a)} est entre 1 et 10 ; la virgule s'est décalée de ${Math.abs(e)} rang${Math.abs(e)>1?'s':''} vers la ${e>0?'gauche':'droite'}, donc l'exposant est ${F(e)}`],r:`${F(a)} × 10${toSup(e)}`}}
+  if((m=q.match(/^(.+) × 10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+) en écriture décimale/))){const a=N(m[1]),e=supN(m[2]),v=a*10**e;return {s:[`× 10${toSup(e)} : la virgule se décale de ${Math.abs(e)} rang${Math.abs(e)>1?'s':''} vers la ${e>0?'droite':'gauche'}`],v}}};
+H['Volume de la pyramide et du cône']=q=>{const n=nums(q);if(/cône/.test(q)){const [r,h]=n;return {s:[`V = π × ${F(r)}² × ${F(h)} ÷ 3 = π × ${F(r*r)} × ${F(h)} ÷ 3 = ${PIs(r*r*h/3)} cm³`],r:`${PIs(r*r*h/3)} cm³`}}
+  const [B,h]=n;return {s:[`V = ${F(B)} × ${F(h)} ÷ 3 = ${F(B*h)} ÷ 3 = ${F(B*h/3)} cm³`],v:B*h/3}};
+H['Factoriser']=q=>{let m;const e=q.replace(/^Factorise\s*:\s*/,'');
+  if((m=e.match(/^x² ([+−]) (\d*)x$/))){const k=m[2]||'';return {s:[`x² = x × x et ${k}x = ${k?k+' × ':''}x : le facteur commun est x`],r:`x(x ${m[1]} ${k||1})`}}
+  if((m=e.match(/^(\d+)x ([+−]) (\d+)$/))){const a=+m[1],b=+m[3],k=g(a,b);const r=`${k}(${a/k===1?'':a/k}x ${m[2]} ${b/k})`;return {s:[`${a}x = ${k} × ${a/k===1?'':a/k}x et ${b} = ${k} × ${b/k}`,`Le facteur commun est ${k} : ${r}`],r}}};
+H['Augmentations et réductions']=q=>{let m;
+  if((m=q.match(/^(Augmenter|Diminuer) (.+?) de (.+?) %$/))){const n=N(m[2]),p=N(m[3]),d=n*p/100,v=m[1]==='Augmenter'?n+d:n-d;return {s:[`${F(p)} % de ${F(n)} = ${F(d)}`,`${F(n)} ${m[1]==='Augmenter'?'+':'−'} ${F(d)} = ${F(v)}`],v}}
+  if((m=q.match(/pour (augmenter|diminuer) de (.+?) %/))){const p=N(m[2]),v=m[1]==='augmenter'?1+p/100:1-p/100;return {s:[`1 ${m[1]==='augmenter'?'+':'−'} ${F(p)} ÷ 100 = 1 ${m[1]==='augmenter'?'+':'−'} ${F(p/100)} = ${F(v)}`],v}}};
+H['Signe d\'un produit']=q=>{const n=(q.match(/\(([+−])/g)||[]).filter(x=>x.includes('−')).length;return {s:[`${n} facteur${n>1?'s':''} négatif${n>1?'s':''} : nombre ${n%2?'impair → négatif':'pair → positif'}`],r:n%2?'négatif':'positif'}};
+H['Cosinus']=q=>{const m=q.match(/^([A-Z]{3}) rectangle en ([A-Z]).*cos\(([A-Z])([A-Z])([A-Z])\)/);if(!m)return;const R=m[2],V=m[4];const L={};for(const x of q.matchAll(/([A-Z]{2}) = (\d+)/g))L[[...x[1]].sort().join('')]=+x[2];
+  const o=[...m[1]].filter(x=>x!==R),hyp=o.sort().join(''),adj=[R,V].sort().join('');if(!L[hyp]||!L[adj])return;
+  return {s:[`Hypoténuse : ${hyp} = ${L[hyp]} (opposée à l'angle droit) ; côté adjacent à l'angle en ${V} : ${adj} = ${L[adj]}`,`cos = ${adj} ÷ ${hyp} = {${L[adj]}/${L[hyp]}}`+(g(L[adj],L[hyp])>1?` = ${fr(L[adj],L[hyp])}`:'')],r:fr(L[adj],L[hyp])}};
+H['Médiane']=q=>{const n=nums(q.split(':')[1]).sort((a,b)=>a-b),k=n.length;const v=k%2?n[(k-1)/2]:(n[k/2-1]+n[k/2])/2;
+  return {s:[`Valeurs rangées : ${n.map(F).join(' ; ')} (${k} valeurs)`,k%2?`Valeur du milieu (la ${(k+1)/2}e) : ${F(v)}`:`Moyenne des deux du milieu : (${F(n[k/2-1])} + ${F(n[k/2])}) ÷ 2 = ${F(v)}`],v}};
+H['Vitesse, distance, durée']=q=>{let m;const hrs=s=>{const h=(s.match(/(\d+(?:,\d+)?) h/)||[])[1],mi=(s.match(/(\d+) min/)||[])[1];return (h?N(h):0)+(mi?N(mi)/60:0)};
+  if((m=q.match(/^À (.+?) km\/h, distance parcourue en (.+?) \?/))){const v=N(m[1]),t=hrs(m[2]);return {s:[`${m[2]} = ${F(t)} h`,`d = ${F(v)} × ${F(t)} = ${F(v*t)} km`],v:v*t}}
+  if((m=q.match(/^Durée pour parcourir (.+?) km à (.+?) km\/h/))){const d=N(m[1]),v=N(m[2]),t=d/v,h=Math.floor(t+1e-9),mi=Math.round((t-h)*60);const r=h&&mi?`${h} h ${mi} min`:h?`${h} h`:`${mi} min`;return {s:[`t = ${F(d)} ÷ ${F(v)} = ${F(t)} h`,(t!==h)?`${F(t)} h = ${r}`:''].filter(Boolean),r}}
+  if((m=q.match(/^(.+?) km en (.+?) : vitesse/))){const d=N(m[1]),t=hrs(m[2]);return {s:[`${m[2]} = ${F(t)} h`,`v = ${F(d)} ÷ ${F(t)} = ${F(d/t)} km/h`],v:d/t}}};
+H['Agrandissement et réduction']=q=>{let m;
+  if((m=q.match(/aire (.+?) cm² est transformée avec k = (.+?)\./))){const A=N(m[1]),k=N(m[2]);return {s:[`Aire × k² = ${F(A)} × ${F(k)}² = ${F(A)} × ${F(k*k)} = ${F(A*k*k)} cm²`],v:A*k*k}}
+  if((m=q.match(/volume (.+?) cm³ est transformé avec k = (.+?)\./))){const V=N(m[1]),k=N(m[2]);return {s:[`Volume × k³ = ${F(V)} × ${F(k)}³ = ${F(V)} × ${F(k**3)} = ${F(V*k**3)} cm³`],v:V*k**3}}
+  if((m=q.match(/multipliées par (.+?) : les (aires|volumes)/))){const k=N(m[1]),e=m[2]==='aires'?2:3;return {s:[`${m[2]} × k${e===2?'²':'³'} = ${F(k)}${e===2?'²':'³'} = ${F(k**e)}`],v:k**e}}};
+
+const PIs=k=>k===1?'π':F(k)+'π';
+const norm=s=>String(s).replace(SP,'').replace(/-/g,'−');
+function explique(th,q,a){const base=M[th]||null;let d=null;
+  try{const h=H[th];if(h){const r=h(q,a);if(r&&r.s&&r.s.length){
+    let ok=true;if(r.r!=null)ok=norm(r.r)===norm(a);else if(r.v!=null){const x=N(a);ok=!isNaN(x)&&Math.abs(x-r.v)<1e-6*Math.max(1,Math.abs(x))}
+    if(ok)d=r.s}}}catch(e){d=null}
+  return {m:base&&base[0],p:base&&base[1],d}}
+function html(th,q,a){const e=explique(th,q,a);if(!e.m&&!e.d)return '';
+  return `<div class="ex">${e.d?`<div class="exd"><b>Correction :</b>${e.d.map(x=>`<div>${rich(x)}</div>`).join('')}</div>`:''}${e.m?`<div class="exm"><b>Méthode :</b> ${rich(e.m)}</div>`:''}${e.p?`<div class="exp">⚠️ ${rich(e.p)}</div>`:''}</div>`}
+return {explique,html,calc,H,M};
+})();
 
 // ---------- partie ----------
 let Q=null;
@@ -173,7 +517,7 @@ function question(){clearInterval(tick);const G=Q;if(!G)return;if(G.n>=G.L.lengt
     G.par[x.th]=G.par[x.th]||[0,0];G.par[x.th][1]++;
     document.querySelectorAll('#an button').forEach(b=>{b.disabled=true;if(b.dataset.v===bon)b.classList.add('ok');else if(b.dataset.v===v)b.classList.add('ko')});
     if(good){G.ok++;G.par[x.th][0]++;$('#fb').innerHTML='Bravo !'}
-    else{G.errs.push({q:x.it[0],a:bon,v,th:x.th});$('#fb').innerHTML=v==null?`Temps écoulé ! Réponse : ${rich(bon)}`:`Réponse : ${rich(bon)}`}
+    else{G.errs.push({q:x.it[0],a:bon,v,th:x.th});$('#fb').innerHTML=(v==null?`Temps écoulé ! Réponse : ${rich(bon)}`:`Réponse : ${rich(bon)}`)+EX.html(x.th,x.it[0],bon)}
     const suite=()=>{if(G!==Q)return;G._lock=false;G.n++;question()};
     if(good)setTimeout(suite,700);
     else{const nb=document.createElement('button');nb.className='big';nb.textContent='Compris, suivant';nb.onclick=suite;$('#fb').after(nb);try{nb.scrollIntoView({behavior:'smooth',block:'end'})}catch(e){}}}
@@ -189,7 +533,7 @@ function fin(quit){clearInterval(tick);const G=Q;if(!G)return;Q=null;const n=G.n
   <div class="score">${G.ok} / ${n}</div>
   <div class="comp"><span class="dot" style="background:${comp[2]}"></span><div><b>${comp[1]}</b><br><small>${pct} % de réussite${note?' · '+note:''}</small></div></div>
   ${Object.keys(G.par).length>1?`<div class="sec">Par thème</div>${Object.entries(G.par).map(([t,[a,b]])=>`<div class="thr"><span>${esc(t)}</span><b>${a}/${b}</b></div>`).join('')}`:''}
-  ${G.errs.length?`<div class="sec">À revoir</div><ul class="lst">${G.errs.map(e=>`<li>${rich(e.q)}<br>Ta réponse : <span class="no">${e.v==null?'pas de réponse':rich(e.v)}</span> · Bonne réponse : <span class="yes">${rich(e.a)}</span></li>`).join('')}</ul>`:''}
+  ${G.errs.length?`<div class="sec">À revoir</div><ul class="lst">${G.errs.map(e=>`<li>${rich(e.q)}<br>Ta réponse : <span class="no">${e.v==null?'pas de réponse':rich(e.v)}</span> · Bonne réponse : <span class="yes">${rich(e.a)}</span>${(()=>{const h=EX.html(e.th,e.q,e.a);return h?`<details class="cx"><summary>Voir la correction</summary>${h}</details>`:''})()}</li>`).join('')}</ul>`:''}
   <button class="big" id="re">Rejouer</button><button class="big alt" id="mn">Autres séries</button></div>`;
   $('#re').onclick=()=>jouer(G.niv,G.i,G.k);$('#mn').onclick=()=>serieMenu(G.niv,G.i)}
 menu();
