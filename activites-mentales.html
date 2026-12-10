@@ -90,7 +90,7 @@ const dateFr = s => new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{day:'num
 // ---------- menu ----------
 function menu(){clearInterval(tick);Q=null;
   const niv=ST.force||nivDefaut();
-  let h=`<button class="back" onclick="location.href='./'">← Jeux de révision</button>
+  let h=`<button class="back" onclick="location.href='./'">← Accueil</button>
   <h1>🧠 Activités mentales</h1><p class="sub">Les mêmes questions qu'en classe, pour t'entraîner avant l'activité évaluée.</p>${whoBar()}
   <div class="sec">Ton niveau</div><div class="chips" id="niv">${['5e','4e'].map(n=>`<button data-n="${n}" aria-pressed="${n===niv}">${n}</button>`).join('')}</div>`;
   if(niv){const cur=cycleCourant(niv);
