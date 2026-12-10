@@ -4,7 +4,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jeux maths"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Maths en poche</title>
+<title>Mathador</title>
 
 
 <style>
@@ -2129,7 +2129,7 @@ function amTile(){return '';const url=window.JeuxScores?'activites-mentales.html
 function amUrl(){return window.JeuxScores?'activites-mentales.html':(location.protocol==='file:'?'Activités mentales (entraînement).html':'')}
 // page d'accueil : activités mentales ou jeux de révision (appli en ligne et dossier du PC)
 function accueil(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
-  $('#app').innerHTML=`<header class="hh"><h1>Maths en poche</h1><p>Que veux-tu faire aujourd'hui ?</p></header>${whoBar()}
+  $('#app').innerHTML=`<header class="hh"><h1>🐂 Mathador</h1><p>Que veux-tu faire aujourd'hui ?</p></header>${whoBar()}
   <div class="grid"><button class="tile" id="goAM" style="--t:#1f3c88;--t2:#0b1d4d;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🧠</span><span><b style="font-size:22px">Activités mentales</b><small>Les mêmes questions qu'en classe · 5e et 4e</small></span></button>
   <button class="tile" id="goJX" style="--t:#e65100;--t2:#8d2b00;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🎮</span><span><b style="font-size:22px">Jeux de révision</b><small>Un jeu par chapitre (6e à 3e) · Tables éclair</small></span></button></div>`;
   wireWho();$('#goAM').onclick=()=>{location.href=amUrl()};$('#goJX').onclick=hub}
