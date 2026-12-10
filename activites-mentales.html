@@ -174,7 +174,9 @@ function question(){clearInterval(tick);const G=Q;if(!G)return;if(G.n>=G.L.lengt
     document.querySelectorAll('#an button').forEach(b=>{b.disabled=true;if(b.dataset.v===bon)b.classList.add('ok');else if(b.dataset.v===v)b.classList.add('ko')});
     if(good){G.ok++;G.par[x.th][0]++;$('#fb').innerHTML='Bravo !'}
     else{G.errs.push({q:x.it[0],a:bon,v,th:x.th});$('#fb').innerHTML=v==null?`Temps écoulé ! Réponse : ${rich(bon)}`:`Réponse : ${rich(bon)}`}
-    setTimeout(()=>{if(G!==Q)return;G._lock=false;G.n++;question()},good?700:1900)}
+    const suite=()=>{if(G!==Q)return;G._lock=false;G.n++;question()};
+    if(good)setTimeout(suite,700);
+    else{const nb=document.createElement('button');nb.className='big';nb.textContent='Compris, suivant';nb.onclick=suite;$('#fb').after(nb);try{nb.scrollIntoView({behavior:'smooth',block:'end'})}catch(e){}}}
 }
 const COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']];
 function fin(quit){clearInterval(tick);const G=Q;if(!G)return;Q=null;const n=G.n,c=G.c;
