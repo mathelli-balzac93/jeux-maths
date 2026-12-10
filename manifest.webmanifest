@@ -1,7 +1,7 @@
 {
- "name": "Jeux de révision maths",
- "short_name": "Jeux maths",
- "description": "Mini-jeux de révision de maths pour la 5e et la 4e",
+ "name": "Cerveau Turbo",
+ "short_name": "Cerveau Turbo",
+ "description": "Activités mentales et jeux de révision de maths pour le collège",
  "lang": "fr",
  "start_url": "./",
  "scope": "./",
