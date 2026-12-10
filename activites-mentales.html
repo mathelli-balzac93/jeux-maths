@@ -497,6 +497,41 @@ function html(th,q,a){const e=explique(th,q,a);if(!e.m&&!e.d)return '';
 return {explique,html,calc,H,M};
 })();
 
+// SVG de Balzac (caricature originale) : humeur 'ok' ou 'ko'
+function bzSvg(ok){
+const brow=ok?'M-30 -22 q12 -10 24 -4 M6 -26 q12 -6 24 4':'M-30 -26 q12 4 24 -2 M6 -28 q12 -6 24 4';
+const eyes=ok?'<path d="M-24 -10 q6 -7 12 0 M10 -10 q6 -7 12 0" stroke="#2b1a12" stroke-width="4" fill="none" stroke-linecap="round"/>'
+ :'<circle cx="-18" cy="-10" r="5" fill="#2b1a12"/><circle cx="16" cy="-10" r="5" fill="#2b1a12"/><circle cx="-16.5" cy="-11.5" r="1.6" fill="#fff"/><circle cx="17.5" cy="-11.5" r="1.6" fill="#fff"/>';
+const mouth=ok?'<path d="M-16 26 q16 16 32 0 q-16 6 -32 0z" fill="#7a2617"/>':'<ellipse cx="0" cy="30" rx="8" ry="9" fill="#7a2617"/>';
+return `<svg viewBox="-80 -95 160 190" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M-74 95 C-70 45 -40 30 0 30 C40 30 70 45 74 95 Z" fill="#f4efe4" stroke="#2b1a12" stroke-width="4"/>
+<path d="M-26 36 L0 70 L26 36" fill="none" stroke="#2b1a12" stroke-width="4" stroke-linejoin="round"/>
+<path d="M-60 80 q60 14 120 0" fill="none" stroke="#c9a227" stroke-width="6"/>
+<path d="M-50 -20 C-58 -70 -30 -92 2 -90 C40 -90 60 -64 52 -20 C58 -36 66 -40 64 -6 C50 -16 44 -40 30 -50 C14 -58 -20 -58 -36 -48 C-48 -40 -50 -20 -64 -8 C-66 -36 -58 -40 -50 -20Z" fill="#2b1a12"/>
+<ellipse cx="0" cy="0" rx="44" ry="50" fill="#f2c7a5" stroke="#2b1a12" stroke-width="4"/>
+<path d="M-30 34 q30 24 60 0" fill="none" stroke="#d9a07e" stroke-width="4"/>
+<path d="M-44 -6 C-46 -48 -22 -60 0 -58 C24 -60 48 -46 44 -6 C40 -30 30 -40 10 -42 C0 -36 -24 -40 -34 -34 C-40 -28 -42 -18 -44 -6Z" fill="#2b1a12"/>
+<path d="${brow}" stroke="#2b1a12" stroke-width="6" fill="none" stroke-linecap="round"/>
+${eyes}
+<path d="M-4 -2 q-6 14 2 18 q6 2 8 -2" fill="none" stroke="#b5785a" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M-30 20 q14 -10 30 -2 q16 -8 30 2 q-14 8 -30 2 q-16 6 -30 -2z" fill="#2b1a12"/>
+${mouth}
+<ellipse cx="-30" cy="12" rx="8" ry="5" fill="#f08f7a" opacity=".5"/><ellipse cx="30" cy="12" rx="8" ry="5" fill="#f08f7a" opacity=".5"/>
+</svg>`}
+// Balzac réagit aux réponses
+const BZ=(()=>{let d=null,t=null,css=false;
+  const OK=['Magnifique !','Bravo, mon ami !','Superbe calcul !','Quel talent !','Parfait !','Excellent !','Bien joué !','Formidable !'];
+  const KO=['Sacrebleu !','Oups… lis bien la correction !','Pas grave, on apprend !','Courage, mon ami !','Presque !','Ah, raté… regarde bien !'];
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  return ok=>{try{if(!css){const s=document.createElement('style');s.textContent=`#bz{position:fixed;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(max(8px,env(safe-area-inset-bottom,0px)) + 4px);z-index:60;display:flex;align-items:flex-end;gap:4px;pointer-events:none;transform:translateY(130%);opacity:0;transition:transform .28s cubic-bezier(.3,1.5,.6,1),opacity .2s}
+#bz.on{transform:none;opacity:1}#bz .bzf{width:78px;flex:none}#bz .bzf svg{display:block;width:100%;height:auto}
+#bz .bzb{background:#fff8e7;color:#2b1a12;font:700 15px/1.2 Fredoka,Nunito,system-ui,sans-serif;padding:8px 11px;border-radius:14px 14px 4px 14px;box-shadow:0 3px 0 rgba(0,0,0,.25);max-width:150px;margin-bottom:44px}
+#bz.ko .bzb{background:#ffe1dc}@media(prefers-reduced-motion:reduce){#bz{transition:none}}`;document.head.appendChild(s);css=true}
+    if(!d){d=document.createElement('div');d.id='bz';document.body.appendChild(d)}
+    d.innerHTML=`<div class="bzb">${pick(ok?OK:KO)}</div><div class="bzf">${bzSvg(ok)}</div>`;
+    d.className=ok?'ok':'ko';void d.offsetWidth;d.className=(ok?'ok':'ko')+' on';
+    clearTimeout(t);t=setTimeout(()=>{d.className=ok?'ok':'ko'},ok?1500:2600)}catch(e){}}})();
+
 // ---------- partie ----------
 let Q=null;
 function jouer(niv,i,k){const c=DATA[niv][i];let L=[];
@@ -518,6 +553,7 @@ function question(){clearInterval(tick);const G=Q;if(!G)return;if(G.n>=G.L.lengt
   function repondre(v){clearInterval(tick);if(G!==Q||G.n>=G.L.length||G._lock)return;G._lock=true;const bon=x.it[1],good=v===bon;
     G.par[x.th]=G.par[x.th]||[0,0];G.par[x.th][1]++;
     document.querySelectorAll('#an button').forEach(b=>{b.disabled=true;if(b.dataset.v===bon)b.classList.add('ok');else if(b.dataset.v===v)b.classList.add('ko')});
+    BZ(good);
     if(good){G.ok++;G.par[x.th][0]++;$('#fb').innerHTML='Bravo !'}
     else{G.errs.push({q:x.it[0],a:bon,v,th:x.th});$('#fb').innerHTML=(v==null?`Temps écoulé ! Réponse : ${rich(bon)}`:`Réponse : ${rich(bon)}`)+EX.html(x.th,x.it[0],bon)}
     const suite=()=>{if(G!==Q)return;G._lock=false;G.n++;question()};
