@@ -2191,13 +2191,14 @@ function amUrl(){return window.JeuxScores?'activites-mentales.html':(location.pr
 function accueil(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
   $('#app').innerHTML=`<header class="hh"><h1>Maths en main</h1><p>Que veux-tu faire aujourd'hui ?</p></header>${whoBar()}
   <div class="grid"><button class="tile" id="goAM" style="--t:#1f3c88;--t2:#0b1d4d;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🧠</span><span><b style="font-size:22px">Activités mentales</b><small>Les mêmes questions qu'en classe · 5e et 4e</small></span></button>
-  <button class="tile" id="goJX" style="--t:#e65100;--t2:#8d2b00;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🎮</span><span><b style="font-size:22px">Jeux de révision</b><small>Un jeu par chapitre (6e à 3e) · Tables éclair</small></span></button></div>`;
-  wireWho();$('#goAM').onclick=()=>{location.href=amUrl()};$('#goJX').onclick=hub}
+  <button class="tile" id="goJX" style="--t:#e65100;--t2:#8d2b00;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🎮</span><span><b style="font-size:22px">Jeux de révision</b><small>Un jeu par chapitre (6e à 3e)</small></span></button>
+  <button class="tile" id="goTB" style="--t:#5e35b1;--t2:#311b92;min-height:110px"><span style="font:700 30px Fredoka,sans-serif;min-width:64px;text-align:center">7×8</span><span><b style="font-size:22px">Tables éclair</b><small>Multiplications flash · tous niveaux${BEST('tables')?` · record ${BEST('tables')}`:''}</small></span></button></div>`;
+  wireWho();$('#goAM').onclick=()=>{location.href=amUrl()};$('#goJX').onclick=hub;$('#goTB').onclick=tablesMenu}
 function hub(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
   const list=GAMES.filter(g=>g.niv===ST.niv);
   $('#app').innerHTML=`${amUrl()?'<button class="back" id="acc">← Accueil</button>':''}<header class="hh"><h1>Jeux de révision</h1><p>Choisis ton chapitre. Chaque bonne réponse fait avancer ton dessin ; une erreur te montre la correction.</p>
   <div class="chips" id="nv">${['6e','5e','4e','3e'].map(n=>`<button data-n="${n}" aria-pressed="${ST.niv===n}">${n}</button>`).join('')}</div></header>
-  ${whoBar()}<div class="grid">${amTile()}<button class="tile" data-id="tables" style="--t:#5e35b1;--t2:#311b92"><span style="font:700 30px Fredoka,sans-serif;min-width:64px;text-align:center">7×8</span><span><b>Tables éclair</b><small>Tous niveaux · pavé ou écriture${BEST('tables')?` · record ${BEST('tables')}`:''}</small></span></button>${list.map(g=>`<button class="tile" data-id="${g.id}" style="--t:${g.col[0]};--t2:${g.col[1]}">${pic(g,6)}<span><b>${g.titre}</b><small>${CT(g.chap)}${BEST(g.id)?` · record ${BEST(g.id)}`:''}</small></span></button>`).join('')}</div>`;
+  ${whoBar()}<div class="grid">${amTile()}${amUrl()?'':`<button class="tile" data-id="tables" style="--t:#5e35b1;--t2:#311b92"><span style="font:700 30px Fredoka,sans-serif;min-width:64px;text-align:center">7×8</span><span><b>Tables éclair</b><small>Tous niveaux · pavé ou écriture${BEST('tables')?` · record ${BEST('tables')}`:''}</small></span></button>`}${list.map(g=>`<button class="tile" data-id="${g.id}" style="--t:${g.col[0]};--t2:${g.col[1]}">${pic(g,6)}<span><b>${g.titre}</b><small>${CT(g.chap)}${BEST(g.id)?` · record ${BEST(g.id)}`:''}</small></span></button>`).join('')}</div>`;
   $('#nv').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.niv=b.dataset.n;try{localStorage.setItem('jeu_niv',ST.niv)}catch(e){}hub()};
   document.querySelector('.grid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;if(b.dataset.id==='tables')return tablesMenu();menu(GAMES.find(g=>g.id===b.dataset.id))};wireWho();const ac=$('#acc');if(ac)ac.onclick=accueil;
 }
@@ -2343,12 +2344,12 @@ const TMODE={pad:{dur:40,lab:'⌨️ Pavé numérique',d:'tu tapes le résultat'
 const COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']];
 function compOf(p){return COMPL.find(c=>p>=c[0])}
 function tablesMenu(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors({col:['#5e35b1','#311b92']});
-  $('#app').innerHTML=`${SINGLE?'':'<button class="back" id="bk">← Tous les chapitres</button>'}
+  $('#app').innerHTML=`${SINGLE?'':`<button class="back" id="bk">${amUrl()?'← Accueil':'← Tous les chapitres'}</button>`}
   <div class="hero"><div class="big" style="color:#fff">7×8</div><div><div class="chap">Tous niveaux · calcul mental</div><h1>Tables éclair</h1><div class="best">Records : pavé ${BEST('tables')} · écriture ${BEST('tables-ecr')} bonnes réponses</div></div></div>
   <div class="sec">1. Tables</div><div class="chips" id="tt">${[2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" aria-pressed="${TB.tab.includes(n)}">× ${n}</button>`).join('')}</div>
   <div class="sec">2. Choisis ton mode pour lancer la partie</div>
   <div class="tmodes">${Object.entries(TMODE).map(([k,m])=>`<button class="next tmode" data-m="${k}">${m.lab}<small>${m.dur} secondes · ${m.d}</small></button>`).join('')}</div>`;
-  if(!SINGLE)$('#bk').onclick=hub;
+  if(!SINGLE)$('#bk').onclick=()=>amUrl()?accueil():hub();
   $('#tt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;let t=TB.tab.includes(n)?TB.tab.filter(x=>x!==n):[...TB.tab,n];TB.tab=t.length?t.sort((a,b)=>a-b):[n];tablesMenu()};
   document.querySelectorAll('.tmode').forEach(b=>b.onclick=()=>{TB.mode=b.dataset.m;tablesPlay()})}
 function tablesPlay(){const MD=TMODE[TB.mode],DUR=MD.dur,T=TB.T={left:DUR,ok:0,n:0,errs:[],cur:null,typed:'',lock:false,st:[]};SND.startMusic();clearInterval(tick);const ecr=TB.mode==='ecr';
@@ -2386,8 +2387,8 @@ function tablesEnd(quit){clearInterval(tick);const T=TB.T;if(!T)return;TB.T=null
   <div class="hero"><div class="big">${T.ok}</div><div>bonne${T.ok>1?'s':''} réponse${T.ok>1?'s':''} en ${MD.dur} s (${MD.lab.slice(3).toLowerCase()}) · ${T.errs.length} erreur${T.errs.length>1?'s':''}</div></div>
   <div class="comp"><span class="dot" style="background:${c[2]}"></span><div><b>${c[1]}</b><br><small>Repères en ${MD.dur} s : ${th[0]} et plus → très satisfaisant ; ${th[1]} à ${th[0]-1} → satisfaisant ; ${th[2]} à ${th[1]-1} → fragile ; moins de ${th[2]} → insuffisant</small></div></div>
   ${T.errs.length?`<div class="sec dark">À revoir</div><ul>${T.errs.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>
-  <button class="next" id="re">Rejouer</button><button class="next alt" id="mn">Changer de tables ou de mode</button>${SINGLE?'':'<button class="next alt" id="hb">Autres jeux</button>'}`;
-  $('#re').onclick=tablesPlay;$('#mn').onclick=tablesMenu;if(!SINGLE)$('#hb').onclick=hub}
+  <button class="next" id="re">Rejouer</button><button class="next alt" id="mn">Changer de tables ou de mode</button>${SINGLE?'':'<button class="next alt" id="hb">'+(amUrl()?'Accueil':'Autres jeux')+'</button>'}`;
+  $('#re').onclick=tablesPlay;$('#mn').onclick=tablesMenu;if(!SINGLE)$('#hb').onclick=()=>amUrl()?accueil():hub()}
 function compBlock(r,g){const n=r.na||0,p=n?Math.round(100*r.ok/n):0;let c=compOf(p),note='';
   if(n<8){c=[0,'Non évalué','#9e9e9e'];note=' · réponds à au moins 8 questions pour être évalué'}
   else if(c[0]===85&&r.lv<3){c=COMPL[1];note=' · atteins le niveau 3 pour obtenir « très satisfaisant »'}
