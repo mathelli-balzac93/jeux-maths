@@ -97,6 +97,8 @@ p{margin:0;font-size:17px}
 .lvup{display:inline-block;margin-top:6px;margin-left:6px;background:#fff;color:var(--ink);border-radius:10px;padding:2px 10px;font:700 15px Fredoka,sans-serif}
 .tbq{font:700 52px/1.1 Fredoka,sans-serif;text-align:center;margin:8px 0}.tbq u{display:inline-block;min-width:1.6em;border-bottom:4px solid var(--bg);text-decoration:none}
 .tbq.ok u{color:#2e7d32}.tbq.ko u{color:#c62828}
+.tbc{font:700 24px/1.2 Nunito,sans-serif;color:#2e7d32;margin-top:8px;animation:tbcIn .25s ease}
+@keyframes tbcIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.pad button{min-height:62px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:700 28px Fredoka,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.25);cursor:pointer}
 .pad button.v{background:var(--cheese)}
 .who{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:8px 12px;margin:0 0 12px;font:600 15px Fredoka,sans-serif}.who button{border:0;border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink);font:600 13px Fredoka,sans-serif;cursor:pointer;white-space:nowrap}
@@ -2325,7 +2327,7 @@ function tablesPlay(){const MD=TMODE[TB.mode],DUR=MD.dur,T=TB.T={left:DUR,ok:0,n
   const draw=(c)=>{const q=$('#q');if(!q)return;q.className='tbq'+(c?' '+c:'');q.innerHTML=`${T.cur[0]} × ${T.cur[1]} = <u>${T.typed||'&nbsp;'}</u>`};
   const check=()=>{if(T.lock||!T.typed)return;clearTimeout(tm);const v=T.cur[0]*T.cur[1],good=+T.typed===v;T.n++;T.lock=true;
     if(good){T.ok++;SND.play('ok');$('#tok').textContent=T.ok;draw('ok');setTimeout(()=>{T.lock=false;if(TB.T===T&&T.left>0)nq()},ecr?350:180)}
-    else{SND.play('ko');T.errs.push(`${T.cur[0]} × ${T.cur[1]} = ${v} (${ecr?'lu':'tu as tapé'} : ${T.typed})`);T.typed=String(v);draw('ko');T.pause=true;setTimeout(()=>{T.lock=false;T.pause=false;if(TB.T===T&&T.left>0)nq()},900)}};
+    else{SND.play('ko');T.errs.push(`${T.cur[0]} × ${T.cur[1]} = ${v} (${ecr?'lu':'tu as tapé'} : ${T.typed})`);draw('ko');T.pause=true;setTimeout(()=>{const q=$('#q');if(TB.T===T&&q)q.insertAdjacentHTML('beforeend',`<div class="tbc">Bonne réponse : ${v}</div>`)},1000);setTimeout(()=>{T.lock=false;T.pause=false;if(TB.T===T&&T.left>0)nq()},2700)}};
   if(ecr){cv=$('#hw');const fit=()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx=cv.getContext('2d');cx.scale(d,d);cx.lineWidth=7;cx.lineCap=cx.lineJoin='round';cx.strokeStyle='#2b1a12'};fit();
     let cur=null;const P=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
     const read=()=>{if(!T.st.length||T.lock)return;T.typed=HW.read(T.st);draw();if(T.typed.length>=String(T.cur[0]*T.cur[1]).length)check()};
