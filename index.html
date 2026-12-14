@@ -2085,7 +2085,7 @@ var HINTS={
 '5e-priorites':{pri:'Multiplications et divisions d\'abord, puis additions et soustractions.',par:'Calcule d\'abord ce qui est entre parenthèses.',puis:'Une puissance se calcule avant les multiplications.',p10:'10 puissance n = 1 suivi de n zéros.'},
 '5e-multiples':{crit:'Par 3 ou 9 : somme des chiffres ; par 2 : chiffre pair ; par 5 : finit par 0 ou 5.',mult:'Un multiple de n est dans la table de n.',div:'Cherche les nombres qui divisent exactement, sans reste.',prem:'Un nombre premier a exactement deux diviseurs : 1 et lui-même.'},
 '3e-calcul':{rel:'Soustraire un nombre, c\'est ajouter son opposé.',sig:'Compte les facteurs négatifs : nombre pair → positif, impair → négatif.',pri:'Ordre : parenthèses, puissances, × et ÷, puis + et −.',fadd:'Mets les fractions au même dénominateur avant d\'additionner les numérateurs.',fmul:'× : on multiplie haut et bas. ÷ : on multiplie par l\'inverse. Puis on simplifie.'}};
-var HINT_DELAI=15000;let hintT=null;
+var HINT_DELAI=15000;var hintT=null;
 function hintOff(){clearTimeout(hintT);hintT=null}
 function hintArm(g,q){hintOff();const t=(q.hint)||(g.hints||{})[q.t]||(HINTS[g.id]||{})[q.t];if(!t||(G&&G.lv===3))return;
   hintT=setTimeout(()=>{if(!G||G.q!==q)return;const f=$('#fx');if(!f||f.innerHTML)return;
