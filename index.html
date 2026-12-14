@@ -2149,13 +2149,15 @@ if(typeof window!=='undefined')window.addEventListener('jm-eleve',()=>{const w=d
 function amTile(){return '';const url=window.JeuxScores?'activites-mentales.html':(location.protocol==='file:'?'Activités mentales (entraînement).html':'');
   return url?`<button class="tile" onclick="event.stopPropagation();location.href='${url}'" style="--t:#1f3c88;--t2:#0b1d4d"><span style="font:700 34px Fredoka,sans-serif;min-width:64px;text-align:center">🧠</span><span><b>Activités mentales</b><small>5e et 4e · les mêmes qu'en classe</small></span></button>`:''}
 function amUrl(){return window.JeuxScores?'activites-mentales.html':(location.protocol==='file:'?'Activités mentales (entraînement).html':'')}
+function auUrl(){return window.JeuxScores?'automatismes.html':(location.protocol==='file:'?'Automatismes brevet (entraînement).html':'')}
 // page d'accueil : activités mentales ou jeux de révision (appli en ligne et dossier du PC)
 function accueil(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
   $('#app').innerHTML=`<header class="hh"><h1>Maths en main</h1><p>Que veux-tu faire aujourd'hui ?</p></header>${whoBar()}
   <div class="grid"><button class="tile" id="goAM" style="--t:#1f3c88;--t2:#0b1d4d;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🧠</span><span><b style="font-size:22px">Activités mentales</b><small>Les mêmes questions qu'en classe · 5e et 4e</small></span></button>
   <button class="tile" id="goJX" style="--t:#e65100;--t2:#8d2b00;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🎮</span><span><b style="font-size:22px">Jeux de révision</b><small>Un jeu par chapitre (6e à 3e)</small></span></button>
-  <button class="tile" id="goTB" style="--t:#5e35b1;--t2:#311b92;min-height:110px"><span style="font:700 30px Fredoka,sans-serif;min-width:64px;text-align:center">7×8</span><span><b style="font-size:22px">Tables éclair</b><small>Multiplications flash · tous niveaux${BEST('tables')?` · record ${BEST('tables')}`:''}</small></span></button></div>`;
-  wireWho();$('#goAM').onclick=()=>{location.href=amUrl()};$('#goJX').onclick=hub;$('#goTB').onclick=tablesMenu}
+  <button class="tile" id="goTB" style="--t:#5e35b1;--t2:#311b92;min-height:110px"><span style="font:700 30px Fredoka,sans-serif;min-width:64px;text-align:center">7×8</span><span><b style="font-size:22px">Tables éclair</b><small>Multiplications flash · tous niveaux${BEST('tables')?` · record ${BEST('tables')}`:''}</small></span></button>
+  <button class="tile" id="goAU" style="--t:#00796b;--t2:#004d40;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🎯</span><span><b style="font-size:22px">Automatismes brevet</b><small>20 min sans calculatrice · sujets et thèmes</small></span></button></div>`;
+  wireWho();$('#goAM').onclick=()=>{location.href=amUrl()};$('#goAU').onclick=()=>{location.href=auUrl()};$('#goJX').onclick=hub;$('#goTB').onclick=tablesMenu}
 function hub(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
   const list=GAMES.filter(g=>g.niv===ST.niv);
   $('#app').innerHTML=`${amUrl()?'<button class="back" id="acc">← Accueil</button>':''}<header class="hh"><h1>Jeux de révision</h1><p>Choisis ton chapitre. Chaque bonne réponse fait avancer ton dessin ; une erreur te montre la correction.</p>
@@ -2164,7 +2166,7 @@ function hub(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;col
   $('#nv').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.niv=b.dataset.n;try{localStorage.setItem('jeu_niv',ST.niv)}catch(e){}hub()};
   document.querySelector('.grid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;if(b.dataset.id==='tables')return tablesMenu();menu(GAMES.find(g=>g.id===b.dataset.id))};wireWho();const ac=$('#acc');if(ac)ac.onclick=accueil;
 }
-function menu(g){clearInterval(tick);G=null;SND.stopMusic();CUR=g;colors(g);const th=ST.th[g.id]||(ST.th[g.id]=Object.keys(g.themes));
+function menu(g){clearInterval(tick);try{window.JMCALC&&JMCALC.hide()}catch(e){}G=null;SND.stopMusic();CUR=g;colors(g);const th=ST.th[g.id]||(ST.th[g.id]=Object.keys(g.themes));
   $('#app').innerHTML=`${SINGLE?'':'<button class="back" id="bk">← Tous les chapitres</button>'}
   <div class="hero">${pic(g,5)}<div><div class="chap">${g.niv} · ${CT(g.chap)}</div><h1>${g.titre}</h1><div class="best">Record : ${BEST(g.id)} pts</div></div></div>
   <p>${g.regle}</p>
@@ -2187,7 +2189,7 @@ function ask(){const g=CUR;try{window.scrollTo(0,0)}catch(e){}if(ST.mode==='zen'
   $('#app').innerHTML=`<div class="top"><div class="pill">Score <b>${G.score}</b></div><button class="quit" id="qt">Abandonner</button>${sndBtn()}<div class="pill">${ST.mode==='chrono'?`<span id="sec">${Math.ceil(G.left)} s</span>`:G.n+'/15'}</div></div>
   ${ST.mode==='chrono'?`<div class="timer"><i id="tm" style="width:${G.left/90*100}%"></i></div>`:''}
   <div class="stage">${pic(g,G.parts)}<div class="pzinfo">${g.unite(G.parts)}<small>${g.gagne} : ${G.wins} · Niveau ${G.lv}/3</small>${mult>1?`<span class="combo">Série ×${mult}</span>`:''}${G.up?`<span class="lvup">Niveau ${G.lv} !</span>`:''}</div></div>
-  <div class="card" id="cd"><div class="lab">${q.lab||g.themes[q.t]}</div>${q.fig?`<div class="figw">${q.fig}</div>`:''}<div class="expr${q.txt?' txt':''}">${q.named?L+' = ':''}${q.e}</div></div>
+  <div class="card" id="cd"><div class="lab">${q.lab||g.themes[q.t]}</div>${q.fig?`<div class="figw">${q.fig}</div>`:''}<div class="expr${q.txt?' txt':''}">${q.named?L+' = ':''}${q.e}</div></div>${window.JMCALC?JMCALC.btn(g.id):''}
   <div class="ans${long?' one':''}" id="an">${q.opts.map((o,i)=>`<button data-i="${i}"><span>${o.h}</span></button>`).join('')}</div><div id="fx"></div>`;
   sndWire();$('#qt').onclick=()=>{if(G){G.quit=1;end()}};hintArm(g,q);$('#an').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;answer(+b.dataset.i,b)};
 }
@@ -2271,7 +2273,7 @@ function answer(i,b){hintOff();const q=G.q,good=q.opts[i].k===q.ans.k;G.na++;G.u
     $('#fx').innerHTML=fixHtml(q)+methHtml(CUR,q)+`<button class="next" id="nx">Compris, suivant</button>`;
     $('#nx').onclick=()=>{G.pause=false;if(ST.mode==='chrono'&&G.left<=0)return end();ask()};try{$('#nx').scrollIntoView({behavior:'smooth',block:'end'})}catch(e){}}
 }
-function end(){clearInterval(tick);hintOff();if(!G)return;const g=CUR,r=G;G=null;
+function end(){clearInterval(tick);hintOff();try{window.JMCALC&&JMCALC.hide()}catch(e){}if(!G)return;const g=CUR,r=G;G=null;
   if(r.na>0)sendScore(g.niv+' - '+CT(g.chap),r.score,(Date.now()-r.t0)/1000,{bonnes:r.ok,questions:r.na,reussite:Math.round(100*r.ok/r.na),niveau:r.lv,abandon:r.quit?1:0});
   SND.stopMusic();const rec=r.score>BEST(g.id);if(rec)setBest(g.id,r.score);SND.play(rec&&r.score>0?'rec':'end');
   $('#app').innerHTML=`<div class="res"><h2>${r.quit?'Partie abandonnée':rec?'Nouveau record !':'Partie terminée'}</h2>
@@ -2362,4 +2364,46 @@ if(SINGLE==='tables')tablesMenu();else if(SINGLE)menu(GAMES.find(g=>g.id===SINGL
 
 }
 </script>
-<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script></html>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script><script>/* calculatrice intégrée (jeux à calculs lourds) */
+(function(){
+var IDS={'4e-reciproque':1,'4e-pythagore':1,'4e-cosinus':2,'4e-volumes':1,'4e-vitesses':1,'4e-pyramides':1,'3e-pythagore':1,'3e-thales':1,'3e-trigo':3,'3e-espace':1,'3e-grand':1,'3e-sembl':1,'5e-solides':1};
+var st={e:'',r:'',open:false,trig:0},css=false,el=null;
+function nb(x){if(!isFinite(x))return 'Erreur';var v=Math.round(x*1e10)/1e10;var s=String(v);if(/e/.test(s))s=v.toPrecision(10).replace(/\.?0+e/,'e');return s.replace('.',',').replace('-','−')}
+var DEG=Math.PI/180;
+function calcul(src){var s=src.replace(/\s/g,''),i=0;
+  function peek(){return s[i]}function eat(c){if(s.substr(i,c.length)===c){i+=c.length;return true}return false}
+  function expr(){var v=term();for(;;){if(eat('+'))v+=term();else if(eat('−')||eat('-'))v-=term();else return v}}
+  function term(){var v=fact();for(;;){if(eat('×'))v*=fact();else if(eat('÷')){var d=fact();v=v/d}else if(/^(\d|\(|π|cos|sin|tan|√|arc)/.test(s.slice(i)))v*=fact();else return v}}
+  function fact(){if(eat('−')||eat('-'))return -fact();var v=prim();while(eat('²'))v=v*v;return v}
+  function prim(){var m=s.slice(i).match(/^\d+(,\d*)?/);if(m){i+=m[0].length;return parseFloat(m[0].replace(',','.'))}
+    if(eat('π'))return Math.PI;
+    var F=[['arccos(',function(x){return Math.acos(x)/DEG}],['arcsin(',function(x){return Math.asin(x)/DEG}],['arctan(',function(x){return Math.atan(x)/DEG}],['cos(',function(x){return Math.cos(x*DEG)}],['sin(',function(x){return Math.sin(x*DEG)}],['tan(',function(x){return Math.tan(x*DEG)}],['√(',Math.sqrt],['(',function(x){return x}]];
+    for(var k=0;k<F.length;k++)if(eat(F[k][0])){var v=expr();eat(')');return F[k][1](v)}
+    throw 0}
+  try{var v=expr();if(i<s.length)return NaN;return v}catch(e){return NaN}}
+function keys(){var K=[['C','⌫','(',')'],['x²','√','π','÷'],['7','8','9','×'],['4','5','6','−'],['1','2','3','+'],['0',',','=']];
+  if(st.trig===2)K.splice(1,0,['cos','arccos','','']);if(st.trig===3)K.splice(1,0,['cos','sin','tan',''],['arccos','arcsin','arctan','']);return K}
+function draw(){if(!el)return;var h='<div class="jc-h"><b>🧮 Calculatrice</b><button data-c="x" aria-label="Fermer">✕</button></div><div class="jc-s"><div class="jc-e">'+(st.e||'&nbsp;')+'</div><div class="jc-r">'+(st.r!==''?'= '+st.r:'&nbsp;')+'</div></div><div class="jc-k">';
+  keys().forEach(function(r){r.forEach(function(k){h+=k?'<button data-c="'+k+'" class="'+(k==='='?'eq':/^[C⌫]$/.test(k)?'cl':/^[÷×−+]$/.test(k)?'op':/^\d$|,/.test(k)?'':'fn')+'"'+(k==='='?' style="grid-column:span 2"':'')+'>'+(k==='x²'?'x<sup>2</sup>':k==='arccos'?'cos<sup>−1</sup>':k==='arcsin'?'sin<sup>−1</sup>':k==='arctan'?'tan<sup>−1</sup>':k)+'</button>':'<span></span>'})});
+  el.innerHTML=h+'</div>'+(st.trig>1?'<div class="jc-n">Angles en degrés</div>':'')}
+function press(k){if(k==='x'){hide();return}
+  if(k==='C'){st.e='';st.r=''}else if(k==='⌫'){st.e=st.e.replace(/(arccos\(|arcsin\(|arctan\(|cos\(|sin\(|tan\(|√\(|.)$/,'')}
+  else if(k==='='){if(!st.e)return;var o=(st.e.match(/\(/g)||[]).length-(st.e.match(/\)/g)||[]).length;while(o-->0)st.e+=')';var v=calcul(st.e);st.r=nb(v);st.done=true;draw();return}
+  else{if(st.done){st.done=false;if(/^[÷×−+²]$|^x²$/.test(k)&&st.r&&st.r!=='Erreur')st.e=st.r;else st.e=''}
+    st.e+=k==='x²'?'²':k==='√'?'√(':/^(cos|sin|tan|arccos|arcsin|arctan)$/.test(k)?k+'(':k;st.r=''}
+  draw()}
+function show(trig){st.trig=trig;if(!css){var s=document.createElement('style');s.textContent='#jcalc{margin:8px auto 0;max-width:420px;background:#1d2536;color:#fff;border-radius:16px;padding:8px 10px 10px;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:Arial,sans-serif}'+
+  '#jcalc .jc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:16px}#jcalc .jc-h button{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;width:34px;height:30px;font-size:16px;cursor:pointer}'+
+  '#jcalc .jc-s{background:#eef3e6;color:#14213d;border-radius:10px;padding:6px 10px;text-align:right;margin-bottom:8px}#jcalc .jc-e{font-size:18px;min-height:24px;word-break:break-all}#jcalc .jc-r{font-size:24px;font-weight:700;min-height:30px}'+
+  '#jcalc .jc-k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#jcalc .jc-k button{border:0;border-radius:10px;padding:7px 0;font-size:18px;font-weight:700;background:#3a4560;color:#fff;cursor:pointer}'+
+  '#jcalc .jc-k button.op{background:#5a6a8f}#jcalc .jc-k button.fn{background:#2c3a52;font-size:16px}#jcalc .jc-k button.cl{background:#a33a3a}#jcalc .jc-k button.eq{background:#f5b700;color:#14213d}#jcalc .jc-k button:active{transform:translateY(1px);filter:brightness(1.2)}'+
+  '#jcalc .jc-n{font-size:12px;opacity:.7;text-align:center;margin-top:6px}.jc-btn{display:block;margin:8px auto 0;border:0;border-radius:12px;padding:8px 14px;background:#1d2536;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer}';
+  document.head.appendChild(s);css=true}
+  var slot=document.getElementById('jcslot');if(!slot)return;el=document.createElement('div');el.id='jcalc';slot.innerHTML='';slot.appendChild(el);el.addEventListener('click',function(e){var b=e.target.closest('button');if(b){e.stopPropagation();press(b.dataset.c)}});
+  st.open=true;draw()}
+function hide(){st.open=false;var sl=document.getElementById('jcslot');if(sl)sl.innerHTML='';el=null}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.jc-btn');if(!b)return;var t=+b.dataset.t;if(st.open&&el&&document.body.contains(el))hide();else show(t)});
+window.JMCALC={btn:function(id){var t=IDS[id];if(!t)return '';if(st.open)setTimeout(function(){if(st.open)show(t)},0);return '<button class="jc-btn" data-t="'+t+'">🧮 Calculatrice</button><div id="jcslot"></div>'},hide:hide,isOpen:function(){return st.open},calcul:calcul};
+})();</script>
+
+</html>
