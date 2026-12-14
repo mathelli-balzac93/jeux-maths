@@ -13,7 +13,7 @@
 (function () {
   // ====== À RÉGLER ======
   const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbwzg5-QzKLiTryQeyn7DOrF9aFj6zDFgYAAtGS7QgQkrERI5WvMzlVpOB-_430eG7OY/exec';
-  const CLASSES = ['4e4', '4e6', '5e5', '5e6', '5e9', 'Autre'];
+  const CLASSES = ['3e3', '3e4', '3e7', '3e8', '4e4', '4e6', '5e5', '5e6', '5e9', 'Autre'];
   const LIBELLES = { Autre: 'Autre (hors de mes classes)' };
   // ======================
 
