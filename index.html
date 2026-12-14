@@ -2150,14 +2150,16 @@ function amTile(){return '';const url=window.JeuxScores?'activites-mentales.html
   return url?`<button class="tile" onclick="event.stopPropagation();location.href='${url}'" style="--t:#1f3c88;--t2:#0b1d4d"><span style="font:700 34px Fredoka,sans-serif;min-width:64px;text-align:center">🧠</span><span><b>Activités mentales</b><small>5e et 4e · les mêmes qu'en classe</small></span></button>`:''}
 function amUrl(){return window.JeuxScores?'activites-mentales.html':(location.protocol==='file:'?'Activités mentales (entraînement).html':'')}
 function auUrl(){return window.JeuxScores?'automatismes.html':(location.protocol==='file:'?'Automatismes brevet (entraînement).html':'')}
+function ebUrl(){return window.JeuxScores?'exercices-brevet.html':(location.protocol==='file:'?'Exercices type brevet (entraînement).html':'')}
 // page d'accueil : activités mentales ou jeux de révision (appli en ligne et dossier du PC)
 function accueil(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
   $('#app').innerHTML=`<header class="hh"><h1>Maths en main</h1><p>Que veux-tu faire aujourd'hui ?</p></header>${whoBar()}
   <div class="grid"><button class="tile" id="goAM" style="--t:#1f3c88;--t2:#0b1d4d;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🧠</span><span><b style="font-size:22px">Activités mentales</b><small>Les mêmes questions qu'en classe · 5e et 4e</small></span></button>
   <button class="tile" id="goJX" style="--t:#e65100;--t2:#8d2b00;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🎮</span><span><b style="font-size:22px">Jeux de révision</b><small>Un jeu par chapitre (6e à 3e)</small></span></button>
   <button class="tile" id="goTB" style="--t:#5e35b1;--t2:#311b92;min-height:110px"><span style="font:700 30px Fredoka,sans-serif;min-width:64px;text-align:center">7×8</span><span><b style="font-size:22px">Tables éclair</b><small>Multiplications flash · tous niveaux${BEST('tables')?` · record ${BEST('tables')}`:''}</small></span></button>
-  <button class="tile" id="goAU" style="--t:#00796b;--t2:#004d40;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🎯</span><span><b style="font-size:22px">Automatismes brevet</b><small>20 min sans calculatrice · sujets et thèmes</small></span></button></div>`;
-  wireWho();$('#goAM').onclick=()=>{location.href=amUrl()};$('#goAU').onclick=()=>{location.href=auUrl()};$('#goJX').onclick=hub;$('#goTB').onclick=tablesMenu}
+  <button class="tile" id="goAU" style="--t:#00796b;--t2:#004d40;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🎯</span><span><b style="font-size:22px">Automatismes brevet</b><small>20 min sans calculatrice · sujets et thèmes</small></span></button>
+  <button class="tile" id="goEB" style="--t:#ad1457;--t2:#560027;min-height:110px"><span style="font-size:46px;min-width:64px;text-align:center">🏆</span><span><b style="font-size:22px">Exercices type brevet</b><small>Problèmes en plusieurs questions · calculatrice</small></span></button></div>`;
+  wireWho();$('#goAM').onclick=()=>{location.href=amUrl()};$('#goAU').onclick=()=>{location.href=auUrl()};$('#goEB').onclick=()=>{location.href=ebUrl()};$('#goJX').onclick=hub;$('#goTB').onclick=tablesMenu}
 function hub(){clearInterval(tick);hintOff();G=null;SND.stopMusic();CUR=null;colors(null);
   const list=GAMES.filter(g=>g.niv===ST.niv);
   $('#app').innerHTML=`${amUrl()?'<button class="back" id="acc">← Accueil</button>':''}<header class="hh"><h1>Jeux de révision</h1><p>Choisis ton chapitre. Chaque bonne réponse fait avancer ton dessin ; une erreur te montre la correction.</p>
