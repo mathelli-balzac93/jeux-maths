@@ -70,7 +70,7 @@ details.cx{margin-top:6px}details.cx summary{cursor:pointer;font-weight:600;colo
 .figw{text-align:center;margin-top:10px}.figw svg{max-width:100%;height:auto}.figw.sm svg{max-width:220px}
 .prog{background:#f3ead6;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:18px;line-height:1.5}
 table.tp{border-collapse:collapse;margin:8px 0}table.tp td{border:2px solid #14213d;padding:6px 16px;text-align:center;font-size:20px;min-width:60px;background:#fff}
-.ov{display:inline-block;position:relative;padding-top:.15em}.ov::before{content:'';position:absolute;left:30%;right:30%;top:-.12em;height:.32em;border:2px solid currentColor;border-bottom:0;border-radius:50% 50% 0 0/100% 100% 0 0}
+.ov{display:inline-block;position:relative;padding-top:.28em;line-height:1}.ov::before{content:'';position:absolute;left:-.04em;right:-.04em;top:-.06em;height:.32em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%2010%27%20preserveAspectRatio%3D%27none%27%3E%3Cpolyline%20points%3D%271%2C9.5%2050%2C1%2099%2C9.5%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20vector-effect%3D%27non-scaling-stroke%27%20stroke-linejoin%3D%27miter%27/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%2010%27%20preserveAspectRatio%3D%27none%27%3E%3Cpolyline%20points%3D%271%2C9.5%2050%2C1%2099%2C9.5%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20vector-effect%3D%27non-scaling-stroke%27%20stroke-linejoin%3D%27miter%27/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .ans button{font-size:20px;padding:12px 8px}
 .ans button.sel{background:var(--gold);outline:3px solid #fff}
 .saisie{background:#fff;color:var(--ink);border-radius:14px;margin-top:12px;padding:12px 16px;font-size:26px;font-weight:700;display:flex;gap:8px;align-items:baseline;min-height:58px;border:3px solid transparent}
@@ -89,6 +89,8 @@ table.tp{border-collapse:collapse;margin:8px 0}table.tp td{border:2px solid #142
 .pts{font-size:18px;margin-top:4px}
 .lst li{font-size:17px}.lst li .lh{font-size:14px;color:var(--muted);margin-bottom:4px}.lst li .ex{background:#f3ead6;margin-top:6px}
 .fb .ex{font-size:17px}
+
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg1);z-index:60;pointer-events:none}
 .enon h2{margin:0 0 6px;font-size:22px}.enon .intro{font-size:18px;line-height:1.5}
 .sq{background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px;margin:12px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .sq.cur{outline:3px solid var(--gold)}
@@ -132,17 +134,19 @@ function press(k){if(k==='x'){hide();return}
   else{if(st.done){st.done=false;if(/^[÷×−+²]$|^x²$/.test(k)&&st.r&&st.r!=='Erreur')st.e=st.r;else st.e=''}
     st.e+=k==='x²'?'²':k==='√'?'√(':/^(cos|sin|tan|arccos|arcsin|arctan)$/.test(k)?k+'(':k;st.r=''}
   draw()}
-function show(trig){st.trig=trig;if(!css){var s=document.createElement('style');s.textContent='#jcalc{margin:8px auto 0;max-width:420px;background:#1d2536;color:#fff;border-radius:16px;padding:8px 10px 10px;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:Arial,sans-serif}'+
+function addCss(){if(!css){var s=document.createElement('style');s.textContent='#jcalc{margin:8px auto 0;max-width:420px;background:#1d2536;color:#fff;border-radius:16px;padding:8px 10px 10px;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:Arial,sans-serif}'+
   '#jcalc .jc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:16px}#jcalc .jc-h button{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;width:34px;height:30px;font-size:16px;cursor:pointer}'+
   '#jcalc .jc-s{background:#eef3e6;color:#14213d;border-radius:10px;padding:6px 10px;text-align:right;margin-bottom:8px}#jcalc .jc-e{font-size:18px;min-height:24px;word-break:break-all}#jcalc .jc-r{font-size:24px;font-weight:700;min-height:30px}'+
   '#jcalc .jc-k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#jcalc .jc-k button{border:0;border-radius:10px;padding:7px 0;font-size:18px;font-weight:700;background:#3a4560;color:#fff;cursor:pointer}'+
   '#jcalc .jc-k button.op{background:#5a6a8f}#jcalc .jc-k button.fn{background:#2c3a52;font-size:16px}#jcalc .jc-k button.cl{background:#a33a3a}#jcalc .jc-k button.eq{background:#f5b700;color:#14213d}#jcalc .jc-k button:active{transform:translateY(1px);filter:brightness(1.2)}'+
   '#jcalc .jc-n{font-size:12px;opacity:.7;text-align:center;margin-top:6px}.jc-btn{display:block;margin:8px auto 0;border:0;border-radius:12px;padding:8px 14px;background:#1d2536;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer}';
-  document.head.appendChild(s);css=true}
+  document.head.appendChild(s);css=true}}
+function show(trig){st.trig=trig;addCss();
   var slot=document.getElementById('jcslot');if(!slot)return;el=document.createElement('div');el.id='jcalc';slot.innerHTML='';slot.appendChild(el);el.addEventListener('click',function(e){var b=e.target.closest('button');if(b){e.stopPropagation();press(b.dataset.c)}});
   st.open=true;draw()}
 function hide(){st.open=false;var sl=document.getElementById('jcslot');if(sl)sl.innerHTML='';el=null}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.jc-btn');if(!b)return;var t=+b.dataset.t;if(st.open&&el&&document.body.contains(el))hide();else show(t)});
+try{addCss()}catch(e){}
 window.JMCALC={btn:function(id){var t=IDS[id];if(!t)return '';if(st.open)setTimeout(function(){if(st.open)show(t)},0);return '<button class="jc-btn" data-t="'+t+'">🧮 Calculatrice</button><div id="jcslot"></div>'},hide:hide,isOpen:function(){return st.open},calcul:calcul};
 })();</script>
 
@@ -433,7 +437,7 @@ var EX=[
  function(){ // Amérique du Nord 2025
   var m=pick([6,8,10]),r=pick([1.4,1.5,1.6,1.8]),al=pick([55,60,65,70]);
   var BC=3*m,AC=5*m,AB=4*m,AD=rnd(AC*r),DE=rnd(BC*r),AE=rnd(AB*r),EM=arr(DE/Math.tan(al*DEGR),1),AM=rnd(AE+EM),Ai=arr(AM*DE/2,0);
-  var f=svg(320,190,Pg([[20,165],[160,165],[160,90]],{f:'#e3f2fd'})+'<polyline points="'+pts([[160,90],[255,30],[255,165],[300,165],[255,30]])+'" fill="none" stroke="#14213d" stroke-width="2"/>'+Lg(20,165,300,165)+Lg(20,165,255,30)+mark(160,165,-1,-1)+mark(255,165,-1,-1)+T(12,174,'A')+T(160,180,'B')+T(255,180,'E')+T(305,180,'M')+T(168,84,'C')+T(262,24,'D')+T(282,154,al+'°',{s:12}));
+  var f=svg(320,190,Pg([[20,165],[160,165],[160,84.6]],{f:'#e3f2fd'})+'<polyline points="'+pts([[160,84.6],[255,30],[255,165],[300,165],[255,30]])+'" fill="none" stroke="#14213d" stroke-width="2"/>'+Lg(20,165,300,165)+Lg(20,165,255,30)+mark(160,165,-1,-1)+mark(255,165,-1,-1)+T(12,174,'A')+T(160,180,'B')+T(255,180,'E')+T(305,180,'M')+T(160,72,'C')+T(262,24,'D')+T(282,154,al+'°',{s:12}));
   return {titre:'Le terrain triangulaire',intro:'La figure n\'est pas en vraie grandeur.<br>• Les points A, B, E et M sont alignés ; les points A, C et D sont alignés.<br>• ADE est rectangle en E et ABC est rectangle en B.<br>• AD = '+fmt(AD)+' m ; BC = '+BC+' m ; AC = '+AC+' m ; l\'angle <span class="ov">DME</span> mesure '+al+'°.',fig:f,qs:[
    QN({q:'Calculer la longueur AB.',val:AB,unit:'m',ex:'Le triangle ABC est rectangle en B. D\'après le théorème de Pythagore :<br>AC² = AB² + BC², donc AB² = AC² − BC² = '+AC*AC+' − '+BC*BC+' = '+AB*AB+'<br>AB = √'+AB*AB+' = <b>'+AB+' m</b>'}),
    QQ({q:'Pourquoi les droites (DE) et (BC) sont-elles parallèles ?',opts:['Elles sont toutes les deux perpendiculaires à la droite (AE)','D\'après le théorème de Thalès','D\'après le théorème de Pythagore','Parce que ABC et ADE sont rectangles'],ex:'(BC) ⊥ (AE) et (DE) ⊥ (AE) : <b>si deux droites sont perpendiculaires à une même droite, alors elles sont parallèles</b>.'}),
@@ -686,7 +690,7 @@ function menu(){X=null;document.onkeydown=null;try{JMCALC.hide()}catch(e){}
   wireWho();$('#sur').onclick=function(){lancer(Math.floor(Math.random()*EX.length))};
   document.querySelectorAll('.cyc').forEach(function(b){b.onclick=function(){lancer(+b.dataset.i)}})}
 function lancer(i){var e=exo(i);e.qs.forEach(function(q){q.q=nw(q.q);q.ex=nw(q.ex);q.a=nw(q.a);if(q.opts){q.opts=q.opts.map(nw);q.a=q.opts[0];q.sh=shuf(q.opts.slice())}q.rep=null;q.ok=null});e.intro=nw(e.intro);
-  X={ti:i,e:e,k:0,t0:Date.now()};voir()}
+  X={ti:i,e:e,k:0,t0:Date.now()};voir();window.scrollTo(0,0)}
 function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return esc(q.rep)+(q.unit?(q.unit==='°'?'':' ')+q.unit:'')}
 function voir(scroll){var G=X,e=G.e,n=e.qs.length;
   var h='<div class="top"><div class="pill">'+EX[G.ti].ic+' '+esc(EX[G.ti].nom)+'</div><button class="quit" id="qt">Quitter</button></div>'+

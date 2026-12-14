@@ -2394,17 +2394,19 @@ function press(k){if(k==='x'){hide();return}
   else{if(st.done){st.done=false;if(/^[÷×−+²]$|^x²$/.test(k)&&st.r&&st.r!=='Erreur')st.e=st.r;else st.e=''}
     st.e+=k==='x²'?'²':k==='√'?'√(':/^(cos|sin|tan|arccos|arcsin|arctan)$/.test(k)?k+'(':k;st.r=''}
   draw()}
-function show(trig){st.trig=trig;if(!css){var s=document.createElement('style');s.textContent='#jcalc{margin:8px auto 0;max-width:420px;background:#1d2536;color:#fff;border-radius:16px;padding:8px 10px 10px;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:Arial,sans-serif}'+
+function addCss(){if(!css){var s=document.createElement('style');s.textContent='#jcalc{margin:8px auto 0;max-width:420px;background:#1d2536;color:#fff;border-radius:16px;padding:8px 10px 10px;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:Arial,sans-serif}'+
   '#jcalc .jc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:16px}#jcalc .jc-h button{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;width:34px;height:30px;font-size:16px;cursor:pointer}'+
   '#jcalc .jc-s{background:#eef3e6;color:#14213d;border-radius:10px;padding:6px 10px;text-align:right;margin-bottom:8px}#jcalc .jc-e{font-size:18px;min-height:24px;word-break:break-all}#jcalc .jc-r{font-size:24px;font-weight:700;min-height:30px}'+
   '#jcalc .jc-k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#jcalc .jc-k button{border:0;border-radius:10px;padding:7px 0;font-size:18px;font-weight:700;background:#3a4560;color:#fff;cursor:pointer}'+
   '#jcalc .jc-k button.op{background:#5a6a8f}#jcalc .jc-k button.fn{background:#2c3a52;font-size:16px}#jcalc .jc-k button.cl{background:#a33a3a}#jcalc .jc-k button.eq{background:#f5b700;color:#14213d}#jcalc .jc-k button:active{transform:translateY(1px);filter:brightness(1.2)}'+
   '#jcalc .jc-n{font-size:12px;opacity:.7;text-align:center;margin-top:6px}.jc-btn{display:block;margin:8px auto 0;border:0;border-radius:12px;padding:8px 14px;background:#1d2536;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer}';
-  document.head.appendChild(s);css=true}
+  document.head.appendChild(s);css=true}}
+function show(trig){st.trig=trig;addCss();
   var slot=document.getElementById('jcslot');if(!slot)return;el=document.createElement('div');el.id='jcalc';slot.innerHTML='';slot.appendChild(el);el.addEventListener('click',function(e){var b=e.target.closest('button');if(b){e.stopPropagation();press(b.dataset.c)}});
   st.open=true;draw()}
 function hide(){st.open=false;var sl=document.getElementById('jcslot');if(sl)sl.innerHTML='';el=null}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.jc-btn');if(!b)return;var t=+b.dataset.t;if(st.open&&el&&document.body.contains(el))hide();else show(t)});
+try{addCss()}catch(e){}
 window.JMCALC={btn:function(id){var t=IDS[id];if(!t)return '';if(st.open)setTimeout(function(){if(st.open)show(t)},0);return '<button class="jc-btn" data-t="'+t+'">🧮 Calculatrice</button><div id="jcslot"></div>'},hide:hide,isOpen:function(){return st.open},calcul:calcul};
 })();</script>
 

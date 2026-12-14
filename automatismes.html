@@ -70,7 +70,7 @@ details.cx{margin-top:6px}details.cx summary{cursor:pointer;font-weight:600;colo
 .figw{text-align:center;margin-top:10px}.figw svg{max-width:100%;height:auto}.figw.sm svg{max-width:220px}
 .prog{background:#f3ead6;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:18px;line-height:1.5}
 table.tp{border-collapse:collapse;margin:8px 0}table.tp td{border:2px solid #14213d;padding:6px 16px;text-align:center;font-size:20px;min-width:60px;background:#fff}
-.ov{display:inline-block;position:relative;padding-top:.15em}.ov::before{content:'';position:absolute;left:30%;right:30%;top:-.12em;height:.32em;border:2px solid currentColor;border-bottom:0;border-radius:50% 50% 0 0/100% 100% 0 0}
+.ov{display:inline-block;position:relative;padding-top:.28em;line-height:1}.ov::before{content:'';position:absolute;left:-.04em;right:-.04em;top:-.06em;height:.32em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%2010%27%20preserveAspectRatio%3D%27none%27%3E%3Cpolyline%20points%3D%271%2C9.5%2050%2C1%2099%2C9.5%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20vector-effect%3D%27non-scaling-stroke%27%20stroke-linejoin%3D%27miter%27/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%2010%27%20preserveAspectRatio%3D%27none%27%3E%3Cpolyline%20points%3D%271%2C9.5%2050%2C1%2099%2C9.5%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20vector-effect%3D%27non-scaling-stroke%27%20stroke-linejoin%3D%27miter%27/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .ans button{font-size:20px;padding:12px 8px}
 .ans button.sel{background:var(--gold);outline:3px solid #fff}
 .saisie{background:#fff;color:var(--ink);border-radius:14px;margin-top:12px;padding:12px 16px;font-size:26px;font-weight:700;display:flex;gap:8px;align-items:baseline;min-height:58px;border:3px solid transparent}
@@ -89,6 +89,8 @@ table.tp{border-collapse:collapse;margin:8px 0}table.tp td{border:2px solid #142
 .pts{font-size:18px;margin-top:4px}
 .lst li{font-size:17px}.lst li .lh{font-size:14px;color:var(--muted);margin-bottom:4px}.lst li .ex{background:#f3ead6;margin-top:6px}
 .fb .ex{font-size:17px}
+
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg1);z-index:60;pointer-events:none}
 </style>
 </head>
 <body>
@@ -400,10 +402,10 @@ function menu(){clearInterval(tick);X=null;document.onkeydown=null;
 
 function nw(s){return String(s).replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'})}
 function prep(q){q.q=nw(q.q);q.ex=nw(q.ex);q.a=nw(q.a);if(q.opts){q.opts=q.opts.map(nw);q.a=q.opts[0]}if(q.type==='qcm')q.sh=shuf(q.opts.slice());q.rep=null;return q}
-function lancerSujet(){X={mode:'sujet',L:sujet().map(prep),n:0,t0:Date.now(),fin:Date.now()+DUREE*1000};
+function lancerSujet(){window.scrollTo(0,0);X={mode:'sujet',L:sujet().map(prep),n:0,t0:Date.now(),fin:Date.now()+DUREE*1000};
   tick=setInterval(function(){var r=Math.max(0,Math.round((X.fin-Date.now())/1000));var e=$('#chr');if(e){e.textContent=Math.floor(r/60)+':'+('0'+r%60).slice(-2);e.classList.toggle('urg',r<=120)}if(r<=0)terminer(false,true)},250);
   voir()}
-function lancerTheme(i){var d=[],L=[];for(var k=0;k<10;k++)L.push(prep(gen(i,d)));X={mode:'theme',ti:i,L:L,n:0,ok:0,t0:Date.now()};voir()}
+function lancerTheme(i){var d=[],L=[];for(var k=0;k<10;k++)L.push(prep(gen(i,d)));X={mode:'theme',ti:i,L:L,n:0,ok:0,t0:Date.now()};voir();window.scrollTo(0,0)}
 
 function zone(q,lock){if(q.type==='qcm')return '<div class="ans">'+q.sh.map(function(o,i){var c='';if(lock){if(o===q.a)c='ok';else if(q.rep===i)c='ko'}else if(q.rep===i)c='sel';return '<button data-i="'+i+'" class="'+c+'"'+(lock?' disabled':'')+'>'+o+'</button>'}).join('')+'</div>';
   return '<div class="saisie'+(lock?' lock':'')+'"><span id="disp">'+(q.rep?esc(q.rep):'<i>ta réponse</i>')+'</span>'+(q.unit?'<span class="un">'+q.unit+'</span>':'')+'</div>'+(q.hint&&!lock?'<div class="hint">'+q.hint+'</div>':'')+
