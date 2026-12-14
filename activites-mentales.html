@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr">
-<head>
+<head><script>/* affiche les erreurs à l'écran (diagnostic vieux iPhone) */(function(){function show(m){try{var d=document.getElementById('jm-err');if(!d){d=document.createElement('div');d.id='jm-err';d.style.cssText='position:fixed;left:8px;right:8px;top:40px;z-index:999999;background:#fff;color:#b00020;font:14px/1.4 Arial,sans-serif;padding:12px;border-radius:10px;white-space:pre-wrap;word-break:break-word';(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+'Erreur : '+m}catch(e){}}window.addEventListener('error',function(e){show((e.message||'')+' ('+(e.filename||'').split('/').pop()+':'+(e.lineno||'')+':'+(e.colno||'')+')')});window.addEventListener('unhandledrejection',function(e){show('promesse : '+(e.reason&&(e.reason.message||e.reason)))});window.__jmShow=show})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f3c88">
