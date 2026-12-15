@@ -435,7 +435,7 @@ function makeQ(g,t){if(LVL===2)return makeQ1(g,t);const C=[];for(let i=0;i<5;i++
   if(!C.length)return makeQ1(g,t);C.sort((a,b)=>LVL===1?a[0]-b[0]:b[0]-a[0]);return C[Math.random()<.7?0:Math.min(1,C.length-1)][1]}
 function makeQ1(g,t){for(let tries=0;tries<30;tries++){let q;try{q=g.gen(t)}catch(e){console.error(e);continue}
   const opts=[q.ans];for(const d of q.ds||[]){if(d&&d.h!=null&&!/NaN|undefined|Infinity/.test(d.h)&&!opts.some(o=>o.k===d.k||String(o.h).replace(/\s+/g,'')===String(d.h).replace(/\s+/g,'')))opts.push(d);if(opts.length===4)break}
-  if(opts.length<(q.n||4))continue;q.opts=shuf(LVL===1&&opts.length>3?[opts[0],...shuf(opts.slice(1)).slice(0,2)]:opts);q.t=t;q.fix=(q.fix||[]).filter((x,i,a)=>i===0||x!==a[i-1]);return q}
+  if(opts.length<(q.n||4))continue;q.opts=shuf(LVL===1&&opts.length>3?[opts[0],...shuf(opts.slice(1)).slice(0,2)]:opts);q.t=t;q.fix=(q.fix||[]).filter((x,i,a)=>i===0||x!==a[i-1]);q.e=THQ(q.e);q.opts.forEach(o=>{o.h=THQ(o.h)});q.fix=q.fix.map(THQ);return q}
   throw new Error('gen '+g.id+' '+t)}
 // ===== images supplémentaires =====
 PIC.etoiles=k=>{const P=[[18,92],[34,64],[22,34],[50,22],[72,40],[96,20],[90,64],[70,96]];let s='';
@@ -2264,6 +2264,7 @@ var methOf=(g,q)=>q.hint||((g&&g.hints)||{})[q.t]||((g&&HINTS[g.id])||{})[q.t]||
 var methHtml=(g,q)=>{const m=methOf(g,q);return m?`<div class="meth">💡 <b>Méthode :</b> ${m}</div>`:''};
 function rapBlock(g,errs){const ts=[...new Set(errs.map(q=>q.t))];const it=ts.map(t=>{const x=RAPPEL[g.id+'/'+t]||methOf(g,{t,hint:(errs.find(q=>q.t===t)||{}).hint});return x?`<div class="rp"><b>${g.themes[t]||t}</b><p>${x}</p></div>`:''}).join('');
   return it?`<div class="sec dark">Rappels de cours</div><div class="rap">${it}</div>`:''}
+var THQ=function(s){if(typeof s!=='string'||!/[A-Z]{2}\/[A-Z]{2}/.test(s))return s;return s.replace(/(^|[^A-Za-z0-9>])([A-Z]{2}|\d+(?:,\d+)?)\/([A-Z]{2}|\d+(?:,\d+)?)(?![A-Za-z0-9<])/g,function(m,p,a,b){return p+'<span class="fr"><span>'+a+'</span><span>'+b+'</span></span>'})};
 var fixHtml=q=>`<div class="fix">${q.fix.join(q.sep??' = ')}</div>`;
 function answer(i,b){hintOff();const q=G.q,good=q.opts[i].k===q.ans.k;G.na++;G.up=0;{const s=G.th[q.t]||(G.th[q.t]={n:0,ok:0});s.n++;if(good)s.ok++}
   if(good){G.lvc++;if(G.lvc>=4&&G.lv<3){G.lv++;G.lvc=0;LVL=G.lv;G.up=1}}else G.lvc=0;

@@ -91,6 +91,8 @@ table.tp{border-collapse:collapse;margin:8px 0}table.tp td{border:2px solid #142
 .fb .ex{font-size:17px}
 
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg1);z-index:60;pointer-events:none}
+.fr.fin{margin:0 .15em}.fr.fin>span{min-width:1.4em;padding:1px 6px;font-size:.8em}.fr.fin>span.on{background:#fff3cd;border-radius:5px;box-shadow:0 0 0 2px var(--gold)}.pad .fk{font-size:20px}.pad .fk>span{font-size:15px;padding:0 3px}.pad .fdown{font-size:24px}
+.fr.fin>span.vide{min-height:1em;outline:1.5px dashed #b9ab8c;outline-offset:-2px;border-radius:4px}.fr.fin>span.vide.on{outline:0}
 .enon h2{margin:0 0 6px;font-size:22px}.enon .intro{font-size:18px;line-height:1.5}
 .sq{background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px;margin:12px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .sq.cur{outline:3px solid var(--gold)}
@@ -200,7 +202,7 @@ var TH=[
   var c=pick([[0.75,3,4],[0.25,1,4],[0.5,1,2],[0.2,1,5],[0.4,2,5],[0.6,3,5],[0.8,4,5],[1.5,3,2],[0.125,1,8],[2.5,5,2],[1.25,5,4],[0.3,3,10],[0.05,1,20]]);
   var dec=String(c[0]).split('.')[1].length,p=Math.pow(10,dec);
   return NUM({q:'Donner une écriture du nombre '+fmt(c[0])+' sous la forme d\'une fraction.',val:c[0],a:fr(c[1],c[2]),chk:function(raw){return /\//.test(raw)&&egal(lire(raw),c[0])},
-   hint:'Écris ta fraction avec la touche /',ex:fmt(c[0])+' = '+fr(fmt(c[0]*p),p)+(p/c[2]!==1?' = '+fr(c[1],c[2]):'')+'<br>Toute fraction égale est acceptée (par exemple '+fr(c[1]*2,c[2]*2)+').'})},
+   hint:'Utilise la touche fraction',ex:fmt(c[0])+' = '+fr(fmt(c[0]*p),p)+(p/c[2]!==1?' = '+fr(c[1],c[2]):'')+'<br>Toute fraction égale est acceptée (par exemple '+fr(c[1]*2,c[2]*2)+').'})},
  function(){ // notation scientifique
   var m=R(101,999)/100;if(m*100%10===0)m+=0.01;m=rnd(m);var e=pick([-5,-4,-3,-2,3,4,5,6,8]);var n=rnd(m*Math.pow(10,e));
   var ns=function(mm,ee){return fmt(mm)+' × 10<sup>'+(ee<0?'−'+(-ee):ee)+'</sup>'};
@@ -389,7 +391,7 @@ var TH=[
  function(){var L=[];for(var i=0;i<6;i++)L.push(R(-5,30));var mx=Math.max.apply(null,L),mn=Math.min.apply(null,L);
   return NUM({q:'Calculer l\'étendue de la série : '+L.map(fmt).join(' ; ')+'.',val:mx-mn,ex:'Étendue = plus grande valeur − plus petite valeur = '+fmt(mx)+' − '+sgn(mn)+' = <b>'+fmt(mx-mn)+'</b>'})},
  function(){var c=pick([['boules rouges','boules vertes','boules bleues','une boule','boule'],['beignets à l\'abricot','beignets à la pomme','beignets à la framboise','un beignet','beignet'],['jetons jaunes','jetons noirs','jetons blancs','un jeton','jeton']]);var sing=function(p){return p.replace(/^(\S+?)s\b/,'$1').replace(/(rouge|verte|bleue|jaune|noir|blanc)s$/,'$1')};var a=R(2,10),b=R(2,8),d=R(2,6),t=a+b+d,w=pick([0,1,2]),k=[a,b,d][w];
-  return NUM({q:'Une urne opaque contient '+a+' '+c[0]+', '+b+' '+c[1]+' et '+d+' '+c[2]+', indiscernables au toucher. On en tire '+c[3]+' au hasard.<br>Quelle est la probabilité de tirer '+c[3]+' '+sing(c[w]).replace(/^\S+ /,'')+' ?',val:k/t,a:frs(k,t),hint:'Tu peux répondre avec une fraction (touche /)',
+  return NUM({q:'Une urne opaque contient '+a+' '+c[0]+', '+b+' '+c[1]+' et '+d+' '+c[2]+', indiscernables au toucher. On en tire '+c[3]+' au hasard.<br>Quelle est la probabilité de tirer '+c[3]+' '+sing(c[w]).replace(/^\S+ /,'')+' ?',val:k/t,a:frs(k,t),hint:'Tu peux répondre avec une fraction (touche fraction)',
    ex:'Probabilité = '+fr('nombre de cas favorables','nombre total de cas')+'<br>Il y a '+a+' + '+b+' + '+d+' = '+t+' '+c[4]+'s, dont '+k+' '+c[w]+'.<br>p = <b>'+fr(k,t)+'</b>'+(gcd(k,t)>1?' = '+frs(k,t):'')})},
  function(){var p=pick([0.4,0.3,0.25,0.7,0.15,0.6,0.35]);
   return NUM({q:'La probabilité d\'obtenir une boule rouge est '+fmt(p)+'.<br>Quelle est la probabilité de <b>ne pas</b> obtenir une boule rouge ?',val:1-p,
@@ -408,7 +410,7 @@ var TH=[
    ex:'On additionne les effectifs des notes '+s+' et plus : '+(notes.map(function(n,i){return n>=s?E[i]:null}).filter(function(x){return x!=null}).join(' + '))+' = <b>'+nb+'</b>'})},
  function(){var L=[],n=10;while(L.length<n){var x=R(2,40);if(L.indexOf(x)<0)L.push(x)}L.sort(function(a,b){return a-b});var t=pick(['pair','impair','multiple de 3','supérieur à 20']);
   var ok=L.filter(function(x){return t==='pair'?x%2===0:t==='impair'?x%2===1:t==='multiple de 3'?x%3===0:x>20});if(!ok.length)return null;
-  return NUM({q:'Une urne contient 10 boules numérotées : '+L.join(' ; ')+'.<br>On tire une boule au hasard. Quelle est la probabilité de tirer un nombre '+t+' ?',val:ok.length/n,a:frs(ok.length,n),hint:'Tu peux répondre avec une fraction (touche /)',
+  return NUM({q:'Une urne contient 10 boules numérotées : '+L.join(' ; ')+'.<br>On tire une boule au hasard. Quelle est la probabilité de tirer un nombre '+t+' ?',val:ok.length/n,a:frs(ok.length,n),hint:'Tu peux répondre avec une fraction (touche fraction)',
    ex:'Nombres '+t+'s : '+ok.join(' ; ')+' → '+ok.length+' boules sur 10.<br>p = <b>'+fr(ok.length,10)+'</b>'+(gcd(ok.length,10)>1?' = '+frs(ok.length,10):'')})},
 ]}
 ];
@@ -583,7 +585,7 @@ var EX=[
  function(){ // Métropole 2025 : urnes numérotées
   var A=[];while(A.length<pick([6,8,9])){var x=R(2,35);if(A.indexOf(x)<0)A.push(x)}A.sort(function(a,b){return a-b});var n=A.length;var pa=A.filter(function(x){return x%2===0}),pr=A.filter(prem),k=pick([3,4,5,6]),mu=A.filter(function(x){return x%k===0}),sup=A.filter(function(x){return x>=20});
   return {titre:'L\'urne numérotée',intro:'Une urne contient '+n+' boules numérotées : <b>'+A.join(' ; ')+'</b>. Les boules sont indiscernables au toucher ; on en tire une au hasard.',qs:[
-   QN({q:'Quelle est la probabilité d\'obtenir un nombre pair ?',val:pa.length/n,a:frs(pa.length,n),hint:'Réponds avec une fraction (touche /) ou un décimal',ex:'Nombres pairs : '+(pa.join(' ; ')||'aucun')+' → '+pa.length+' boules sur '+n+'.<br>p = <b>'+fr(pa.length,n)+'</b>'+(gcd(pa.length,n)>1&&pa.length?' = '+frs(pa.length,n):'')}),
+   QN({q:'Quelle est la probabilité d\'obtenir un nombre pair ?',val:pa.length/n,a:frs(pa.length,n),hint:'Réponds avec une fraction (touche fraction) ou un décimal',ex:'Nombres pairs : '+(pa.join(' ; ')||'aucun')+' → '+pa.length+' boules sur '+n+'.<br>p = <b>'+fr(pa.length,n)+'</b>'+(gcd(pa.length,n)>1&&pa.length?' = '+frs(pa.length,n):'')}),
    QN({q:'Quelle est la probabilité d\'obtenir un nombre premier ?',val:pr.length/n,a:frs(pr.length,n),hint:'Un nombre premier a exactement deux diviseurs : 1 et lui-même',ex:'Nombres premiers : '+(pr.join(' ; ')||'aucun')+' → p = <b>'+fr(pr.length,n)+'</b>'+(gcd(pr.length,n)>1&&pr.length?' = '+frs(pr.length,n):'')}),
    QN({q:'Combien de boules portent un multiple de '+k+' ?',val:mu.length,ex:'Multiples de '+k+' : '+(mu.join(' ; ')||'aucun')+' → <b>'+mu.length+'</b>'}),
    QN({q:'Quelle est la probabilité d\'obtenir un nombre supérieur ou égal à 20 ?',val:sup.length/n,a:frs(sup.length,n),ex:'Nombres ≥ 20 : '+(sup.join(' ; ')||'aucun')+' → p = <b>'+fr(sup.length,n)+'</b>'}),
@@ -672,6 +674,19 @@ var BZ=(()=>{let d=null,t=null,css=false;
     d.innerHTML=`<div class="bzb">${pick(ok?OK:KO).replace('{p}',Math.random()<.35?nomEl():'')}</div><div class="bzf">${bzSvg(ok)}</div>`;
     d.className=ok?'ok':'ko';void d.offsetWidth;d.className=(ok?'ok':'ko')+' on';
     clearTimeout(t);t=setTimeout(()=>{d.className=ok?'ok':'ko'},ok?1500:2600)}catch(e){}}})();
+// ===== saisie au pavé avec touche fraction =====
+var FKEY='<span class="fr fk"><span>▢</span><span>▢</span></span>';
+function repHtml(s,fp,live){s=s||'';if(!s&&!fp)return live?'<i>ta réponse</i>':'';var neg='';if(s.charAt(0)==='−'){neg='−';s=s.slice(1)}var i=s.indexOf('/');
+  if(i<0&&!fp)return esc(neg+s);var n=i<0?s:s.slice(0,i),d=i<0?'':s.slice(i+1);
+  return neg+'<span class="fr fin"><span class="'+(live&&i<0?'on':'')+(n?'':' vide')+'">'+(esc(n)||'&nbsp;')+'</span><span class="'+(live&&i>=0?'on':'')+(d?'':' vide')+'">'+(esc(d)||'&nbsp;')+'</span></span>'}
+function fkLabel(q){return q.fp&&(q.rep||'').indexOf('/')<0?'<b class="fdown">↓</b>':FKEY}
+function kpEdit(q,k){var s=q.rep||'';
+  if(k==='⌫'){if(!s){q.fp=false}else s=s.slice(0,-1)}
+  else if(k==='/'){if(s.indexOf('/')>=0)return;if(s.replace('−',''))s+='/';q.fp=true}
+  else{if(s.length>=14)return;if(k==='−'&&s)return;s+=k}
+  q.rep=s}
+function kpShow(q){var d=document.getElementById('disp');if(d)d.innerHTML=repHtml(q.rep,q.fp,true);var b=document.querySelector('.pad [data-k="/"]');if(b)b.innerHTML=fkLabel(q)}
+
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var LS={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -691,14 +706,14 @@ function menu(){X=null;document.onkeydown=null;try{JMCALC.hide()}catch(e){}
   document.querySelectorAll('.cyc').forEach(function(b){b.onclick=function(){lancer(+b.dataset.i)}})}
 function lancer(i){var e=exo(i);e.qs.forEach(function(q){q.q=nw(q.q);q.ex=nw(q.ex);q.a=nw(q.a);if(q.opts){q.opts=q.opts.map(nw);q.a=q.opts[0];q.sh=shuf(q.opts.slice())}q.rep=null;q.ok=null});e.intro=nw(e.intro);
   X={ti:i,e:e,k:0,t0:Date.now()};voir();window.scrollTo(0,0)}
-function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return esc(q.rep)+(q.unit?(q.unit==='°'?'':' ')+q.unit:'')}
+function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.rep)+(q.unit?(q.unit==='°'?'':' ')+q.unit:'')}
 function voir(scroll){var G=X,e=G.e,n=e.qs.length;
   var h='<div class="top"><div class="pill">'+EX[G.ti].ic+' '+esc(EX[G.ti].nom)+'</div><button class="quit" id="qt">Quitter</button></div>'+
    '<div class="card enon"><h2>'+esc(e.titre)+'</h2><div class="intro">'+e.intro+'</div>'+(e.fig?'<div class="figw">'+e.fig+'</div>':'')+'</div>'+(window.JMCALC?JMCALC.btn('brevet'):'');
   e.qs.forEach(function(q,j){if(j>G.k)return;var cur=j===G.k&&q.ok==null;
     h+='<div class="sq'+(cur?' cur':'')+'" id="sq'+j+'"><div class="sqh"><span class="num">'+(j+1)+'</span>'+(q.ok==null?'':q.ok?'✅':'❌')+'</div><div class="sqq">'+q.q+'</div>';
     if(cur){if(q.type==='qcm')h+='<div class="ans one">'+q.sh.map(function(o,i){return '<button data-i="'+i+'">'+o+'</button>'}).join('')+'</div>';
-      else h+='<div class="saisie"><span id="disp">'+(q.rep?esc(q.rep):'<i>ta réponse</i>')+'</span>'+(q.unit?'<span class="un">'+q.unit+'</span>':'')+'</div>'+(q.hint?'<div class="hint">'+q.hint+'</div>':'')+'<div class="pad">'+['7','8','9','⌫','4','5','6','/','1','2','3','−','0',',','','Valider'].map(function(k){return k?'<button data-k="'+k+'"'+(k==='Valider'?' class="go"':k==='⌫'?' class="del"':'')+'>'+k+'</button>':'<span></span>'}).join('')+'</div>'}
+      else h+='<div class="saisie"><span id="disp">'+(q.rep?esc(q.rep):'<i>ta réponse</i>')+'</span>'+(q.unit?'<span class="un">'+q.unit+'</span>':'')+'</div>'+(q.hint?'<div class="hint">'+q.hint+'</div>':'')+'<div class="pad">'+['7','8','9','⌫','4','5','6','/','1','2','3','−','0',',','','Valider'].map(function(k){return k?'<button data-k="'+k+'"'+(k==='Valider'?' class="go"':k==='⌫'?' class="del"':'')+'>'+(k==='/'?fkLabel(q):k)+'</button>':'<span></span>'}).join('')+'</div>'}
     else h+='<div class="sqr">Ta réponse : <span class="'+(q.ok?'yes':'no')+'">'+repTxt(q)+'</span>'+(q.ok?'':' · Bonne réponse : <span class="yes">'+q.a+'</span>')+'</div><details class="cx"'+(j===G.k?' open':'')+'><summary>Correction rédigée</summary><div class="ex">'+q.ex+'</div></details>';
     h+='</div>'});
   var q=e.qs[G.k];if(q.ok!=null)h+='<button class="big" id="nx">'+(G.k<n-1?'Question suivante':'Voir le bilan')+'</button>';
@@ -707,7 +722,7 @@ function voir(scroll){var G=X,e=G.e,n=e.qs.length;
   else if(q.type==='qcm')$('#sq'+G.k+' .ans').onclick=function(ev){var b=ev.target.closest('button');if(!b)return;q.rep=+b.dataset.i;valider()};
   else{$('#sq'+G.k+' .pad').onclick=function(ev){var b=ev.target.closest('button');if(b)touche(b.dataset.k)};
     document.onkeydown=function(ev){if(X!==G||ev.ctrlKey||ev.metaKey)return;if(ev.target&&ev.target.closest&&ev.target.closest('#jcalc'))return;var k=ev.key;if(/^[0-9]$/.test(k))touche(k);else if(k===','||k==='.')touche(',');else if(k==='-')touche('−');else if(k==='/')touche('/');else if(k==='Backspace')touche('⌫');else if(k==='Enter')touche('Valider');else return;ev.preventDefault()}}
-  function touche(k){var s=q.rep||'';if(k==='⌫')s=s.slice(0,-1);else if(k==='Valider'){if(s)valider();return}else if(s.length<14){if(k==='−'&&s&&s.slice(-1)!=='/')return;s+=k}q.rep=s;$('#disp').innerHTML=s?esc(s):'<i>ta réponse</i>'}
+  function touche(k){if(k==='Valider'){if(q.rep)valider();return}kpEdit(q,k);kpShow(q)}
   function valider(){document.onkeydown=null;q.ok=q.type==='qcm'?q.sh[q.rep]===q.a:!!q.chk(q.rep);try{BZ(q.ok)}catch(er){}voir(true)}
   if(scroll){var t=$('#sq'+G.k);try{t.scrollIntoView({behavior:'smooth',block:'start'})}catch(er){}}}
 var COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']];
