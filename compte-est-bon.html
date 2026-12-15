@@ -91,12 +91,12 @@ var BZ=(()=>{let d=null,t=null,css=false;
   const KO=['Oups{p}… lis bien la correction !', 'Pas grave{p}, on apprend !', 'Courage{p} !', 'Presque{p} !', 'Ah, raté{p}… regarde bien !', 'Attention{p}, relis la correction !', 'On se concentre{p} !', 'Pas tout à fait…', 'Prends ton temps{p}.', 'Regarde bien la méthode{p} !', 'Tu vas y arriver{p} !', 'La prochaine sera la bonne !'];
   const nomEl=()=>{try{const e=window.JeuxScores&&JeuxScores.eleve&&JeuxScores.eleve();if(!e||!e.prenom)return '';const p=String(e.prenom).trim().split(/\s+/)[0].toLowerCase().replace(/(^|[-'])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());return ', '+p.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}catch(e){return ''}};
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  return ok=>{try{if(!css){const s=document.createElement('style');s.textContent=`#bz{position:fixed;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(max(8px,env(safe-area-inset-bottom,0px)) + 4px);z-index:60;display:flex;align-items:flex-end;gap:4px;pointer-events:none;transform:translateY(130%);opacity:0;transition:transform .28s cubic-bezier(.3,1.5,.6,1),opacity .2s}
+  return (ok,m)=>{try{if(!css){const s=document.createElement('style');s.textContent=`#bz{position:fixed;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(max(8px,env(safe-area-inset-bottom,0px)) + 4px);z-index:60;display:flex;align-items:flex-end;gap:4px;pointer-events:none;transform:translateY(130%);opacity:0;transition:transform .28s cubic-bezier(.3,1.5,.6,1),opacity .2s}
 #bz.on{transform:none;opacity:1}#bz .bzf{flex:none}#bz .bzf svg,#bz .bzf img{display:block;height:130px;width:auto}
 #bz .bzb{background:#fff8e7;color:#2b1a12;font:700 15px/1.2 Fredoka,Nunito,system-ui,sans-serif;padding:8px 11px;border-radius:14px 14px 4px 14px;box-shadow:0 3px 0 rgba(0,0,0,.25);max-width:170px;margin-bottom:74px}
 #bz.ko .bzb{background:#ffe1dc}@media(prefers-reduced-motion:reduce){#bz{transition:none}}`;document.head.appendChild(s);css=true}
     if(!d){d=document.createElement('div');d.id='bz';document.body.appendChild(d)}
-    d.innerHTML=`<div class="bzb">${pick(ok?OK:KO).replace('{p}',Math.random()<.35?nomEl():'')}</div><div class="bzf">${bzSvg(ok)}</div>`;
+    d.innerHTML=`<div class="bzb">${(m||pick(ok?OK:KO)).replace('{p}',Math.random()<.35?nomEl():'')}</div><div class="bzf">${bzSvg(ok)}</div>`;
     d.className=ok?'ok':'ko';void d.offsetWidth;d.className=(ok?'ok':'ko')+' on';
     clearTimeout(t);t=setTimeout(()=>{d.className=ok?'ok':'ko'},ok?1500:2600)}catch(e){}}})();
 // ===== Le compte est bon =====
@@ -155,8 +155,15 @@ function clic(id){if(G.fini)return;if(G.sel===null||G.op===null){G.sel=G.sel===i
   G.pile.push({tiles:JSON.parse(JSON.stringify(G.tiles)),lignes:G.lignes.slice()});
   a.used=true;b.used=true;G.tiles.push({v:r,id:G.nid++,used:false,calc:true});G.lignes.push(x+' '+o+' '+y+' = <b>'+r+'</b>');G.sel=null;G.op=null;
   if(r===G.T.cible)return finManche(true);voir()}
+var CEBM={
+ top:['Le compte est bon{p} ! 🎯','Dans le mille{p} !','Jackpot !','Calcul de champion{p} !','Pile poil !','Tu m’as bluffé{p} !','Chapeau, c’était pas facile !','Machine à calculer{p} !'],
+ eclair:['Éclair ⚡ Trop rapide{p} !','Déjà ?! Record de vitesse !','Même pas le temps de réfléchir, moi !'],
+ pres:['À un cheveu{p} !','Si près du but ! 😬','Ça chauffait fort !','Presque le compte{p} !','Il manquait trois fois rien !'],
+ moyen:['Pas mal du tout{p} !','Bonne approche !','On n’était pas loin{p} !','Ça se rapproche !'],
+ loin:['Il était coriace, celui-là !','Revanche au prochain{p} ! 💪','Le chrono a gagné celle-là 😅','Tirage piégé… on se rattrape !','Allez, on remet ça{p} !']};
+function cebMsg(e,rapide){var l=e===0?(rapide&&Math.random()<.6?CEBM.eclair:CEBM.top):e<=5?CEBM.pres:e<=10?CEBM.moyen:CEBM.loin;var s=l[Math.floor(Math.random()*l.length)];var p='';if(s.indexOf('{p}')>=0&&Math.random()<.35){try{var x=window.JeuxScores&&JeuxScores.eleve&&JeuxScores.eleve();if(x&&x.prenom)p=', '+esc(String(x.prenom).trim().split(/\s+/)[0].toLowerCase().replace(/(^|[-'])(\p{L})/gu,function(m,a,b){return a+b.toUpperCase()}))}catch(er){}}return s.replace('{p}',p)}
 function finManche(exact){if(G.fini)return;G.fini=true;clearInterval(tick);var b=meilleur(),e=Math.abs(b-G.T.cible);if(exact)e=0;var p=e===0?10:e<=5?5:e<=10?2:0;G.pts+=p;if(e===0)G.exacts++;G.hist.push({c:G.T.cible,b:exact?G.T.cible:b,e:e,p:p,sol:G.T.sol});
-  try{BZ(e===0)}catch(er){}
+  try{BZ(e<=5,cebMsg(e,exact&&(G.fin-Date.now())>G.niv.t*600))}catch(er){}
   $('#app').innerHTML='<div class="res"><h2>'+(e===0?'🎉 Le compte est bon !':e<=10?'👍 Pas loin !':'⏱ Tirage terminé')+'</h2><div class="sub">Cible '+G.T.cible+(e===0?'':' · ton meilleur résultat : '+b+' (écart '+e+')')+'</div><div class="score">+'+p+' pts</div>'+
    (G.lignes.length?'<div class="lignes fin"><b>Tes calculs</b>'+G.lignes.map(function(l){return '<div>'+l+'</div>'}).join('')+'</div>':'')+
    (e===0?'':'<details class="cx" open><summary>Une solution possible</summary><div class="ex">'+G.T.sol.join('<br>')+'</div></details>')+
@@ -164,6 +171,7 @@ function finManche(exact){if(G.fini)return;G.fini=true;clearInterval(tick);var b
   $('#nx').onclick=function(){G.tour++;if(G.tour<TOURS)manche();else finPartie(false)}}
 function finPartie(quit){clearInterval(tick);if(!G)return;var g=G;G=null;var key='ceb-best-'+g.k;var rec=!quit&&g.pts>LS.get(key,-1);if(rec)LS.set(key,g.pts);
   if(window.JeuxScores&&g.hist.length)try{window.JeuxScores.envoyerScore('Le compte est bon ('+g.niv.nom+')',g.exacts,(Date.now()-g.t0)/1000,{bonnes:g.exacts,questions:g.hist.length,reussite:Math.round(100*g.exacts/g.hist.length),niveau:'',abandon:quit?1:0})}catch(e){}
+  if(!quit&&g.hist.length)setTimeout(function(){var n=g.exacts,L=rec?['Nouveau record{p} ! 🏆','Record pulvérisé !']:n>=5?['5 sur 5 ! Légendaire{p} 👑','Carton plein !']:n>=3?['Grosse partie{p} !','Tu m’as impressionné !']:n>=1?['Pas mal{p}, on vise plus haut !','Une revanche ?']:['Tirages méchants aujourd’hui 😅','Allez, une autre{p} !'];var s=L[Math.floor(Math.random()*L.length)].replace('{p}','');try{BZ(n>=1||rec,s)}catch(er){}},300);
   $('#app').innerHTML='<div class="res"><h2>'+(quit?'Partie arrêtée':'Partie terminée')+'</h2><div class="sub">Niveau '+g.niv.nom+'</div><div class="score">'+g.pts+' pts</div><div class="sub">'+g.exacts+' compte'+(g.exacts>1?'s':'')+' exact'+(g.exacts>1?'s':'')+' sur '+g.hist.length+(rec?' · 🏆 nouveau record !':'')+'</div>'+
    '<ul class="lst">'+g.hist.map(function(h,i){return '<li>'+(h.e===0?'✅':h.e<=10?'🟡':'❌')+' Tirage '+(i+1)+' : cible '+h.c+(h.e?' · trouvé '+h.b:'')+' · +'+h.p+' pts</li>'}).join('')+'</ul>'+
    '<button class="big" id="re">Rejouer</button><button class="big alt" id="mn">Changer de niveau</button></div>';
