@@ -98,7 +98,7 @@ var BZ=(()=>{let d=null,t=null,css=false;
     if(!d){d=document.createElement('div');d.id='bz';document.body.appendChild(d)}
     d.innerHTML=`<div class="bzb">${(m||pick(ok?OK:KO)).replace('{p}',Math.random()<.35?nomEl():'')}</div><div class="bzf">${bzSvg(ok)}</div>`;
     d.className=ok?'ok':'ko';void d.offsetWidth;d.className=(ok?'ok':'ko')+' on';
-    clearTimeout(t);t=setTimeout(()=>{d.className=ok?'ok':'ko'},ok?1500:2600)}catch(e){}}})();
+    clearTimeout(t);t=setTimeout(()=>{d.className=ok?'ok':'ko'},ok?3800:4300)}catch(e){}}})();
 // ===== Le compte est bon =====
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
