@@ -213,7 +213,7 @@ var TH=[
  function(){var T=pick([20,25,40,50,200,250,400,500]);var part=Math.round(T*R(1,19)*5/100);var pct=part/T*100;if(pct!==Math.round(pct)||part<=0||part>=T)return null;
   var ctx=pick([['adhérents','femmes','Dans une association de','il y a'],['élèves','demi-pensionnaires','Dans un collège de','il y a'],['spectateurs','enfants','Parmi','on compte']]);
   return NUM({q:ctx[2]+' '+T+' '+ctx[0]+', '+ctx[3]+' '+part+' '+ctx[1]+'.<br>Quel est le pourcentage de '+ctx[1]+' ?',val:pct,unit:'%',
-   ex:'Pourcentage = '+fr('partie','total')+' × 100 = '+fr(part,T)+' × 100<br>'+fr(part,T)+' = '+fr(part*100/T,100)+' donc <b>'+fmt(pct)+' %</b>'})},
+   ex:'On calcule '+fr('partie','total')+' × 100.<br>'+fr(part,T)+' = '+fr(part*100/T,100)+' donc '+fr(part,T)+' × 100 = '+fmt(pct)+', soit <b>'+fmt(pct)+' %</b>'})},
  function(){var a=R(2,9),k=pick([2,3,4,5]),c=a*R(2,6);var b=a*k,d=c*k;
   return NUM({q:'Ce tableau est un tableau de proportionnalité :<table class="tp"><tr><td>'+a+'</td><td>'+c+'</td></tr><tr><td>'+b+'</td><td><i>a</i></td></tr></table>Combien vaut <i>a</i> ?',val:d,
    ex:'On passe de la 1<sup>re</sup> ligne à la 2<sup>e</sup> en multipliant par '+k+' ('+a+' × '+k+' = '+b+').<br><i>a</i> = '+c+' × '+k+' = <b>'+d+'</b><br>(ou produit en croix : '+b+' × '+c+' ÷ '+a+')'})},
@@ -260,7 +260,7 @@ var TH=[
   return NUM({q:'Un pavé droit a pour dimensions '+fmt(a)+' cm, '+b+' cm et '+c+' cm.<br>Quel est son volume ?',val:v,unit:'cm<sup>3</sup>',
    ex:'V = longueur × largeur × hauteur = '+fmt(a)+' × '+b+' × '+c+' = <b>'+fmt(v)+' cm³</b>'})},
  function(){var L=pick([10,12,8,15]),l=pick([5,4,3,6]),t=pick(['périmètre','aire']);
-  var f=svg(260,140,'<rect x="40" y="30" width="'+(L*10)+'" height="'+(l*12)+'" fill="#fff3cd" stroke="#14213d" stroke-width="2"/>'+T(40+L*5,20,L+' mm')+T(32,30+l*6,l+' mm',{a:'end'}));
+  var f=svg(260,140,'<rect x="70" y="30" width="'+(L*10)+'" height="'+(l*12)+'" fill="#fff3cd" stroke="#14213d" stroke-width="2"/>'+T(70+L*5,18,L+' mm')+T(62,30+l*6,l+' mm',{a:'end'}));
   var P=2*(L+l),A=L*l;
   return QCM({q:(t==='aire'?'Quelle est l\'aire':'Quel est le périmètre')+' de ce rectangle ?',fig:f,opts:t==='périmètre'?[P+' mm',P+' mm<sup>2</sup>',A+' mm',(L+l)+' mm']:[A+' mm<sup>2</sup>',A+' mm',P+' mm<sup>2</sup>',P+' mm'],
    ex:t==='périmètre'?'Périmètre = tour de la figure : 2 × ('+L+' + '+l+') = <b>'+P+' mm</b> (une longueur, en mm).':'Aire = '+L+' × '+l+' = <b>'+A+' mm²</b> (une aire s\'exprime en unités carrées).'})},
@@ -354,7 +354,7 @@ var TH=[
   return NUM({q:'Le diagramme donne les notes d\'une classe à un contrôle.<br>Combien d\'élèves ont eu une note supérieure ou égale à '+s+' ?',fig:svg(280,205,g),val:nb,
    ex:'On additionne les effectifs des notes '+s+' et plus : '+(notes.map(function(n,i){return n>=s?E[i]:null}).filter(function(x){return x!=null}).join(' + '))+' = <b>'+nb+'</b>'})},
  function(){var L=[],n=10;while(L.length<n){var x=R(2,40);if(L.indexOf(x)<0)L.push(x)}L.sort(function(a,b){return a-b});var t=pick(['pair','impair','multiple de 3','supérieur à 20']);
-  var ok=L.filter(function(x){return t==='pair'?x%2===0:t==='impair'?x%2===1:t==='multiple de 3'?x%3===0:x>20});if(!ok.length)return null;
+  var ok=L.filter(function(x){return t==='pair'?x%2===0:t==='impair'?x%2===1:t==='multiple de 3'?x%3===0:x>20});if(!ok.length)return null;if(t==='supérieur à 20'&&L.indexOf(20)>=0)return null;
   return NUM({q:'Une urne contient 10 boules numérotées : '+L.join(' ; ')+'.<br>On tire une boule au hasard. Quelle est la probabilité de tirer un nombre '+t+' ?',val:ok.length/n,a:frs(ok.length,n),hint:'Tu peux répondre avec une fraction (touche fraction)',
    ex:'Nombres '+t+'s : '+ok.join(' ; ')+' → '+ok.length+' boules sur 10.<br>p = <b>'+fr(ok.length,10)+'</b>'+(gcd(ok.length,10)>1?' = '+frs(ok.length,10):'')})},
 ]}

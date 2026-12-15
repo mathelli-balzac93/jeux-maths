@@ -268,7 +268,7 @@ var TH=[
  function(){var T=pick([20,25,40,50,200,250,400,500]);var part=Math.round(T*R(1,19)*5/100);var pct=part/T*100;if(pct!==Math.round(pct)||part<=0||part>=T)return null;
   var ctx=pick([['adhérents','femmes','Dans une association de','il y a'],['élèves','demi-pensionnaires','Dans un collège de','il y a'],['spectateurs','enfants','Parmi','on compte']]);
   return NUM({q:ctx[2]+' '+T+' '+ctx[0]+', '+ctx[3]+' '+part+' '+ctx[1]+'.<br>Quel est le pourcentage de '+ctx[1]+' ?',val:pct,unit:'%',
-   ex:'Pourcentage = '+fr('partie','total')+' × 100 = '+fr(part,T)+' × 100<br>'+fr(part,T)+' = '+fr(part*100/T,100)+' donc <b>'+fmt(pct)+' %</b>'})},
+   ex:'On calcule '+fr('partie','total')+' × 100.<br>'+fr(part,T)+' = '+fr(part*100/T,100)+' donc '+fr(part,T)+' × 100 = '+fmt(pct)+', soit <b>'+fmt(pct)+' %</b>'})},
  function(){var a=R(2,9),k=pick([2,3,4,5]),c=a*R(2,6);var b=a*k,d=c*k;
   return NUM({q:'Ce tableau est un tableau de proportionnalité :<table class="tp"><tr><td>'+a+'</td><td>'+c+'</td></tr><tr><td>'+b+'</td><td><i>a</i></td></tr></table>Combien vaut <i>a</i> ?',val:d,
    ex:'On passe de la 1<sup>re</sup> ligne à la 2<sup>e</sup> en multipliant par '+k+' ('+a+' × '+k+' = '+b+').<br><i>a</i> = '+c+' × '+k+' = <b>'+d+'</b><br>(ou produit en croix : '+b+' × '+c+' ÷ '+a+')'})},
@@ -315,7 +315,7 @@ var TH=[
   return NUM({q:'Un pavé droit a pour dimensions '+fmt(a)+' cm, '+b+' cm et '+c+' cm.<br>Quel est son volume ?',val:v,unit:'cm<sup>3</sup>',
    ex:'V = longueur × largeur × hauteur = '+fmt(a)+' × '+b+' × '+c+' = <b>'+fmt(v)+' cm³</b>'})},
  function(){var L=pick([10,12,8,15]),l=pick([5,4,3,6]),t=pick(['périmètre','aire']);
-  var f=svg(260,140,'<rect x="40" y="30" width="'+(L*10)+'" height="'+(l*12)+'" fill="#fff3cd" stroke="#14213d" stroke-width="2"/>'+T(40+L*5,20,L+' mm')+T(32,30+l*6,l+' mm',{a:'end'}));
+  var f=svg(260,140,'<rect x="70" y="30" width="'+(L*10)+'" height="'+(l*12)+'" fill="#fff3cd" stroke="#14213d" stroke-width="2"/>'+T(70+L*5,18,L+' mm')+T(62,30+l*6,l+' mm',{a:'end'}));
   var P=2*(L+l),A=L*l;
   return QCM({q:(t==='aire'?'Quelle est l\'aire':'Quel est le périmètre')+' de ce rectangle ?',fig:f,opts:t==='périmètre'?[P+' mm',P+' mm<sup>2</sup>',A+' mm',(L+l)+' mm']:[A+' mm<sup>2</sup>',A+' mm',P+' mm<sup>2</sup>',P+' mm'],
    ex:t==='périmètre'?'Périmètre = tour de la figure : 2 × ('+L+' + '+l+') = <b>'+P+' mm</b> (une longueur, en mm).':'Aire = '+L+' × '+l+' = <b>'+A+' mm²</b> (une aire s\'exprime en unités carrées).'})},
@@ -409,7 +409,7 @@ var TH=[
   return NUM({q:'Le diagramme donne les notes d\'une classe à un contrôle.<br>Combien d\'élèves ont eu une note supérieure ou égale à '+s+' ?',fig:svg(280,205,g),val:nb,
    ex:'On additionne les effectifs des notes '+s+' et plus : '+(notes.map(function(n,i){return n>=s?E[i]:null}).filter(function(x){return x!=null}).join(' + '))+' = <b>'+nb+'</b>'})},
  function(){var L=[],n=10;while(L.length<n){var x=R(2,40);if(L.indexOf(x)<0)L.push(x)}L.sort(function(a,b){return a-b});var t=pick(['pair','impair','multiple de 3','supérieur à 20']);
-  var ok=L.filter(function(x){return t==='pair'?x%2===0:t==='impair'?x%2===1:t==='multiple de 3'?x%3===0:x>20});if(!ok.length)return null;
+  var ok=L.filter(function(x){return t==='pair'?x%2===0:t==='impair'?x%2===1:t==='multiple de 3'?x%3===0:x>20});if(!ok.length)return null;if(t==='supérieur à 20'&&L.indexOf(20)>=0)return null;
   return NUM({q:'Une urne contient 10 boules numérotées : '+L.join(' ; ')+'.<br>On tire une boule au hasard. Quelle est la probabilité de tirer un nombre '+t+' ?',val:ok.length/n,a:frs(ok.length,n),hint:'Tu peux répondre avec une fraction (touche fraction)',
    ex:'Nombres '+t+'s : '+ok.join(' ; ')+' → '+ok.length+' boules sur 10.<br>p = <b>'+fr(ok.length,10)+'</b>'+(gcd(ok.length,10)>1?' = '+frs(ok.length,10):'')})},
 ]}
@@ -458,8 +458,8 @@ var EX=[
    QN({q:'Calculer ED.',val:ED,unit:'cm',ex:fr(fmt(AE),fmt(EC))+' = '+fr(fmt(BE),'ED')+' donc ED = '+fmt(BE)+' × '+fmt(EC)+' ÷ '+fmt(AE)+' = <b>'+fmt(ED)+' cm</b>'})]}},
  function(){ // Métropole 2025 : parcours de course
   var tr=pick([[5,12,13],[3,4,5],[8,15,17]]),m=pick([40,20,30,50]);var AD=tr[0]*m,AC=tr[1]*m,CD=tr[2]*m;var q=pick([4,5]);var DE=AD/q,AE=AD+DE;var par=Math.random()<.6;var CB=par?AC/q:AC/q+pick([-20,20,30]);var AB=AC+CB;
-  var ang=Math.atan(AD/AC)/DEGR,seuil=pick([20,25,30]);
-  var f=svg(300,180,'<polyline points="'+pts([[40,40],[40,160],[270,160]])+'" fill="none" stroke="#14213d" stroke-width="2"/>'+Lg(40,95,200,160)+Lg(40,40,270,160)+mark(40,160,1,-1)+T(30,166,'A')+T(200,174,'C')+T(272,174,'B')+T(30,95,'D')+T(30,36,'E'));
+  var ang=Math.atan(AD/AC)/DEGR,seuil=pick([20,25,30]);if(Math.abs(ang-seuil)<0.5)return null;
+  var f=svg(300,192,'<polyline points="'+pts([[40,40],[40,160],[270,160]])+'" fill="none" stroke="#14213d" stroke-width="2"/>'+Lg(40,95,200,160)+Lg(40,40,270,160)+mark(40,160,1,-1)+T(30,166,'A')+T(200,174,'C')+T(272,174,'B')+T(30,95,'D')+T(30,36,'E'));
   return {titre:'Le parcours de course à pied',intro:'Le parcours est ACDEB (le dessin n\'est pas à l\'échelle).<br>• A, C, B sont alignés ; A, D, E sont alignés ; ADC est rectangle en A.<br>• AC = '+AC+' m ; CB = '+fmt(CB)+' m ; AE = '+fmt(AE)+' m ; DE = '+fmt(DE)+' m.',fig:f,qs:[
    QN({q:'Calculer AD.',val:AD,unit:'m',ex:'D est sur [AE] : AD = AE − DE = '+fmt(AE)+' − '+fmt(DE)+' = <b>'+AD+' m</b>'}),
    QN({q:'Calculer la longueur CD.',val:CD,unit:'m',ex:'ADC est rectangle en A. Pythagore : CD² = AD² + AC² = '+AD*AD+' + '+AC*AC+' = '+CD*CD+'<br>CD = √'+CD*CD+' = <b>'+CD+' m</b>'}),
@@ -483,16 +483,16 @@ var EX=[
    QN({q:'Calculer AB, arrondi au dixième.',val:AB,tol:0.051,a:fmt(ABr)+' cm',unit:'cm',ex:'AB = '+fmt(h)+' × cos('+al+'°) ≈ <b>'+fmt(ABr)+' cm</b><br>(calculatrice en degrés)'}),
    QN({q:'Calculer AC, arrondi au dixième.',val:AC,tol:0.051,a:fmt(ACr)+' cm',unit:'cm',ex:'sin('+al+'°) = '+fr('AC','BC')+' (côté opposé / hypoténuse), donc AC = '+fmt(h)+' × sin('+al+'°) ≈ <b>'+fmt(ACr)+' cm</b><br>(on peut aussi utiliser Pythagore)'}),
    QN({q:'Calculer l\'aire du triangle ABC, arrondie au dixième de cm².',val:AB*AC/2,tol:0.15,a:fmt(arr(AB*AC/2,1))+' cm²',unit:'cm²',ex:'Aire = '+fr('AB × AC',2)+' ≈ '+fr(fmt(ABr)+' × '+fmt(ACr),2)+' ≈ <b>'+fmt(arr(AB*AC/2,1))+' cm²</b>'})]}},
- function(){var L=pick([4,5,6,3.5,4.5]),d=pick([0.8,1,1.2,1.5,1.4]);if(d>=L*0.6)return null;var ang=Math.acos(d/L)/DEGR,h=Math.sqrt(L*L-d*d);var ok=ang>=65&&ang<=75;
-  var f=svg(260,190,Lg(30,170,230,170)+Lg(200,20,200,170,{w:4})+Lg(120,170,200,40,{c:'#8d6e63',w:5})+mark(200,170,-1,-1)+T(160,184,fmt(d)+' m')+T(150,95,fmt(L)+' m',{a:'end'})+T(140,158,'?',{b:1}));
+ function(){var L=pick([4,5,6,3.5,4.5]),d=pick([0.8,1,1.2,1.5,1.4]);if(d>=L*0.6)return null;var ang=Math.acos(d/L)/DEGR,h=Math.sqrt(L*L-d*d);if(Math.abs(ang-65)<0.5||Math.abs(ang-75)<0.5)return null;var ok=ang>=65&&ang<=75;
+  var f=svg(260,200,Lg(30,170,230,170)+Lg(200,20,200,170,{w:4})+Lg(120,170,200,40,{c:'#8d6e63',w:5})+mark(200,170,-1,-1)+T(160,184,fmt(d)+' m')+T(150,95,fmt(L)+' m',{a:'end'})+T(140,158,'?',{b:1}));
   return {titre:'L\'échelle contre le mur',intro:'Une échelle de '+fmt(L)+' m est appuyée contre un mur vertical. Son pied est à '+fmt(d)+' m du mur.<br>Pour être utilisée sans danger, elle doit faire avec le sol un angle compris entre 65° et 75°.',fig:f,qs:[
    QN({q:'Calculer l\'angle formé par l\'échelle et le sol, arrondi au degré.',val:ang,tol:0.5,a:fmt(arr(ang,0))+'°',unit:'°',ex:'Dans le triangle rectangle formé par le mur, le sol et l\'échelle : cos(angle) = '+fr('côté adjacent','hypoténuse')+' = '+fr(fmt(d),fmt(L))+'<br>angle = cos<sup>−1</sup>('+fmt(d)+' ÷ '+fmt(L)+') ≈ <b>'+fmt(arr(ang,0))+'°</b>'}),
    QQ({q:'L\'échelle est-elle utilisée sans danger ?',opts:ok?['Oui','Non']:['Non','Oui'],ex:fmt(arr(ang,0))+'° '+(ok?'est':'n\'est pas')+' compris entre 65° et 75° : <b>'+(ok?'oui':'non')+'</b>.'}),
    QN({q:'À quelle hauteur le haut de l\'échelle touche-t-il le mur ? Arrondir au centimètre (en m).',val:h,tol:0.0051,a:fmt(arr(h,2))+' m',unit:'m',ex:'Pythagore : h² = '+fmt(L)+'² − '+fmt(d)+'² = '+fmt(rnd(L*L-d*d))+'<br>h = √'+fmt(rnd(L*L-d*d))+' ≈ <b>'+fmt(arr(h,2))+' m</b>'})]}},
- function(){var d=pick([20,25,30,40,12]),h=pick([1,1.2,1.5,0.8,2]);var ang=Math.atan(h/d)/DEGR,l=Math.sqrt(d*d+h*h),p=h/d*100;var lim=pick([5,6,8]);
-  var f=svg(300,140,Pg([[20,115],[280,115],[280,40]],{f:'#e8f5e9'})+mark(280,115,-1,-1)+T(150,130,fmt(d)+' m')+T(288,78,fmt(h)+' m',{a:'start'})+T(70,106,'?',{b:1}));
+ function(){var d=pick([20,25,30,40,12]),h=pick([1,1.2,1.5,0.8,2]);var ang=Math.atan(h/d)/DEGR,l=Math.sqrt(d*d+h*h),p=h/d*100;var lim=pick([5,6,8]);if(Math.abs(p-lim)<0.05)return null;
+  var f=svg(340,140,Pg([[20,115],[280,115],[280,40]],{f:'#e8f5e9'})+mark(280,115,-1,-1)+T(150,130,fmt(d)+' m')+T(288,78,fmt(h)+' m',{a:'start'})+T(70,106,'?',{b:1}));
   return {titre:'La rampe d\'accès',intro:'Une rampe d\'accès monte de '+fmt(h)+' m sur une distance horizontale de '+fmt(d)+' m.<br>La pente (en %) est égale à '+fr('dénivelé','distance horizontale')+' × 100. Une rampe est conforme si sa pente ne dépasse pas '+lim+' %.',fig:f,qs:[
-   QN({q:'Calculer la pente de la rampe, en %, arrondie au dixième.',val:p,tol:0.051,a:fmt(arr(p,1))+' %',unit:'%',ex:'Pente = '+fr(fmt(h),fmt(d))+' × 100 ≈ <b>'+fmt(arr(p,1))+' %</b>'}),
+   QN({q:'Calculer la pente de la rampe, en %, arrondie au dixième.',val:p,tol:0.051,a:fmt(arr(p,1))+' %',unit:'%',ex:'Pente = '+fr(fmt(h),fmt(d))+' × 100 ≈ '+fmt(arr(p,1))+', soit environ <b>'+fmt(arr(p,1))+' %</b>'}),
    QQ({q:'La rampe est-elle conforme ?',opts:p<=lim?['Oui','Non']:['Non','Oui'],ex:fmt(arr(p,1))+' % '+(p<=lim?'≤':'>')+' '+lim+' % : <b>'+(p<=lim?'conforme':'non conforme')+'</b>.'}),
    QN({q:'Calculer l\'angle entre la rampe et le sol, arrondi au dixième de degré.',val:ang,tol:0.051,a:fmt(arr(ang,1))+'°',unit:'°',ex:'tan(angle) = '+fr('côté opposé','côté adjacent')+' = '+fr(fmt(h),fmt(d))+'<br>angle = tan<sup>−1</sup>('+fmt(h)+' ÷ '+fmt(d)+') ≈ <b>'+fmt(arr(ang,1))+'°</b>'}),
    QN({q:'Calculer la longueur de la rampe, arrondie au centimètre (en m).',val:l,tol:0.0051,a:fmt(arr(l,2))+' m',unit:'m',ex:'Pythagore : L² = '+fmt(d)+'² + '+fmt(h)+'² = '+fmt(rnd(d*d+h*h))+' donc L ≈ <b>'+fmt(arr(l,2))+' m</b>'})]}},
@@ -562,10 +562,10 @@ var EX=[
    QN({q:'Combien y a-t-il d\'élèves dans la classe ?',val:N,ex:e.join(' + ')+' = <b>'+N+'</b>'}),
    QN({q:'Calculer la taille moyenne, arrondie au dixième de cm.',val:M,tol:0.051,a:fmt(arr(M,1))+' cm',unit:'cm',ex:'Moyenne pondérée : '+fr(v.map(function(x,i){return x+' × '+e[i]}).join(' + '),N)+' = '+fr(L.reduce(function(a,b){return a+b},0),N)+' ≈ <b>'+fmt(arr(M,1))+' cm</b>'}),
    QN({q:'Quelle est la taille médiane ?',val:Me,unit:'cm',ex:N+' valeurs rangées dans l\'ordre croissant'+(N%2?' : la médiane est la '+((N+1)/2)+'<sup>e</sup> valeur.':' : la médiane est la moyenne des '+(N/2)+'<sup>e</sup> et '+(N/2+1)+'<sup>e</sup> valeurs.')+'<br>En cumulant les effectifs, on trouve <b>'+fmt(Me)+' cm</b>.'}),
-   QN({q:'Quel pourcentage des élèves mesure au moins '+seuil+' cm ? Arrondir à l\'unité.',val:pc,tol:0.5,a:fmt(arr(pc,0))+' %',unit:'%',ex:nb+' élèves sur '+N+' : '+fr(nb,N)+' × 100 ≈ <b>'+fmt(arr(pc,0))+' %</b>'}),
+   QN({q:'Quel pourcentage des élèves mesure au moins '+seuil+' cm ? Arrondir à l\'unité.',val:pc,tol:0.5,a:fmt(arr(pc,0))+' %',unit:'%',ex:nb+' élèves sur '+N+' : '+fr(nb,N)+' × 100 ≈ '+fmt(arr(pc,0))+', soit environ <b>'+fmt(arr(pc,0))+' %</b>'}),
    QQ({q:'Les effectifs sont dans les cellules B2 à I2 d\'un tableur. Quelle formule donne l\'effectif total ?',opts:['=SOMME(B2:I2)','=B2:I2','=SOMME(B1:I1)','=MOYENNE(B2:I2)'],ex:'On additionne les effectifs de la ligne 2 : <b>=SOMME(B2:I2)</b>'})]}},
  function(){ // Amérique du Sud 2025 : réseaux sociaux
-  var n=pick([9,11,8,10]),L=[];for(var i=0;i<n;i++)L.push(R(15,200));var M=moy(L),E=Math.max.apply(null,L)-Math.min.apply(null,L),Me=med(L),s=90,nb=L.filter(function(x){return x>=s}).length;
+  var n=pick([9,11,8,10]),L=[];for(var i=0;i<n;i++)L.push(R(15,200));var M=moy(L),E=Math.max.apply(null,L)-Math.min.apply(null,L),Me=med(L),s=90,nb=L.filter(function(x){return x>=s}).length;if(nb*2===n)return null;
   return {titre:'Temps passé sur les réseaux sociaux',intro:'Voici les durées quotidiennes (en minutes) relevées dans un groupe d\'élèves :<br><b>'+L.join(' ; ')+'</b>',qs:[
    QN({q:'Combien y a-t-il d\'élèves dans ce groupe ?',val:n,ex:'On compte les valeurs : <b>'+n+'</b>.'}),
    QN({q:'Calculer le temps moyen, arrondi à la minute.',val:M,tol:0.5,a:fmt(arr(M,0))+' min',unit:'min',ex:'Moyenne = '+fr('somme des durées',n)+' = '+fr(L.reduce(function(a,b){return a+b},0),n)+' ≈ <b>'+fmt(arr(M,0))+' min</b>'}),
@@ -573,11 +573,11 @@ var EX=[
    QN({q:'Calculer la médiane.',val:Me,unit:'min',ex:'Série rangée : '+L.slice().sort(function(a,b){return a-b}).join(' ; ')+'<br>Médiane : <b>'+fmt(Me)+' min</b>'}),
    QQ({q:'« Plus de 50 % des élèves passent au moins 1 h 30 min par jour sur les réseaux. » Vrai ou faux ?',opts:nb/n>0.5?['Vrai','Faux']:['Faux','Vrai'],ex:'1 h 30 min = 90 min. '+nb+' élèves sur '+n+' ont au moins 90 min, soit '+fmt(arr(nb/n*100,1))+' %. <b>'+(nb/n>0.5?'Vrai':'Faux')+'</b>.'})]}},
  function(){ // Polynésie 2025 : escalade
-  var ages=[10,11,12,13,14,15],e=ages.map(function(){return R(1,9)});var N=e.reduce(function(a,b){return a+b},0);var L=[];ages.forEach(function(x,i){for(var j=0;j<e[i];j++)L.push(x)});var M=moy(L),old=pick([12.5,13,12.8]);var p14=e[4]+e[5];var h=pick([10,20,15]);var nx=N*(1+h/100);
+  var ages=[10,11,12,13,14,15],e=ages.map(function(){return R(1,9)});var N=e.reduce(function(a,b){return a+b},0);var L=[];ages.forEach(function(x,i){for(var j=0;j<e[i];j++)L.push(x)});var M=moy(L),old=pick([12.5,13,12.8]);if(Math.abs(M-old)<0.05)return null;var p14=e[4]+e[5];var h=pick([10,20,15]);var nx=N*(1+h/100);
   var tab='<table class="tp tab"><tr><th>Âge</th>'+ages.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr><tr><th>Effectif</th>'+e.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr></table>';
   return {titre:'L\'activité escalade',intro:'Répartition par âge des élèves inscrits à l\'escalade :'+tab,qs:[
    QN({q:'Combien d\'élèves sont inscrits ?',val:N,ex:e.join(' + ')+' = <b>'+N+'</b>'}),
-   QN({q:'Quelle proportion des inscrits a 14 ans ou plus ? (en %, arrondi au dixième)',val:p14/N*100,tol:0.051,a:fmt(arr(p14/N*100,1))+' %',unit:'%',ex:'14 ou 15 ans : '+e[4]+' + '+e[5]+' = '+p14+' élèves. '+fr(p14,N)+' × 100 ≈ <b>'+fmt(arr(p14/N*100,1))+' %</b>'}),
+   QN({q:'Quelle proportion des inscrits a 14 ans ou plus ? (en %, arrondi au dixième)',val:p14/N*100,tol:0.051,a:fmt(arr(p14/N*100,1))+' %',unit:'%',ex:'14 ou 15 ans : '+e[4]+' + '+e[5]+' = '+p14+' élèves. '+fr(p14,N)+' × 100 ≈ '+fmt(arr(p14/N*100,1))+', soit environ <b>'+fmt(arr(p14/N*100,1))+' %</b>'}),
    QN({q:'Calculer l\'âge moyen, arrondi au dixième.',val:M,tol:0.051,a:fmt(arr(M,1))+' ans',unit:'ans',ex:fr(ages.map(function(x,i){return x+' × '+e[i]}).join(' + '),N)+' ≈ <b>'+fmt(arr(M,1))+' ans</b>'}),
    QQ({q:'L\'an dernier, la moyenne était de '+fmt(old)+' ans. A-t-elle augmenté ?',opts:M>old?['Oui','Non']:['Non','Oui'],ex:fmt(arr(M,1))+' '+(M>old?'>':'≤')+' '+fmt(old)+' : <b>'+(M>old?'oui':'non')+'</b>.'}),
    QN({q:'On prévoit une hausse de '+h+' % des inscriptions. Combien d\'inscrits l\'an prochain ? (arrondir à l\'unité)',val:nx,tol:0.5,a:fmt(arr(nx,0)),ex:N+' × '+fmt(1+h/100)+' = '+fmt(rnd(nx))+' ≈ <b>'+fmt(arr(nx,0))+'</b> élèves'})]}},
@@ -592,11 +592,11 @@ var EX=[
    QN({q:'Quelle est la probabilité d\'obtenir un nombre supérieur ou égal à 20 ?',val:sup.length/n,a:frs(sup.length,n),ex:'Nombres ≥ 20 : '+(sup.join(' ; ')||'aucun')+' → p = <b>'+fr(sup.length,n)+'</b>'}),
    QN({q:'On ajoute une boule numérotée 50. Quelle est maintenant la probabilité d\'obtenir un nombre supérieur ou égal à 20 ?',val:(sup.length+1)/(n+1),a:frs(sup.length+1,n+1),ex:'Il y a maintenant '+(n+1)+' boules, dont '+(sup.length+1)+' ≥ 20 : p = <b>'+fr(sup.length+1,n+1)+'</b>'})]}},
  function(){ // Polynésie 2025 : dé à 12 faces
-  var n=pick([8,10,12,20]),k=R(1,n);var pa=Math.floor(n/2),m3=Math.floor(n/3),pr=[];for(var i=1;i<=n;i++)if(prem(i))pr.push(i);
+  var n=pick([8,10,12,20]),k=R(1,n);var pa=Math.floor(n/2),m3=Math.floor(n/3),pr=[];var th=pick([0.2,0.25,0.3,0.35,0.4]);if(Math.abs(m3/n-th)<0.02)return null;for(var i=1;i<=n;i++)if(prem(i))pr.push(i);
   return {titre:'Le dé à '+n+' faces',intro:'Tom lance un dé équilibré à '+n+' faces numérotées de 1 à '+n+'.',qs:[
    QN({q:'Quelle est la probabilité d\'obtenir '+k+' ?',val:1/n,a:fr(1,n),ex:'Le dé est équilibré : les '+n+' faces ont la même probabilité. p = <b>'+fr(1,n)+'</b>'}),
    QN({q:'Quelle est la probabilité d\'obtenir un nombre pair ?',val:pa/n,a:frs(pa,n),ex:pa+' nombres pairs sur '+n+' : p = '+fr(pa,n)+' = <b>'+frs(pa,n)+'</b>'}),
-   QQ({q:'La probabilité d\'obtenir un multiple de 3 est-elle supérieure à 0,3 ?',opts:m3/n>0.3?['Oui','Non']:['Non','Oui'],ex:m3+' multiples de 3 sur '+n+' : p = '+fr(m3,n)+' '+ap(m3/n,3)+' '+(m3/n>0.3?'>':'≤')+' 0,3 : <b>'+(m3/n>0.3?'oui':'non')+'</b>.'}),
+   QQ({q:'La probabilité d\'obtenir un multiple de 3 est-elle supérieure à '+fmt(th)+' ?',opts:m3/n>th?['Oui','Non']:['Non','Oui'],ex:m3+' multiples de 3 sur '+n+' : p = '+fr(m3,n)+' '+ap(m3/n,3)+', et '+fmt(arr(m3/n,3))+' '+(m3/n>th?'>':'<')+' '+fmt(th)+' : <b>'+(m3/n>th?'oui':'non')+'</b>.'}),
    QN({q:'Quelle est la probabilité d\'obtenir un nombre premier ?',val:pr.length/n,a:frs(pr.length,n),ex:'Nombres premiers : '+pr.join(' ; ')+' → '+pr.length+' sur '+n+'. p = <b>'+frs(pr.length,n)+'</b>'})]}},
  function(){ // Nouvelle-Calédonie / Amérique du Nord 2025 : couleurs + fréquence
   var r=R(5,20),v=R(5,15),b=R(3,10),t=r+v+b;var N=pick([100,200,50]);var k=Math.round(N*r/t)+R(-6,6);
@@ -627,7 +627,7 @@ var EX=[
  function(){ // Asie 2025 : aquarium
   var L=pick([28,30,40,25]),l=pick([25,28,30,20]),h=pick([30,25,35]),d=pick([30,24,28]),hc=pick([25,30,20]);var frac=pick([[4,5],[3,4]]);var Vp=L*l*h/1000*frac[0]/frac[1],Vc=Math.PI*(d/2)*(d/2)*hc/1000*frac[0]/frac[1];var need=pick([15,12,18,20]);var pf=15,pa=pick([40,35,50]),rem=pick([10,15,20]);
   var f=svg(350,165,'<path d="M60 60 L160 60 L190 40 L90 40 Z M60 60 L60 140 L160 140 L160 60 M160 140 L190 120 L190 40" fill="#e3f2fd" stroke="#14213d" stroke-width="2"/>'+T(110,155,L+' cm')+T(186,138,l+' cm',{a:'start',s:12})+T(54,100,h+' cm',{a:'end',s:12})+'<ellipse cx="270" cy="50" rx="40" ry="11" fill="#e3f2fd" stroke="#14213d" stroke-width="2"/><path d="M230 50 L230 130 A40 11 0 0 0 310 130 L310 50" fill="#e3f2fd" stroke="#14213d" stroke-width="2"/>'+Lg(230,50,310,50,{d:1})+T(270,25,'d = '+d+' cm',{s:12})+T(314,92,hc+' cm',{a:'start',s:12}));
-  var ok1=Vp>=need,ok2=Vc>=need;
+  var ok1=Vp>=need,ok2=Vc>=need;if(Math.abs(Vp-need)<0.1||Math.abs(Vc-need)<0.1)return null;
   return {titre:'L\'aquarium du poisson combattant',intro:'Il faut au moins '+need+' L d\'eau par poisson. Un aquarium est rempli aux '+fr(frac[0],frac[1])+' de sa hauteur.<br>• Aquarium 1 : pavé droit de '+L+' cm × '+l+' cm × '+h+' cm.<br>• Aquarium 2 : cylindre de diamètre '+d+' cm et de hauteur '+hc+' cm.<br>Rappel : 1 dm³ = 1 L.',fig:f,qs:[
    QN({q:'Quel volume d\'eau (en L) contient l\'aquarium 1 ? Arrondir au dixième.',val:Vp,tol:0.051,a:fmt(arr(Vp,1))+' L',unit:'L',ex:'Volume total : '+L+' × '+l+' × '+h+' = '+fmt(L*l*h)+' cm³ = '+fmt(L*l*h/1000)+' L<br>Eau : '+fr(frac[0],frac[1])+' × '+fmt(L*l*h/1000)+' ≈ <b>'+fmt(arr(Vp,1))+' L</b>'}),
    QN({q:'Quel volume d\'eau (en L) contient l\'aquarium 2 ? Arrondir au dixième.',val:Vc,tol:0.051,a:fmt(arr(Vc,1))+' L',unit:'L',ex:'Rayon = '+d/2+' cm. V = π × '+d/2+'² × '+hc+' '+ap(Math.PI*d*d/4*hc,0)+' cm³ '+ap(Math.PI*d*d/4*hc/1000,2)+' L<br>Eau : '+fr(frac[0],frac[1])+' de ce volume ≈ <b>'+fmt(arr(Vc,1))+' L</b>'}),
