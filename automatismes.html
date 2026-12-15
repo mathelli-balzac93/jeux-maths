@@ -93,6 +93,7 @@ table.tp{border-collapse:collapse;margin:8px 0}table.tp td{border:2px solid #142
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg1);z-index:60;pointer-events:none}
 .fr.fin{margin:0 .15em}.fr.fin>span{min-width:1.4em;padding:1px 6px;font-size:.8em}.fr.fin>span.on{background:#fff3cd;border-radius:5px;box-shadow:0 0 0 2px var(--gold)}.pad .fk{font-size:20px}.pad .fk>span{font-size:15px;padding:0 3px}.pad .fdown{font-size:24px}
 .fr.fin>span.vide{min-height:1em;outline:1.5px dashed #b9ab8c;outline-offset:-2px;border-radius:4px}.fr.fin>span.vide.on{outline:0}
+.ans{grid-template-columns:repeat(2,minmax(0,1fr))}.ans button{min-width:0;overflow-wrap:anywhere}.ans.one{grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -372,8 +373,8 @@ var BZ=(()=>{let d=null,t=null,css=false;
   const nomEl=()=>{try{const e=window.JeuxScores&&JeuxScores.eleve&&JeuxScores.eleve();if(!e||!e.prenom)return '';const p=String(e.prenom).trim().split(/\s+/)[0].toLowerCase().replace(/(^|[-'])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());return ', '+p.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}catch(e){return ''}};
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   return ok=>{try{if(!css){const s=document.createElement('style');s.textContent=`#bz{position:fixed;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(max(8px,env(safe-area-inset-bottom,0px)) + 4px);z-index:60;display:flex;align-items:flex-end;gap:4px;pointer-events:none;transform:translateY(130%);opacity:0;transition:transform .28s cubic-bezier(.3,1.5,.6,1),opacity .2s}
-#bz.on{transform:none;opacity:1}#bz .bzf{flex:none}#bz .bzf svg,#bz .bzf img{display:block;height:104px;width:auto}
-#bz .bzb{background:#fff8e7;color:#2b1a12;font:700 15px/1.2 Fredoka,Nunito,system-ui,sans-serif;padding:8px 11px;border-radius:14px 14px 4px 14px;box-shadow:0 3px 0 rgba(0,0,0,.25);max-width:170px;margin-bottom:56px}
+#bz.on{transform:none;opacity:1}#bz .bzf{flex:none}#bz .bzf svg,#bz .bzf img{display:block;height:130px;width:auto}
+#bz .bzb{background:#fff8e7;color:#2b1a12;font:700 15px/1.2 Fredoka,Nunito,system-ui,sans-serif;padding:8px 11px;border-radius:14px 14px 4px 14px;box-shadow:0 3px 0 rgba(0,0,0,.25);max-width:170px;margin-bottom:74px}
 #bz.ko .bzb{background:#ffe1dc}@media(prefers-reduced-motion:reduce){#bz{transition:none}}`;document.head.appendChild(s);css=true}
     if(!d){d=document.createElement('div');d.id='bz';document.body.appendChild(d)}
     d.innerHTML=`<div class="bzb">${pick(ok?OK:KO).replace('{p}',Math.random()<.35?nomEl():'')}</div><div class="bzf">${bzSvg(ok)}</div>`;
@@ -422,7 +423,7 @@ function lancerSujet(){window.scrollTo(0,0);X={mode:'sujet',L:sujet().map(prep),
   voir()}
 function lancerTheme(i){var d=[],L=[];for(var k=0;k<10;k++)L.push(prep(gen(i,d)));X={mode:'theme',ti:i,L:L,n:0,ok:0,t0:Date.now()};voir();window.scrollTo(0,0)}
 
-function zone(q,lock){if(q.type==='qcm')return '<div class="ans">'+q.sh.map(function(o,i){var c='';if(lock){if(o===q.a)c='ok';else if(q.rep===i)c='ko'}else if(q.rep===i)c='sel';return '<button data-i="'+i+'" class="'+c+'"'+(lock?' disabled':'')+'>'+o+'</button>'}).join('')+'</div>';
+function zone(q,lock){if(q.type==='qcm')return '<div class="ans'+(q.sh.some(function(o){return o.replace(/<[^>]+>/g,'').length>16})?' one':'')+'">'+q.sh.map(function(o,i){var c='';if(lock){if(o===q.a)c='ok';else if(q.rep===i)c='ko'}else if(q.rep===i)c='sel';return '<button data-i="'+i+'" class="'+c+'"'+(lock?' disabled':'')+'>'+o+'</button>'}).join('')+'</div>';
   return '<div class="saisie'+(lock?' lock':'')+'"><span id="disp">'+(q.rep?esc(q.rep):'<i>ta réponse</i>')+'</span>'+(q.unit?'<span class="un">'+q.unit+'</span>':'')+'</div>'+(q.hint&&!lock?'<div class="hint">'+q.hint+'</div>':'')+
    (lock?'':'<div class="pad">'+['7','8','9','⌫','4','5','6','/','1','2','3','−','0',',','',X.mode==='sujet'?'OK':'Valider'].map(function(k){return k?'<button data-k="'+k+'"'+(k==='Valider'||k==='OK'?' class="go"':k==='⌫'?' class="del"':'')+'>'+(k==='/'?fkLabel(q):k)+'</button>':'<span></span>'}).join('')+'</div>')}
 
