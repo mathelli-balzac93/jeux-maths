@@ -368,11 +368,11 @@ var TH=[
   var trg=t==='adj'?'cos':'sin',side=t==='adj'?'AB':'AC';
   return QCM({q:'Le triangle ABC est rectangle en A, BC = '+h+' cm et l\'angle <span class="ov">ABC</span> mesure '+a+'°.<br>Quelle formule permet d\'obtenir la longueur '+side+' ?',fig:f,opts:[h+' × '+trg+'('+a+')',h+' × '+(trg==='cos'?'sin':'cos')+'('+a+')',h+' ÷ '+trg+'('+a+')',h+' ÷ '+(trg==='cos'?'sin':'cos')+'('+a+')'],
    ex:'Par rapport à l\'angle en B, '+side+' est le côté '+(t==='adj'?'adjacent':'opposé')+' et BC l\'hypoténuse.<br>'+trg+'('+a+') = '+fr(side,'BC')+' donc <b>'+side+' = '+h+' × '+trg+'('+a+')</b>'})},
- function(){var x=R(-3,3),y=R(-3,3);if(!x||!y||Math.abs(x)===Math.abs(y))return null;var u=26,ox=110,oy=100,g='';
-  for(var i=-3;i<=3;i++){g+=Lg(ox+i*u,oy-3*u-8,ox+i*u,oy+3*u+8,{c:'#d6d0c4',w:1})+Lg(ox-3*u-8,oy+i*u,ox+3*u+8,oy+i*u,{c:'#d6d0c4',w:1});if(i)g+=T(ox+i*u,oy+13,i,{s:11})+T(ox-9,oy-i*u,i,{s:11})}
-  g+=Lg(ox-3*u-8,oy,ox+3*u+10,oy)+Lg(ox,oy+3*u+8,ox,oy-3*u-10)+T(ox-8,oy+12,'0',{s:11})+'<circle cx="'+(ox+x*u)+'" cy="'+(oy-y*u)+'" r="5" fill="#c62828"/>'+T(ox+x*u+12,oy-y*u-11,'A',{b:1,c:'#c62828'});
+ function(){var x=R(-3,3),y=R(-3,3);if(!x||!y||Math.abs(x)===Math.abs(y))return null;var u=26,ox=100,oy=118,g='';
+  for(var i=-3;i<=3;i++){g+=Lg(ox+i*u,oy-3*u-8,ox+i*u,oy+3*u+8,{c:'#d6d0c4',w:1})+Lg(ox-3*u-8,oy+i*u,ox+3*u+8,oy+i*u,{c:'#d6d0c4',w:1});if(i)g+=T(ox+i*u-(i<0?3:0),oy+13,(i<0?'\u2212':'')+Math.abs(i),{s:11})+T(ox-5,oy-i*u,(i<0?'\u2212':'')+Math.abs(i),{s:11,a:'end'})}
+  g+=Lg(ox-3*u-8,oy,ox+3*u+12,oy)+Lg(ox,oy+3*u+8,ox,oy-3*u-12)+'<path d="M'+(ox+3*u+18)+' '+oy+' l-9 -5 v10 z M'+ox+' '+(oy-3*u-18)+' l-5 9 h10 z" fill="#14213d"/>'+T(ox+3*u+24,oy-1,'axe des abscisses',{s:11,a:'start',c:'#5a4a3a'})+T(ox,oy-3*u-28,'axe des ordonnées',{s:11,c:'#5a4a3a'})+T(ox-6,oy+12,'0',{s:11,a:'end'})+'<circle cx="'+(ox+x*u)+'" cy="'+(oy-y*u)+'" r="5" fill="#c62828"/>'+T(ox+x*u+12,oy-y*u-11,'A',{b:1,c:'#c62828'});
   var c=function(a,b){return '('+fmt(a)+' ; '+fmt(b)+')'};
-  return QCM({q:'Quelles sont les coordonnées du point A ?',fig:svg(220,200,g),opts:[c(x,y),c(y,x),c(-x,y),c(x,-y)],
+  return QCM({q:'Quelles sont les coordonnées du point A ?',fig:svg(300,215,g),opts:[c(x,y),c(y,x),c(-x,y),c(x,-y)],
    ex:'On lit d\'abord l\'<b>abscisse</b> (axe horizontal) : '+fmt(x)+', puis l\'<b>ordonnée</b> (axe vertical) : '+fmt(y)+'.<br>A <b>'+c(x,y)+'</b><div class="exp">Piège : ne pas inverser abscisse et ordonnée.</div>'})},
  function(){var st=pick([1,0.1,10,0.1]),a=st===1?R(2,12):st===10?10*R(1,20):rnd(R(10,95)/10),k=R(1,9);if(k===5&&Math.random()<.5)k=R(1,4);var v=rnd(a+k*st/10),g='';
   var x0=20,x1=260;g+=Lg(x0-10,60,x1+10,60);for(var i=0;i<=10;i++){var X=x0+i*(x1-x0)/10;g+=Lg(X,i%10?53:46,X,i%10?67:74)}
@@ -417,7 +417,7 @@ var TH=[
  function(){var notes=[8,9,10,11,12,13,14,15,16],E=notes.map(function(){return R(0,5)});var tot=E.reduce(function(a,b){return a+b},0);if(tot<8)return null;
   var g='',x0=40,y0=165,w=24;for(var j=0;j<=5;j++)g+=Lg(x0,y0-j*24,x0+notes.length*w+6,y0-j*24,{c:'#d6d0c4',w:1})+T(x0-10,y0-j*24,j,{s:11});
   notes.forEach(function(n,i){if(E[i])g+='<rect x="'+(x0+4+i*w)+'" y="'+(y0-E[i]*24)+'" width="16" height="'+(E[i]*24)+'" fill="#1f3c88"/>';g+=T(x0+12+i*w,y0+13,n,{s:11})});
-  g+=Lg(x0,y0,x0+notes.length*w+6,y0)+Lg(x0,y0,x0,y0-130)+T(x0+notes.length*w/2,y0+30,'notes',{s:12})+T(14,12,'effectifs',{a:'start',s:12});
+  g+=Lg(x0,y0,x0+notes.length*w+6,y0)+Lg(x0,y0,x0,y0-130)+'<path d="M'+(x0+notes.length*w+14)+' '+y0+' l-9 -5 v10 z M'+x0+' '+(y0-138)+' l-5 9 h10 z" fill="#14213d"/>'+T(x0+notes.length*w/2,y0+30,'Note (sur 20)',{s:12,b:1})+'<text x="13" y="'+(y0-62)+'" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="700" transform="rotate(-90 13 '+(y0-62)+')">Nombre d\u2019élèves</text>';
   var t=pick([0,1]),s=pick([12,13,14]);var nb=0;notes.forEach(function(n,i){if(n>=s)nb+=E[i]});
   if(t===0)return NUM({q:'Le diagramme donne les notes d\'une classe à un contrôle.<br>Combien d\'élèves ont participé au contrôle ?',fig:svg(280,205,g),val:tot,
    ex:'On additionne les hauteurs de toutes les barres : '+E.filter(Boolean).join(' + ')+' = <b>'+tot+'</b> élèves.'});
