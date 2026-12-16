@@ -119,6 +119,10 @@ function lire(raw){var s=String(raw||'').replace(/[\s  ]/g,'').replace(/[−�
   if(/^-?\d*\.?\d+$/.test(s))return +s;return null}
 function egal(a,b){return a!=null&&Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b))}
 // question à réponse tapée
+// Médiane : avec un effectif pair, toute valeur comprise entre les deux valeurs centrales convient
+function medInfo(L){var s=L.slice().sort(function(a,b){return a-b}),n=s.length;if(n%2){var v=s[(n-1)/2];return {s:s,n:n,lo:v,hi:v,m:v,pair:false}}var lo=s[n/2-1],hi=s[n/2];return {s:s,n:n,lo:lo,hi:hi,m:(lo+hi)/2,pair:true}}
+function medTxt(I,u){u=u?' '+u:'';if(!I.pair)return I.n+' valeurs (nombre impair) : la médiane est la '+((I.n+1)/2)+'<sup>e</sup> valeur, soit <b>'+fmt(I.m)+u+'</b>.';if(I.lo===I.hi)return I.n+' valeurs (nombre pair) : les '+(I.n/2)+'<sup>e</sup> et '+(I.n/2+1)+'<sup>e</sup> valeurs valent toutes les deux '+fmt(I.lo)+' : la médiane est <b>'+fmt(I.lo)+u+'</b>.';return I.n+' valeurs (nombre pair) : la '+(I.n/2)+'<sup>e</sup> vaut '+fmt(I.lo)+' et la '+(I.n/2+1)+'<sup>e</sup> vaut '+fmt(I.hi)+'.<br><b>Toute valeur comprise entre '+fmt(I.lo)+' et '+fmt(I.hi)+'</b> est une médiane : elle partage la série en deux groupes de même effectif.<br>On prend souvent leur moyenne : ('+fmt(I.lo)+' + '+fmt(I.hi)+') ÷ 2 = '+fmt(I.m)+u+'.'}
+function medChk(o,I){o.val=I.m;o.chk=function(raw){var x=lire(raw);return x!=null&&x>=I.lo-1e-9&&x<=I.hi+1e-9};var u=o.unit?' '+o.unit:'';o.a=I.lo===I.hi?fmt(I.m)+u:'entre '+fmt(I.lo)+' et '+fmt(I.hi)+u+' (par exemple '+fmt(I.m)+')';return o}
 function NUM(o){o.type='num';if(!o.chk){var v=o.val;o.chk=function(raw){return egal(lire(raw),v)}}if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
 // QCM : opts[0] est la bonne réponse
 function QCM(o){o.type='qcm';var seen={},L=[];o.opts.forEach(function(x){if(!seen[x]){seen[x]=1;L.push(x)}});if(L.length<3)return null;o.opts=L;o.a=L[0];return o}
@@ -328,9 +332,9 @@ var TH=[
  function(){var n=pick([5,7,9]),L=[];for(var i=0;i<n;i++)L.push(R(1,30));var s=L.slice().sort(function(a,b){return a-b});
   return NUM({q:'Déterminer la médiane de la série : '+L.join(' ; ')+'.',val:s[(n-1)/2],
    ex:'On range dans l\'ordre croissant : '+s.join(' ; ')+'.<br>Il y a '+n+' valeurs : la médiane est la '+((n+1)/2)+'<sup>e</sup>, soit <b>'+s[(n-1)/2]+'</b>.<div class="exp">Piège : il faut ranger la série avant de prendre la valeur du milieu.</div>'})},
- function(){var n=pick([4,6,8]),L=[];for(var i=0;i<n;i++)L.push(R(5,20));var s=L.slice().sort(function(a,b){return a-b});var m=(s[n/2-1]+s[n/2])/2;
-  return NUM({q:'Quelle est la médiane de cette série ?<br>'+L.join(' ; ')+'.',val:m,
-   ex:'Série rangée : '+s.join(' ; ')+'.<br>'+n+' valeurs : la médiane est entre la '+(n/2)+'<sup>e</sup> et la '+(n/2+1)+'<sup>e</sup> valeur, soit ('+s[n/2-1]+' + '+s[n/2]+') ÷ 2 = <b>'+fmt(m)+'</b>'})},
+ function(){var n=pick([4,6,8]),L=[];for(var i=0;i<n;i++)L.push(R(5,20));var I=medInfo(L);
+  return NUM(medChk({q:'Quelle est la médiane de cette série ?<br>'+L.join(' ; ')+'.',
+   ex:'Série rangée : '+I.s.join(' ; ')+'.<br>'+medTxt(I)},I))},
  function(){var n=pick([3,4,5]),L=[];for(var i=0;i<n-1;i++)L.push(R(6,18));var S=L.reduce(function(a,b){return a+b},0);var lst=n*R(9,15)-S;if(lst<4||lst>20)return null;L.push(lst);
   return NUM({q:'Calculer la moyenne de la série : '+L.join(' ; ')+'.',val:(S+lst)/n,
    ex:'Moyenne = '+fr('somme des valeurs','nombre de valeurs')+' = '+fr(L.join(' + '),n)+' = '+fr(S+lst,n)+' = <b>'+fmt((S+lst)/n)+'</b>'})},

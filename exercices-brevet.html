@@ -184,6 +184,10 @@ function lire(raw){var s=String(raw||'').replace(/[\s  ]/g,'').replace(/[−�
   if(/^-?\d*\.?\d+$/.test(s))return +s;return null}
 function egal(a,b){return a!=null&&Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b))}
 // question à réponse tapée
+// Médiane : avec un effectif pair, toute valeur comprise entre les deux valeurs centrales convient
+function medInfo(L){var s=L.slice().sort(function(a,b){return a-b}),n=s.length;if(n%2){var v=s[(n-1)/2];return {s:s,n:n,lo:v,hi:v,m:v,pair:false}}var lo=s[n/2-1],hi=s[n/2];return {s:s,n:n,lo:lo,hi:hi,m:(lo+hi)/2,pair:true}}
+function medTxt(I,u){u=u?' '+u:'';if(!I.pair)return I.n+' valeurs (nombre impair) : la médiane est la '+((I.n+1)/2)+'<sup>e</sup> valeur, soit <b>'+fmt(I.m)+u+'</b>.';if(I.lo===I.hi)return I.n+' valeurs (nombre pair) : les '+(I.n/2)+'<sup>e</sup> et '+(I.n/2+1)+'<sup>e</sup> valeurs valent toutes les deux '+fmt(I.lo)+' : la médiane est <b>'+fmt(I.lo)+u+'</b>.';return I.n+' valeurs (nombre pair) : la '+(I.n/2)+'<sup>e</sup> vaut '+fmt(I.lo)+' et la '+(I.n/2+1)+'<sup>e</sup> vaut '+fmt(I.hi)+'.<br><b>Toute valeur comprise entre '+fmt(I.lo)+' et '+fmt(I.hi)+'</b> est une médiane : elle partage la série en deux groupes de même effectif.<br>On prend souvent leur moyenne : ('+fmt(I.lo)+' + '+fmt(I.hi)+') ÷ 2 = '+fmt(I.m)+u+'.'}
+function medChk(o,I){o.val=I.m;o.chk=function(raw){var x=lire(raw);return x!=null&&x>=I.lo-1e-9&&x<=I.hi+1e-9};var u=o.unit?' '+o.unit:'';o.a=I.lo===I.hi?fmt(I.m)+u:'entre '+fmt(I.lo)+' et '+fmt(I.hi)+u+' (par exemple '+fmt(I.m)+')';return o}
 function NUM(o){o.type='num';if(!o.chk){var v=o.val;o.chk=function(raw){return egal(lire(raw),v)}}if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
 // QCM : opts[0] est la bonne réponse
 function QCM(o){o.type='qcm';var seen={},L=[];o.opts.forEach(function(x){if(!seen[x]){seen[x]=1;L.push(x)}});if(L.length<3)return null;o.opts=L;o.a=L[0];return o}
@@ -393,9 +397,9 @@ var TH=[
  function(){var n=pick([5,7,9]),L=[];for(var i=0;i<n;i++)L.push(R(1,30));var s=L.slice().sort(function(a,b){return a-b});
   return NUM({q:'Déterminer la médiane de la série : '+L.join(' ; ')+'.',val:s[(n-1)/2],
    ex:'On range dans l\'ordre croissant : '+s.join(' ; ')+'.<br>Il y a '+n+' valeurs : la médiane est la '+((n+1)/2)+'<sup>e</sup>, soit <b>'+s[(n-1)/2]+'</b>.<div class="exp">Piège : il faut ranger la série avant de prendre la valeur du milieu.</div>'})},
- function(){var n=pick([4,6,8]),L=[];for(var i=0;i<n;i++)L.push(R(5,20));var s=L.slice().sort(function(a,b){return a-b});var m=(s[n/2-1]+s[n/2])/2;
-  return NUM({q:'Quelle est la médiane de cette série ?<br>'+L.join(' ; ')+'.',val:m,
-   ex:'Série rangée : '+s.join(' ; ')+'.<br>'+n+' valeurs : la médiane est entre la '+(n/2)+'<sup>e</sup> et la '+(n/2+1)+'<sup>e</sup> valeur, soit ('+s[n/2-1]+' + '+s[n/2]+') ÷ 2 = <b>'+fmt(m)+'</b>'})},
+ function(){var n=pick([4,6,8]),L=[];for(var i=0;i<n;i++)L.push(R(5,20));var I=medInfo(L);
+  return NUM(medChk({q:'Quelle est la médiane de cette série ?<br>'+L.join(' ; ')+'.',
+   ex:'Série rangée : '+I.s.join(' ; ')+'.<br>'+medTxt(I)},I))},
  function(){var n=pick([3,4,5]),L=[];for(var i=0;i<n-1;i++)L.push(R(6,18));var S=L.reduce(function(a,b){return a+b},0);var lst=n*R(9,15)-S;if(lst<4||lst>20)return null;L.push(lst);
   return NUM({q:'Calculer la moyenne de la série : '+L.join(' ; ')+'.',val:(S+lst)/n,
    ex:'Moyenne = '+fr('somme des valeurs','nombre de valeurs')+' = '+fr(L.join(' + '),n)+' = '+fr(S+lst,n)+' = <b>'+fmt((S+lst)/n)+'</b>'})},
@@ -434,7 +438,7 @@ function sujet(){var T6=[0,1,2,3,4,5];var extra=[];while(extra.length<3){var x=R
 // s'appuie sur les outils de gen.js : R, pick, fmt, fr, frs, gcd, rnd, lire, egal, svg, T, Lg, Pg
 function ap(x,d){var r=arr(x,d);return (Math.abs(r-x)<1e-9?'= ':'≈ ')+fmt(r)}
 function arr(x,d){var p=Math.pow(10,d||0);return Math.round(x*p+1e-9)/p}
-function QN(o){o.type='num';var v=o.val,t=o.tol||0;o.chk=function(raw){var x=lire(raw);return x!=null&&Math.abs(x-v)<=t+1e-9*Math.max(1,Math.abs(v))};if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
+function QN(o){o.type='num';var v=o.val,t=o.tol||0;if(!o.chk)o.chk=function(raw){var x=lire(raw);return x!=null&&Math.abs(x-v)<=t+1e-9*Math.max(1,Math.abs(v))};if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
 function QQ(o){o.type='qcm';var s={},L=[];o.opts.forEach(function(x){if(!s[x]){s[x]=1;L.push(x)}});o.opts=L;o.a=L[0];return o}
 function SQ(x){return x+'<sup>2</sup>'}
 var DEGR=Math.PI/180;
@@ -572,7 +576,7 @@ var EX=[
   return {titre:'Les tailles des élèves',intro:'Dans une classe de 3e, on a relevé la taille des élèves :'+tab,qs:[
    QN({q:'Combien y a-t-il d\'élèves dans la classe ?',val:N,ex:e.join(' + ')+' = <b>'+N+'</b>'}),
    QN({q:'Calculer la taille moyenne, arrondie au dixième de cm.',val:M,tol:0.051,a:fmt(arr(M,1))+' cm',unit:'cm',ex:'Moyenne pondérée : '+fr(v.map(function(x,i){return x+' × '+e[i]}).join(' + '),N)+' = '+fr(L.reduce(function(a,b){return a+b},0),N)+' ≈ <b>'+fmt(arr(M,1))+' cm</b>'}),
-   QN({q:'Quelle est la taille médiane ?',val:Me,unit:'cm',ex:N+' valeurs rangées dans l\'ordre croissant'+(N%2?' : la médiane est la '+((N+1)/2)+'<sup>e</sup> valeur.':' : la médiane est la moyenne des '+(N/2)+'<sup>e</sup> et '+(N/2+1)+'<sup>e</sup> valeurs.')+'<br>En cumulant les effectifs, on trouve <b>'+fmt(Me)+' cm</b>.'}),
+   QN(medChk({q:'Quelle est la taille médiane ?',unit:'cm',ex:'On range les tailles dans l\'ordre croissant en cumulant les effectifs.<br>'+medTxt(medInfo(L),'cm')},medInfo(L))),
    QN({q:'Quel pourcentage des élèves mesure au moins '+seuil+' cm ? Arrondir à l\'unité.',val:pc,tol:0.5,a:fmt(arr(pc,0))+' %',unit:'%',ex:nb+' élèves sur '+N+' : '+fr(nb,N)+' × 100 ≈ '+fmt(arr(pc,0))+', soit environ <b>'+fmt(arr(pc,0))+' %</b>'}),
    QQ({q:'Les effectifs sont dans les cellules B2 à I2 d\'un tableur. Quelle formule donne l\'effectif total ?',opts:['=SOMME(B2:I2)','=B2:I2','=SOMME(B1:I1)','=MOYENNE(B2:I2)'],ex:'On additionne les effectifs de la ligne 2 : <b>=SOMME(B2:I2)</b>'})]}},
  function(){ // Amérique du Sud 2025 : réseaux sociaux
@@ -581,7 +585,7 @@ var EX=[
    QN({q:'Combien y a-t-il d\'élèves dans ce groupe ?',val:n,ex:'On compte les valeurs : <b>'+n+'</b>.'}),
    QN({q:'Calculer le temps moyen, arrondi à la minute.',val:M,tol:0.5,a:fmt(arr(M,0))+' min',unit:'min',ex:'Moyenne = '+fr('somme des durées',n)+' = '+fr(L.reduce(function(a,b){return a+b},0),n)+' ≈ <b>'+fmt(arr(M,0))+' min</b>'}),
    QN({q:'Calculer l\'étendue de la série.',val:E,unit:'min',ex:Math.max.apply(null,L)+' − '+Math.min.apply(null,L)+' = <b>'+E+' min</b>'}),
-   QN({q:'Calculer la médiane.',val:Me,unit:'min',ex:'Série rangée : '+L.slice().sort(function(a,b){return a-b}).join(' ; ')+'<br>Médiane : <b>'+fmt(Me)+' min</b>'}),
+   QN(medChk({q:'Calculer la médiane.',unit:'min',ex:'Série rangée : '+L.slice().sort(function(a,b){return a-b}).join(' ; ')+'<br>'+medTxt(medInfo(L),'min')},medInfo(L))),
    QQ({q:'« Plus de 50 % des élèves passent au moins 1 h 30 min par jour sur les réseaux. » Vrai ou faux ?',opts:nb/n>0.5?['Vrai','Faux']:['Faux','Vrai'],ex:'1 h 30 min = 90 min. '+nb+' élèves sur '+n+' ont au moins 90 min, soit '+fmt(arr(nb/n*100,1))+' %. <b>'+(nb/n>0.5?'Vrai':'Faux')+'</b>.'})]}},
  function(){ // Polynésie 2025 : escalade
   var ages=[10,11,12,13,14,15],e=ages.map(function(){return R(1,9)});var N=e.reduce(function(a,b){return a+b},0);var L=[];ages.forEach(function(x,i){for(var j=0;j<e[i];j++)L.push(x)});var M=moy(L),old=pick([12.5,13,12.8]);if(Math.abs(M-old)<0.05)return null;var p14=e[4]+e[5];var h=pick([10,20,15]);var nx=N*(1+h/100);
