@@ -115,6 +115,8 @@ table.tab{font-size:15px;border-collapse:collapse;margin:8px 0;display:block;ove
 .sb .fl{font-size:15px}
 .tfigs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}.tfig{text-align:center;font-weight:700;font-size:14px}.tfig svg{display:block;width:104px;height:104px}
 .progs{display:flex;flex-wrap:wrap;gap:2px 16px}.progs>div{flex:1 1 150px}.progs b{font-size:15px}
+.ans button:has(br){text-align:left;font-weight:500;font-size:16px;line-height:1.45;padding:10px 12px}
+.sb .c-ctl>.in{border-left-color:#ffab19}.sb .c-ctl>.lf{background:#ffab19}
 </style>
 </head>
 <body>
@@ -484,11 +486,15 @@ var EX=[
  function(){ // réciproque de Pythagore
   var tr=pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15]]),m=pick([0.8,1,1.2,0.6,1.5]);var a=rnd(tr[0]*m),b=rnd(tr[1]*m),c=rnd(tr[2]*m);var ok=Math.random()<.55;if(!ok)c=rnd(c+pick([0.1,0.2,-0.1,0.3]));
   var c2=rnd(c*c),s=rnd(a*a+b*b);
-  return {titre:'Le triangle est-il rectangle ?',intro:'Un triangle ABC est tel que AB = '+fmt(a)+' cm, BC = '+fmt(b)+' cm et AC = '+fmt(c)+' cm.',qs:[
-   QQ({q:'Quel est le plus grand côté ?',opts:['[AC]','[AB]','[BC]'],ex:'Le plus grand côté est [AC] ('+fmt(c)+' cm) : c\'est lui qui serait l\'hypoténuse.'}),
-   QN({q:'Calculer AC².',val:c2,ex:'AC² = '+fmt(c)+'² = <b>'+fmt(c2)+'</b>'}),
-   QN({q:'Calculer AB² + BC².',val:s,ex:'AB² + BC² = '+fmt(a)+'² + '+fmt(b)+'² = '+fmt(rnd(a*a))+' + '+fmt(rnd(b*b))+' = <b>'+fmt(s)+'</b>'}),
-   QQ({q:'Le triangle ABC est-il rectangle ?',opts:ok?['Oui, en B','Non','Oui, en A','Oui, en C']:['Non','Oui, en B','Oui, en A','Oui, en C'],ex:ok?'AC² = AB² + BC² : d\'après la <b>réciproque du théorème de Pythagore</b>, ABC est rectangle en B (le sommet opposé au plus grand côté).':'AC² ≠ AB² + BC² : d\'après la <b>contraposée du théorème de Pythagore</b>, ABC n\'est pas rectangle.'})]}},
+  var A2=rnd(a*a),B2=rnd(b*b),C=fmt(c),Ab=fmt(a),Bb=fmt(b);
+  var calc='Dans le triangle ABC, le plus grand côté est [AC].<br>AC² = '+C+'² = '+fmt(c2)+'<br>AB² + BC² = '+Ab+'² + '+Bb+'² = '+fmt(A2)+' + '+fmt(B2)+' = '+fmt(s)+'<br>';
+  var bon=calc+(ok?'On a AC² = AB² + BC².<br>D\'après la réciproque du théorème de Pythagore, le triangle ABC est rectangle en B.':'On a AC² ≠ AB² + BC².<br>D\'après la contraposée du théorème de Pythagore, le triangle ABC n\'est pas rectangle.');
+  var f1=calc+(ok?'On a AC² = AB² + BC².<br>D\'après le théorème de Pythagore, le triangle ABC est rectangle en B.':'On a AC² ≠ AB² + BC².<br>D\'après la réciproque du théorème de Pythagore, le triangle ABC n\'est pas rectangle.');
+  var f2='Dans le triangle ABC :<br>AC = '+C+' et AB + BC = '+Ab+' + '+Bb+' = '+fmt(rnd(a+b))+'<br>'+(ok?'Comme AC ≠ AB + BC, le triangle ABC n\'est pas rectangle.':'Comme AC ≠ AB + BC, d\'après la réciproque du théorème de Pythagore, le triangle n\'est pas rectangle.');
+  var f3=calc+(ok?'On a AC² = AB² + BC².<br>D\'après la réciproque du théorème de Pythagore, le triangle ABC est rectangle en A.':'Les deux résultats sont presque égaux.<br>D\'après la réciproque du théorème de Pythagore, le triangle ABC est rectangle en B.');
+  return {titre:'Le triangle est-il rectangle ?',intro:'Un triangle ABC est tel que AB = '+Ab+' cm, BC = '+Bb+' cm et AC = '+C+' cm.',qs:[
+   QQ({q:'Le triangle ABC est-il rectangle ?',opts:ok?['Oui','Non']:['Non','Oui'],ex:bon}),
+   QQ({q:'Choisis la rédaction correcte pour justifier ta réponse.',opts:[bon,f1,f2,f3],ex:'La bonne rédaction : on calcule séparément le carré du plus grand côté et la somme des carrés des deux autres côtés, on compare, puis on conclut avec '+(ok?'la <b>réciproque</b> du théorème de Pythagore (l\'égalité est vérifiée, le triangle est rectangle en B, le sommet opposé à [AC]).':'la <b>contraposée</b> du théorème de Pythagore (l\'égalité n\'est pas vérifiée : le triangle n\'est pas rectangle, même si les nombres sont proches).')})]}},
 ]},
 {id:'trigo',nom:'Trigonométrie',ic:'📏',gens:[
  function(){var h=pick([8,10,12,7.5,9]),al=pick([25,30,35,40,50,55,62]);var AB=h*Math.cos(al*DEGR),AC=h*Math.sin(al*DEGR),ABr=arr(AB,1),ACr=arr(AC,1),Ai=arr(ABr*ACr/2,1);
@@ -530,7 +536,7 @@ var EX=[
    QN({q:'Quel nombre faut-il choisir pour obtenir '+tgt+' ?',val:sol,ex:sx(k)+plus(cst)+' = '+tgt+' ⟺ '+sx(k)+' = '+(tgt-cst)+' ⟺ x = '+(tgt-cst)+' ÷ '+k+' = <b>'+fmt(sol)+'</b>'})]}},
  function(){ // Métropole 2025 : Zoé et Fred
   var s=R(2,7),m=pick([2,3,4]),a=R(2,5),b=R(3,12),c=R(2,6);var F=function(x){return (x*a+b)*c},tgt=a*c*pick([1,2,0.5,1.5])+b*c;var sol=(tgt-b*c)/(a*c);
-  return {titre:'Les programmes de Zoé et Fred',intro:'<b>Zoé :</b><div class="prog">• Choisir un nombre • Soustraire '+s+' • Multiplier par '+m+' • Ajouter '+s*m+'</div><b>Fred :</b><div class="prog">• Choisir un nombre • Multiplier par '+a+' • Ajouter '+b+' • Multiplier par '+c+'</div>',qs:[
+  return {titre:'Les programmes de Zoé et Fred',intro:'<div class="progs"><div><b>Programme de Zoé</b><div class="prog">• Choisir un nombre<br>• Soustraire '+s+'<br>• Multiplier par '+m+'<br>• Ajouter '+s*m+'</div></div><div><b>Programme de Fred</b><div class="prog">• Choisir un nombre<br>• Multiplier par '+a+'<br>• Ajouter '+b+'<br>• Multiplier par '+c+'</div></div></div>',qs:[
    QN({q:'Quel résultat donne le programme de Zoé avec 10 ?',val:(10-s)*m+s*m,ex:'10 − '+s+' = '+(10-s)+' ; × '+m+' = '+(10-s)*m+' ; + '+s*m+' = <b>'+((10-s)*m+s*m)+'</b>'}),
    QN({q:'Et avec −7 ?',val:(-7-s)*m+s*m,ex:'−7 − '+s+' = '+(-7-s)+' ; × '+m+' = '+(-7-s)*m+' ; + '+s*m+' = <b>'+fmt((-7-s)*m+s*m)+'</b>'}),
    QQ({q:'Zoé affirme que son résultat est toujours '+(m===2?'le double':m===3?'le triple':'le quadruple')+' du nombre de départ. A-t-elle raison ?',opts:['Oui, car le résultat est '+m+'x','Non, cela ne marche que pour 10','Non, car le résultat est '+m+'x − '+s,'On ne peut pas savoir'],ex:'(x − '+s+') × '+m+' + '+s*m+' = '+m+'x − '+s*m+' + '+s*m+' = <b>'+m+'x</b> : elle a raison pour tous les nombres.'}),
