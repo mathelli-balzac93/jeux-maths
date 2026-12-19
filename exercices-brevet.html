@@ -1002,7 +1002,7 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){r
 var LS={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var shuf=function(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a};
 var X=null,ACCUEIL=(window.__AU_HOME||'./')+'#brevet';
-function nw(s){return String(s).replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
+function nw(s){return String(s).replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/(\d) h (\d)/g,'$1\u00a0h\u00a0$2').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
 function whoBar(){var S=window.JeuxScores;if(!S)return '';var e=S.eleve();var inv=S.estInvite&&S.estInvite();
   return '<div class="who">'+(e?'👤 '+esc(e.prenom)+' '+esc(e.nomFamille)+' · '+esc(e.classe):inv?'👤 Invité · scores non envoyés':'👤 Élève non renseigné')+'<button id="who">'+(e?'Ce n\'est pas moi':inv?'M\'inscrire':'Me présenter')+'</button></div>'}
 function wireWho(){var b=$('#who');if(b)b.onclick=function(){window.JeuxScores.changerEleve().then(menu)}}
