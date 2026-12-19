@@ -1014,7 +1014,7 @@ var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var LS={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var shuf=function(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a};
-var B=null,ACCUEIL=window.__AU_HOME||'./',D1=20*60,D2=100*60,PTS=[2.5,2.5,3,4],TICK=0;
+var B=null,ACCUEIL=(window.__AU_HOME||'./')+'#brevet',D1=20*60,D2=100*60,PTS=[2.5,2.5,3,4],TICK=0;
 function nw(s){return String(s).replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
 function prep(q){q.q=nw(q.q);q.ex=nw(q.ex);q.a=nw(q.a);if(q.opts){q.opts=q.opts.map(nw);q.a=q.opts[0];q.sh=shuf(q.opts.slice())}q.rep=null;q.fp=false;return q}
 function juste(q){if(q.rep==null||q.rep==='')return false;if(q.type==='qcm')return q.sh[q.rep]===q.a;return !!q.chk(q.rep)}
