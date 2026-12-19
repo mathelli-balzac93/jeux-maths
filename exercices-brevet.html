@@ -705,7 +705,7 @@ THX('geo').gens.push(
    QN({q:'Calculer BC.',val:d,unit:'m',ex:'ABC est rectangle en C. Pythagore : BC² = AB² − AC² = '+fmt(rnd(l*l))+' − '+fmt(rnd(h*h))+' = '+fmt(rnd(d*d))+'<br>BC = √'+fmt(rnd(d*d))+' = <b>'+fmt(d)+' m</b>'}),
    QN({q:'Calculer la mesure de l\'angle <span class="ov">ABC</span>, arrondie au dixième de degré.',val:ang,tol:0.051,a:fmt(arr(ang,1))+'°',unit:'°',ex:'sin(<span class="ov">ABC</span>) = '+fr('AC','AB')+' = '+fr(fmt(h),fmt(l))+' (ou tan avec '+fr('AC','BC')+')<br><span class="ov">ABC</span> ≈ <b>'+fmt(arr(ang,1))+'°</b>'}),
    QQ({q:qq,opts:yes?['Oui','Non']:['Non','Oui'],ex:fmt(arr(ang,1))+'° '+(over?'>':'<')+' '+S+'° : <b>'+(yes?'oui':'non')+'</b>.'}),
-   QN({q:'Ce triangle est la base d\'un prisme droit de longueur '+L+' m. Calculer son volume.',val:V,tol:0.005,unit:'m³',ex:'Aire de la base : '+fr('AC × BC',2)+' = '+fr(fmt(h)+' × '+fmt(d),2)+' = '+fmt(rnd(h*d/2))+' m²<br>Volume = aire de base × hauteur = '+fmt(rnd(h*d/2))+' × '+L+' = <b>'+fmt(rnd(V))+' m³</b>'})]}}
+   QN({q:'Les gradins ont la forme d\'un prisme droit : sa base est le triangle ABC et sa hauteur, qui correspond à la longueur des gradins le long du bassin, mesure '+L+' m. Calculer le volume de ce prisme.'+'<br>'+svg(300,150,'<path d="M30 120 L190 120 L190 60 Z" fill="#efebe9" stroke="#14213d" stroke-width="2"/><path d="M190 120 L270 80 L270 20 L190 60 M30 120 L110 80 L270 20" fill="none" stroke="#14213d" stroke-width="2"/><path d="M110 80 L270 80" fill="none" stroke="#14213d" stroke-width="1.5" stroke-dasharray="5 4"/>'+T(20,130,'B')+T(198,132,'C')+T(197,70,'A',{a:'start'})+T(242,108,L+'\u00a0m',{a:'start',c:'#c2185b',b:1})),val:V,tol:0.005,unit:'m³',ex:'Aire de la base : '+fr('AC × BC',2)+' = '+fr(fmt(h)+' × '+fmt(d),2)+' = '+fmt(rnd(h*d/2))+' m²<br>Volume = aire de base × hauteur = '+fmt(rnd(h*d/2))+' × '+L+' = <b>'+fmt(rnd(V))+' m³</b>'})]}}
 );
 // --- Trigonométrie ---
 THX('trigo').gens.push(
@@ -828,6 +828,28 @@ var _scratchVar=function(){var c=pick([80,50,100,60]),k=pick([1.2,1.5,2,0.5]),n=
    QN({q:'Quelle est la valeur de « côté » à la fin du script ?',val:fin,ex:'À chaque tour, côté est multiplié par '+fmt(k)+' : '+c+' × '+fmt(k)+'<sup>'+n+'</sup> = <b>'+fmt(fin)+'</b>'}),
    QN({q:'Quelle est la longueur du côté du dernier triangle tracé ?',val:rnd(c*Math.pow(k,n-1)),ex:'Le dernier Motif est tracé avant la dernière multiplication : '+c+' × '+fmt(k)+'<sup>'+(n-1)+'</sup> = <b>'+fmt(rnd(c*Math.pow(k,n-1)))+'</b>'}),
    QN({q:'Un losange est tracé par : répéter 2 fois [avancer de '+a+' ; tourner ↻ de 60 ; avancer de x ; tourner ↻ de y]. Quelle valeur faut-il pour y (en degrés) ?',val:b,unit:'°',ex:'Dans un losange, deux angles consécutifs sont supplémentaires : le lutin tourne de 60° puis de 180 − 60 = <b>120°</b> (et x = '+a+', car les côtés sont égaux).'})]}};
+// --- Arithmétique : nouveaux contextes (moins de carrelage) ---
+THX('arith').gens.push(
+ function(){ // Deux bus / deux navettes : PPCM
+  var P=[[12,18],[15,20],[12,20],[18,24],[16,24],[20,30],[24,36],[14,21],[10,25]],p=pick(P),a=p[0],b=p[1],m=ppcm(a,b),h0=pick([6,7,8]),mn=pick([0,15,30]);
+  var ctx=pick([['Deux bus partent du même arrêt','le bus A','le bus B','passe'],['Deux navettes partent de la gare','la navette rouge','la navette bleue','part'],['Deux manèges démarrent un tour','le manège 1','le manège 2','redémarre']]);
+  var t=h0*60+mn+m,hh=Math.floor(t/60),mm=t%60;var heure=function(h,m){return h+' h '+(m<10?'0':'')+m};
+  return {titre:'Départs simultanés',intro:ctx[0]+' à '+heure(h0,mn)+'. Ensuite, '+ctx[1]+' '+ctx[3]+' toutes les '+a+' minutes et '+ctx[2]+' toutes les '+b+' minutes.',qs:[
+   QQ({q:'Pour trouver quand ils repartiront ensemble, on cherche :',opts:['le plus petit multiple commun non nul de '+a+' et '+b,'le plus grand diviseur commun de '+a+' et '+b,a+' + '+b,a+' × '+b+' ÷ 2'],ex:'Les départs de '+ctx[1]+' ont lieu toutes les '+a+' min (multiples de '+a+'), ceux de '+ctx[2]+' toutes les '+b+' min (multiples de '+b+') : on cherche le <b>plus petit multiple commun</b>.'}),
+   QQ({q:'Quelle est la décomposition en facteurs premiers de '+b+' ?',opts:[decS(b),dec(b).join(' + '),'2 × '+(b/2),decS(b).replace(/\d+(?=<sup>|$| ×)/,function(x){return String(+x+1)})],ex:b+' = <b>'+decS(b)+'</b>'}),
+   QN({q:'Au bout de combien de minutes repartiront-ils ensemble pour la première fois ?',val:m,unit:'min',ex:a+' = '+decS(a)+' et '+b+' = '+decS(b)+'.<br>Multiples de '+a+' : '+[1,2,3,4,5,6].map(function(i){return a*i}).filter(function(x){return x<=m}).join(' ; ')+'<br>Multiples de '+b+' : '+[1,2,3,4,5,6].map(function(i){return b*i}).filter(function(x){return x<=m}).join(' ; ')+'<br>Le premier multiple commun est <b>'+m+' min</b>.'}),
+   QQ({q:'À quelle heure ?',opts:[heure(hh,mm),heure(Math.floor((h0*60+mn+a*b)/60),(h0*60+mn+a*b)%60),heure(Math.floor((h0*60+mn+a+b)/60),(h0*60+mn+a+b)%60),heure(hh+1,mm)],ex:heure(h0,mn)+' + '+m+' min = <b>'+heure(hh,mm)+'</b>'}),
+   QN({q:'Combien de fois '+ctx[1]+' sera-t-il parti entre-temps (sans compter le départ de '+heure(h0,mn)+') ?',val:m/a,ex:m+' ÷ '+a+' = <b>'+(m/a)+'</b>'})]}},
+ function(){ // Nombres premiers, diviseurs, fraction irréductible
+  var g=pick([6,12,14,15,18,21,24,35]),a=R(2,13),b=R(2,13);if(gcd(a,b)!==1||a===b)return null;var A=g*a,B=g*b;
+  var pr=pick([29,31,37,41,43,47,53,59,61,67,71,73]),np=pick([39,51,57,87,91,93,49,77]),cand=pick([[pr,true],[np,false]]);var dv=function(n){var d=2;while(n%d)d++;return d};
+  var crit=pick([3,9,5]),N=R(100,999)*(Math.random()<.5?crit:1);var okc=N%crit===0;var sc=String(N).split('').reduce(function(s,c){return s+ +c},0);
+  return {titre:'Diviseurs et nombres premiers',intro:'On étudie quelques nombres entiers.',qs:[
+   QQ({q:'Le nombre '+cand[0]+' est-il premier ?',opts:cand[1]?['Oui','Non']:['Non','Oui'],ex:cand[1]?cand[0]+' n\'a que deux diviseurs : 1 et lui-même. Il est <b>premier</b>.':cand[0]+' = '+dv(cand[0])+' × '+(cand[0]/dv(cand[0]))+' : il n\'est <b>pas premier</b>.'}),
+   QQ({q:N+' est-il divisible par '+crit+' ?',opts:okc?['Oui','Non']:['Non','Oui'],ex:crit===5?'Un nombre est divisible par 5 s\'il se termine par 0 ou 5. '+N+' se termine par '+(N%10)+' : <b>'+(okc?'oui':'non')+'</b>.':'Somme des chiffres : '+String(N).split('').join(' + ')+' = '+sc+'. '+sc+(sc%crit===0?' est':' n\'est pas')+' divisible par '+crit+' : <b>'+(okc?'oui':'non')+'</b>.'}),
+   QQ({q:'Quelle est la décomposition en facteurs premiers de '+A+' ?',opts:[decS(A),dec(A).join(' + '),'2 × '+fmt(A/2),decS(A).replace(/\d+(?=<sup>|$| ×)/,function(x){return String(+x+1)})],ex:A+' = <b>'+decS(A)+'</b>'}),
+   QN({q:'Rendre irréductible la fraction '+fr(A,B)+'.',val:a/b,a:frs(a,b),hint:'Utilise la touche fraction',ex:A+' = '+decS(A)+' et '+B+' = '+decS(B)+'.<br>On simplifie par leur plus grand diviseur commun '+g+' : '+fr(A,B)+' = '+fr(A+' ÷ '+g,B+' ÷ '+g)+' = <b>'+fr(a,b)+'</b>',chk:function(raw){var s=String(raw).replace(/\s/g,'');var m=s.match(/^(\d+)\/(\d+)$/);if(m)return +m[1]===a&&+m[2]===b;return false}})]}}
+);
 
 // ===== thème Scratch : blocs dessinés en HTML =====
 function sv(x){return '<span class="sv">'+x+'</span>'}
@@ -872,12 +894,14 @@ EX.push({id:'scratch',nom:'Algorithmique (Scratch)',ic:'🐱',gens:[
    QN({q:'Et si on répond '+x3+' ?',val:g(x3),ex:'Attention : '+x3+' n\'est pas strictement supérieur à '+s0+'. On exécute « sinon » : '+x3+' + '+p+' = <b>'+g(x3)+'</b>'}),
    QQ({q:'Le lutin a affiché '+t+'. Quel nombre a-t-on pu donner ?',opts:(function(){var good=t===x1*k?x1:x2;var c=[t-p,x1+k,t+p,x2+k,Math.round(t/k),good+1,good-1,t].filter(function(y,i,a){return y!==good&&g(y)!==t&&a.indexOf(y)===i});return [String(good)].concat(c.slice(0,3))})(),ex:t===x1*k?'Si x > '+s0+', le lutin dit x × '+k+' : x = '+t+' ÷ '+k+' = <b>'+x1+'</b> (et '+x1+' > '+s0+' ✔).':'Si x ≤ '+s0+', le lutin dit x + '+p+' : x = '+t+' − '+p+' = <b>'+x2+'</b> (et '+x2+' ≤ '+s0+' ✔).'})]}},
  function(){ // déplacements et coordonnées (Amérique du Nord 2026)
-  var x=0,y=0,dir=90,moves=[],tot=0;var L=[hat(FLAG),sb('mo','aller à x: '+sv(0)+' y: '+sv(0)),sb('mo','s\'orienter à '+sv(90)),sb('pen','stylo en position d\'écriture')];
-  for(var i=0;i<4;i++){var d=pick([20,30,40,50,60,80,100]);if(i>0){var tr=pick(['↻','↺']);L.push(sb('mo','tourner '+tr+' de '+sv(90)+' degrés'));dir=tr==='↻'?dir+90:dir-90;dir=(dir+360)%360}L.push(sb('mo','avancer de '+sv(d)+' pas'));tot+=d;var r=dir*Math.PI/180;x+=Math.round(d*Math.sin(r));y+=Math.round(d*Math.cos(r))}
-  return {titre:'Le trajet du lutin',intro:'Dans Scratch, le lutin orienté à 90 regarde vers la droite (axe des abscisses) ; ↻ tourne à droite et ↺ à gauche.'+script(L),qs:[
+  var x=0,y=0,dir=90,moves=[],tot=0,P=[[0,0]];var L=[hat(FLAG),sb('mo','aller à x: '+sv(0)+' y: '+sv(0)),sb('mo','s\'orienter à '+sv(90)),sb('pen','stylo en position d\'écriture')];
+  for(var i=0;i<4;i++){var d=pick([20,30,40,50,60,80,100]);if(i>0){var tr=pick(['↻','↺']);L.push(sb('mo','tourner '+tr+' de '+sv(90)+' degrés'));dir=tr==='↻'?dir+90:dir-90;dir=(dir+360)%360}L.push(sb('mo','avancer de '+sv(d)+' pas'));tot+=d;var r=dir*Math.PI/180;x+=Math.round(d*Math.sin(r));y+=Math.round(d*Math.cos(r));P.push([x,y])}
+  var mx=Math.max.apply(null,P.map(function(p){return Math.max(Math.abs(p[0]),Math.abs(p[1]))})),k=90/Math.max(mx,1),cx=150,cy=110;
+  var rep=function(trace){var g=Lg(cx-110,cy,cx+110,cy)+Lg(cx,cy+100,cx,cy-100)+'<path d="M'+(cx+116)+' '+cy+' l-9 -5 v10 z M'+cx+' '+(cy-106)+' l-5 9 h10 z" fill="#14213d"/>'+T(cx+104,cy+16,'x',{s:13,b:1})+T(cx+12,cy-92,'y',{s:13,b:1})+T(cx-6,cy+14,'0',{s:11,a:'end'});if(trace){g+='<polyline points="'+P.map(function(p){return (cx+p[0]*k)+','+(cy-p[1]*k)}).join(' ')+'" fill="none" stroke="#1565c0" stroke-width="3" stroke-linejoin="round"/>';P.forEach(function(p,i){if(i===P.length-1)g+='<circle cx="'+(cx+p[0]*k)+'" cy="'+(cy-p[1]*k)+'" r="4.5" fill="#1565c0"/>'+T(cx+p[0]*k+(p[0]>=0?9:-9),cy-p[1]*k+(Math.abs(p[1])<12?(p[0]===0?-12:-10):4),'arrivée',{s:11,a:p[0]>=0?'start':'end',c:'#1565c0',b:1})})}g+='<path d="M'+(cx-2)+' '+(cy-8)+' l16 8 l-16 8 z" fill="#ff8f00" stroke="#a85f00"/>'+(trace?'':T(cx+18,cy-12,'départ (orienté à 90)',{s:11,a:'start',c:'#a85f00'}));return svg(300,225,g)};
+  return {titre:'Le trajet du lutin',intro:'Le lutin part du point de coordonnées (0 ; 0), orienté à 90 (vers la droite).'+rep(false)+script(L),qs:[
    QN({q:'Quelle distance (en pas) le lutin parcourt-il ?',val:tot,unit:'pas',ex:'On additionne les « avancer » : <b>'+tot+' pas</b>'}),
    QN({q:'Quelle est l\'abscisse x du lutin à la fin ?',val:x,ex:'On suit le trajet : à droite +, à gauche −, en partant de 0. Abscisse finale : <b>'+fmt(x)+'</b>'}),
-   QN({q:'Quelle est son ordonnée y à la fin ?',val:y,ex:'Vers le haut +, vers le bas −. Ordonnée finale : <b>'+fmt(y)+'</b>'})]}},
+   QN({q:'Quelle est son ordonnée y à la fin ?',val:y,ex:'Vers le haut +, vers le bas −. Ordonnée finale : <b>'+fmt(y)+'</b><br>Le lutin arrive au point de coordonnées <b>('+fmt(x)+' ; '+fmt(y)+')</b>.<br>'+rep(true)})]}},
 ]});
 
 // ===== Scratch : associer chaque programme à sa figure (Métropole sept. 2024, Asie 2024, Amérique du Sud 2024) =====
