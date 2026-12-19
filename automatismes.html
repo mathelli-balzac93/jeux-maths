@@ -411,13 +411,12 @@ window.addEventListener('jm-eleve',function(){if(!X)menu()});
 
 function menu(){clearInterval(tick);X=null;document.onkeydown=null;
   var bs=LS.get('au-best-sujet',null);
-  var h='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🎯 Automatismes brevet</h1><p class="sub">Comme la première partie du brevet : 20 minutes, sans calculatrice.</p>'+whoBar()+
-  '<button class="big" id="sj">⏱ Sujet type brevet<small>9 questions · 20 minutes · correction à la fin'+(bs!=null?' · record '+bs+'/9':'')+'</small></button>'+
-  '<div class="sec">S\'entraîner par thème</div><p class="sub" style="margin-top:-4px">10 questions, correction expliquée après chaque réponse.</p>'+
+  var h='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🎯 Automatismes</h1><p class="sub">Entraîne-toi sur les automatismes du brevet, thème par thème, sans calculatrice : 10 questions, correction expliquée après chaque réponse.</p>'+whoBar()+
+  '<div class="sec">Choisis un thème</div>'+
   TH.map(function(t,i){var b=LS.get('au-best-'+t.id,null);return '<button class="cyc" data-i="'+i+'"><b>'+t.ic+' '+esc(t.nom)+'</b>'+(b!=null?'<small>record '+b+'/10</small>':'')+'</button>'}).join('')+
-  '<p class="note">Questions inspirées des sujets du brevet 2026 (Métropole, Asie, Amérique, Polynésie, Antilles, centres étrangers). Les nombres changent à chaque fois.</p>';
+  '<p class="note">Pour un sujet complet en conditions d\'examen (9 questions en 20 minutes), va dans <b>Brevet blanc → Faire seulement la partie 1</b>.</p><p class="note">Questions inspirées des sujets du brevet 2026 (Métropole, Asie, Amérique, Polynésie, Antilles, centres étrangers). Les nombres changent à chaque fois.</p>';
   $('#app').innerHTML=h;wireWho();
-  $('#sj').onclick=lancerSujet;
+  
   document.querySelectorAll('.cyc').forEach(function(b){b.onclick=function(){lancerTheme(+b.dataset.i)}})}
 
 function nw(s){return String(s).replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
