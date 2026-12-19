@@ -539,7 +539,7 @@ var EX=[
    QN({q:'Quel nombre faut-il choisir pour obtenir '+fmt(tgt)+' ?',val:sol,ex:'On résout '+sx(A)+plus(B)+' = '+fmt(tgt)+'<br>'+sx(A)+' = '+fmt(tgt)+plus(-B)+' = '+fmt(tgt-B)+'<br>x = '+fmt(tgt-B)+' ÷ '+sgn(A)+' = <b>'+fmt(sol)+'</b>'})]}},
  function(){ // Polynésie 2025
   var p=R(2,6),q=R(1,5);if(p===q)return null;var k=p-q,cst=-p*q;var f=function(x){return (x+p)*(x-q)-x*x};var tgt=pick([100,50,40,60,30]);var sol=(tgt-cst)/k;if(sol!==Math.round(sol*100)/100)return null;
-  return {titre:'Le programme qui se simplifie',intro:'<div class="prog">• Choisir un nombre<br>• Ajouter '+p+' → résultat 1<br>• Soustraire '+q+' au nombre de départ → résultat 2<br>• Multiplier les deux résultats<br>• Soustraire le carré du nombre de départ</div>',qs:[
+  return {titre:'Le programme qui se simplifie',intro:'<div class="figw">'+chemins('Ajouter '+p,'Soustraire '+q,['Soustraire le carré du nombre de départ'])+'</div>',qs:[
    QN({q:'Quel est le résultat si on choisit 5 ?',val:f(5),ex:'5 + '+p+' = '+(5+p)+' ; 5 − '+q+' = '+(5-q)+' ; '+(5+p)+' × '+(5-q)+' = '+(5+p)*(5-q)+' ; '+(5+p)*(5-q)+' − 5² = '+(5+p)*(5-q)+' − 25 = <b>'+fmt(f(5))+'</b>'}),
    QQ({q:'Quelle expression donne le résultat pour un nombre de départ x ?',opts:['(x + '+p+')(x − '+q+') − x²','x + '+p+' × x − '+q+' − x²','(x + '+p+')(x − '+q+') − 2x','x + '+p+' × x − '+q+' − 2x'],ex:'On multiplie les deux résultats (parenthèses obligatoires) puis on retire le carré : <b>(x + '+p+')(x − '+q+') − x²</b>'}),
    QQ({q:'Cette expression est égale à :',opts:[sx(k)+plus(cst),'x²'+plusx(k)+plus(cst),sx(p+q)+plus(cst),sx(k)+plus(-cst)],ex:'(x + '+p+')(x − '+q+') = x² − '+q+'x + '+p+'x − '+p*q+' = x²'+plusx(k)+' − '+p*q+'<br>On retire x² : <b>'+sx(k)+plus(cst)+'</b>'}),
@@ -707,6 +707,12 @@ function redTh(a){var hyp=a.al+', et les droites ('+a.par[0]+') et ('+a.par[1]+'
    'Pour calculer une longueur avec Thalès, il faut : citer les <b>points alignés</b> et les <b>droites parallèles</b>, utiliser le <b>théorème de Thalès</b> (la réciproque sert à prouver que des droites sont parallèles), et écrire des rapports qui associent les côtés <b>correspondants</b> des deux triangles.')}
 function redTr(a){return REDQ([a.pre+'<br>'+a.l1+'<br>'+a.c1,a.pre+'<br>'+a.w[0][0]+'<br>'+a.w[0][1],a.preF+'<br>'+a.l1+'<br>'+a.c1,a.pre+'<br>'+a.w[1][0]+'<br>'+a.w[1][1]],
   'Une bonne rédaction en trigonométrie : on précise que le triangle est <b>rectangle</b> (et en quel sommet), on choisit la bonne fonction (<b>cos</b> = adjacent ÷ hypoténuse, <b>sin</b> = opposé ÷ hypoténuse, <b>tan</b> = opposé ÷ adjacent), puis on calcule.')}
+
+// Programme de calcul « en chemins » (comme au brevet) : deux branches qui se rejoignent
+function chemins(g,d,suite){var W=320,B='',F='',bx=function(cx,y,w,txt,c){B+='<rect x="'+(cx-w/2)+'" y="'+y+'" width="'+w+'" height="34" rx="9" fill="'+(c||'#fff')+'" stroke="#14213d" stroke-width="2"/>'+T(cx,y+18,txt,{s:txt.length>30?12.5:14,b:1})},
+  fl=function(x1,y1,x2,y2){var a=Math.atan2(y2-y1,x2-x1),h=9;F+='<line x1="'+x1+'" y1="'+y1+'" x2="'+(x2-Math.cos(a)*6)+'" y2="'+(y2-Math.sin(a)*6)+'" stroke="#14213d" stroke-width="2"/><path d="M'+x2+' '+y2+' L'+(x2-h*Math.cos(a-0.45))+' '+(y2-h*Math.sin(a-0.45))+' L'+(x2-h*Math.cos(a+0.45))+' '+(y2-h*Math.sin(a+0.45))+' Z" fill="#14213d"/>'};
+  bx(160,4,170,'Choisir un nombre','#fff3cd');fl(130,38,82,76);fl(190,38,238,76);bx(80,76,146,g,'#e3f2fd');bx(240,76,146,d,'#fce4ec');fl(80,110,140,146);fl(240,110,180,146);
+  var y=146,L=['Multiplier les deux résultats'].concat(suite||[]);L.forEach(function(t,i){bx(160,y,t.length>30?300:250,t);if(i<L.length-1){fl(160,y+34,160,y+58);y+=58}});fl(160,y+34,160,y+58);bx(160,y+58,120,'Résultat','#fff3cd');return svg(W,y+96,B+F)}
 function exo(t){var g=EX[t].gens,tries=0;while(tries++<200){var e=null;try{e=pick(g)()}catch(er){e=null}if(e&&e.qs.every(function(q){return q&&(q.type!=='qcm'||q.opts.length>=2)})){e.th=EX[t].nom;e.ti=t;return e}}return null}
 
 
@@ -759,7 +765,7 @@ THX('trigo').gens.push(
 THX('prog').gens.push(
  function(){ // Centres étrangers 2024, Martinique 2024 : équation produit
   var a=R(1,6),b=R(1,6);if(a===b)return null;var f=function(x){return (x-a)*(x+b)};var B=b-a,C=-a*b;
-  return {titre:'Le programme et l\'équation produit',intro:'<div class="prog">• Choisir un nombre<br>• Lui soustraire '+a+' → résultat 1<br>• Ajouter '+b+' au nombre de départ → résultat 2<br>• Multiplier les deux résultats</div>',qs:[
+  return {titre:'Le programme et l\'équation produit',intro:'<div class="figw">'+chemins('Soustraire '+a,'Ajouter '+b)+'</div>',qs:[
    QN({q:'Quel est le résultat si on choisit 5 ?',val:f(5),ex:'(5 − '+a+') × (5 + '+b+') = '+(5-a)+' × '+(5+b)+' = <b>'+f(5)+'</b>'}),
    QN({q:'Et si on choisit −1,5 ?',val:f(-1.5),ex:'(−1,5 − '+a+') × (−1,5 + '+b+') = '+fmt(-1.5-a)+' × '+sgn(-1.5+b)+' = <b>'+fmt(f(-1.5))+'</b>'}),
    QQ({q:'Pour un nombre x, le résultat (x − '+a+')(x + '+b+') est égal à :',opts:['x²'+(B?plusx(B):'')+plus(C),'x²'+plus(C),'x²'+(B?plusx(-B):'')+plus(-C),'2x'+(B?plus(B):'')+plus(C)],ex:'x × x + '+b+'x − '+a+'x − '+a*b+' = <b>x²'+(B?plusx(B):'')+plus(C)+'</b>'}),
@@ -1010,7 +1016,8 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){r
 var LS={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var shuf=function(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a};
 var X=null,ACCUEIL=(window.__AU_HOME||'./')+'#brevet';
-function nw(s){return String(s).replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/(\d) h (\d)/g,'$1\u00a0h\u00a0$2').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
+function nw(s){return String(s).split(/(<[^>]*>)/).map(function(p,k){return k%2?p:nw1(p)}).join('')}
+function nw1(s){return s.replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/(\d) h (\d)/g,'$1\u00a0h\u00a0$2').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
 function whoBar(){var S=window.JeuxScores;if(!S)return '';var e=S.eleve();var inv=S.estInvite&&S.estInvite();
   return '<div class="who">'+(e?'👤 '+esc(e.prenom)+' '+esc(e.nomFamille)+' · '+esc(e.classe):inv?'👤 Invité · scores non envoyés':'👤 Élève non renseigné')+'<button id="who">'+(e?'Ce n\'est pas moi':inv?'M\'inscrire':'Me présenter')+'</button></div>'}
 function wireWho(){var b=$('#who');if(b)b.onclick=function(){window.JeuxScores.changerEleve().then(menu)}}
