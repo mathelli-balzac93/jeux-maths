@@ -140,7 +140,7 @@ function calcul(src){var s=src.replace(/\s/g,''),i=0;
   try{var v=expr();if(i<s.length)return NaN;return v}catch(e){return NaN}}
 function keys(){var K=[['C','⌫','(',')'],['x²','√','π','÷'],['7','8','9','×'],['4','5','6','−'],['1','2','3','+'],['0',',','=']];
   if(st.trig===2)K.splice(1,0,['cos','arccos','','']);if(st.trig===3)K.splice(1,0,['cos','sin','tan',''],['arccos','arcsin','arctan','']);return K}
-function draw(){if(!el)return;var h='<div class="jc-h"><b>🧮 Calculatrice</b><button data-c="x" aria-label="Fermer">✕</button></div><div class="jc-s"><div class="jc-e">'+(st.e||'&nbsp;')+'</div><div class="jc-r">'+(st.r!==''?'= '+st.r:'&nbsp;')+'</div></div><div class="jc-k">';
+function draw(){if(!el)return;var h='<div class="jc-h"><b>🧮 Calculatrice</b><button data-c="x" aria-label="Fermer">✕</button></div><div class="jc-s"><div class="jc-e">'+(st.e?st.e.replace(/([+\-−×÷*\/(])/g,'$1<wbr>'):'&nbsp;')+'</div><div class="jc-r">'+(st.r!==''?'= '+st.r:'&nbsp;')+'</div></div><div class="jc-k">';
   keys().forEach(function(r){r.forEach(function(k){h+=k?'<button data-c="'+k+'" class="'+(k==='='?'eq':/^[C⌫]$/.test(k)?'cl':/^[÷×−+]$/.test(k)?'op':/^\d$|,/.test(k)?'':'fn')+'"'+(k==='='?' style="grid-column:span 2"':'')+'>'+(k==='x²'?'x<sup>2</sup>':k==='arccos'?'cos<sup>−1</sup>':k==='arcsin'?'sin<sup>−1</sup>':k==='arctan'?'tan<sup>−1</sup>':k)+'</button>':'<span></span>'})});
   el.innerHTML=h+'</div>'+(st.trig>1?'<div class="jc-n">Angles en degrés</div>':'');var _e=el.querySelector('.jc-e');if(_e)_e.scrollLeft=_e.scrollWidth}
 function press(k){if(k==='x'){hide();return}
@@ -151,7 +151,7 @@ function press(k){if(k==='x'){hide();return}
   draw()}
 function addCss(){if(!css){var s=document.createElement('style');s.textContent='#jcalc{margin:8px auto 0;max-width:420px;background:#1d2536;color:#fff;border-radius:16px;padding:8px 10px 10px;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:Arial,sans-serif}'+
   '#jcalc .jc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:16px}#jcalc .jc-h button{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;width:34px;height:30px;font-size:16px;cursor:pointer}'+
-  '#jcalc .jc-s{background:#eef3e6;color:#14213d;border-radius:10px;padding:6px 10px;text-align:right;margin-bottom:8px}#jcalc .jc-e{font-size:18px;min-height:24px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}#jcalc .jc-e::-webkit-scrollbar{display:none}#jcalc .jc-r{font-size:24px;font-weight:700;min-height:30px}'+
+  '#jcalc .jc-s{background:#eef3e6;color:#14213d;border-radius:10px;padding:6px 10px;text-align:right;margin-bottom:8px}#jcalc .jc-e{font-size:18px;min-height:24px;white-space:normal;word-break:keep-all;overflow-wrap:normal}#jcalc .jc-r{font-size:24px;font-weight:700;min-height:30px}'+
   '#jcalc .jc-k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#jcalc .jc-k button{border:0;border-radius:10px;padding:7px 0;font-size:18px;font-weight:700;background:#3a4560;color:#fff;cursor:pointer}'+
   '#jcalc .jc-k button.op{background:#5a6a8f}#jcalc .jc-k button.fn{background:#2c3a52;font-size:16px}#jcalc .jc-k button.cl{background:#a33a3a}#jcalc .jc-k button.eq{background:#f5b700;color:#14213d}#jcalc .jc-k button:active{transform:translateY(1px);filter:brightness(1.2)}'+
   '#jcalc .jc-n{font-size:12px;opacity:.7;text-align:center;margin-top:6px}.jc-btn{display:block;margin:8px auto 0;border:0;border-radius:12px;padding:8px 14px;background:#1d2536;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer}';
