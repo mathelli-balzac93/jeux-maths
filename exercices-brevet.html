@@ -94,6 +94,7 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area
 .fr.fin{margin:0 .15em}.fr.fin>span{min-width:1.4em;padding:1px 6px;font-size:.8em}.fr.fin>span.on{background:#fff3cd;border-radius:5px;box-shadow:0 0 0 2px var(--gold)}.pad .fk{font-size:20px}.pad .fk>span{font-size:15px;padding:0 3px}.pad .fdown{font-size:24px}
 .fr.fin>span.vide{min-height:1em;outline:1.5px dashed #b9ab8c;outline-offset:-2px;border-radius:4px}.fr.fin>span.vide.on{outline:0}
 .ans{grid-template-columns:repeat(2,minmax(0,1fr))}.ans button{min-width:0;overflow-wrap:anywhere}.ans.one{grid-template-columns:1fr}
+.brouil{background:#fff8e1;color:#4e342e;border-left:6px solid #ffb300;border-radius:12px;padding:10px 14px;margin:12px 0;font-size:16px;line-height:1.45}
 .enon h2{margin:0 0 6px;font-size:22px}.enon .intro{font-size:18px;line-height:1.5}
 .sq{background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px;margin:12px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .sq.cur{outline:3px solid var(--gold)}
@@ -1015,7 +1016,7 @@ function whoBar(){var S=window.JeuxScores;if(!S)return '';var e=S.eleve();var in
 function wireWho(){var b=$('#who');if(b)b.onclick=function(){window.JeuxScores.changerEleve().then(menu)}}
 window.addEventListener('jm-eleve',function(){if(!X)menu()});
 function menu(){X=null;document.onkeydown=null;try{JMCALC.hide()}catch(e){}
-  $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🏆 Exercices type brevet</h1><p class="sub">Comme la 2<sup>e</sup> partie du brevet : des exercices en plusieurs questions, calculatrice autorisée. Les nombres changent à chaque fois.</p>'+whoBar()+
+  $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🏆 Exercices type brevet</h1><p class="sub">Comme la 2<sup>e</sup> partie du brevet : des exercices en plusieurs questions, calculatrice autorisée. Les nombres changent à chaque fois.</p>'+whoBar()+'<div class="brouil">✏️ <b>Conseil :</b> garde un <b>brouillon</b> et un crayon à côté de toi pendant ces activités. C\'est vraiment conseillé : pose tes calculs, fais des schémas, comme le jour du brevet.</div>'+
   '<button class="big" id="sur">🎲 Exercice surprise<small>un thème au hasard</small></button><div class="sec">Choisis un thème</div>'+
   EX.map(function(t,i){var b=LS.get('eb-best-'+t.id,null);return '<button class="cyc" data-i="'+i+'"><b>'+t.ic+' '+esc(t.nom)+'</b><small>'+t.gens.length+' types d\'exercices'+(b!=null?' · meilleur : '+b+' %':'')+'</small></button>'}).join('')+
   '<p class="note">Inspirés des sujets du brevet 2024, 2025 et 2026 (Amérique du Nord et du Sud, Asie, Métropole, Polynésie, Antilles, centres étrangers, Nouvelle-Calédonie).</p>';
