@@ -995,5 +995,13 @@ function fin(quit){var G=X;if(!G)return;X=null;document.onkeydown=null;try{JMCAL
 menu();
 
 </script>
-</body>
+<!--VX--><style>.vx{font-family:"Times New Roman",Times,"Nimbus Roman",serif;font-style:italic;font-size:1.15em;line-height:1;padding:0 .03em}</style>
+<script>(function(){var RX=/(^|[^A-Za-zÀ-ÿ'’_])x(?![A-Za-zÀ-ÿ'’_])/,RG=/(^|[^A-Za-zÀ-ÿ'’_])x(?![A-Za-zÀ-ÿ'’_])/g,SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,TITLE:1,OPTION:1},NS='http://www.w3.org/2000/svg';
+function ok(n){for(var p=n.parentNode;p&&p.nodeType===1;p=p.parentNode){if(SKIP[p.tagName]||p.isContentEditable||(p.classList&&(p.classList.contains('vx')||p.classList.contains('novx'))))return false}return true}
+function fix(t){var s=t.nodeValue;if(!s||s.indexOf('x')<0||!RX.test(s)||!ok(t))return;var svg=t.parentNode.namespaceURI===NS,f=document.createDocumentFragment(),last=0,m;RG.lastIndex=0;
+while((m=RG.exec(s))){var i=m.index+m[1].length;if(i>last)f.appendChild(document.createTextNode(s.slice(last,i)));var e;if(svg){e=document.createElementNS(NS,'tspan');e.setAttribute('font-family','Times New Roman,Times,serif');e.setAttribute('font-style','italic');e.setAttribute('class','vx');e.textContent='x'}else{e=document.createElement('span');e.className='vx';e.textContent='x'}f.appendChild(e);last=i+1;RG.lastIndex=i+1}
+if(last<s.length)f.appendChild(document.createTextNode(s.slice(last)));t.parentNode.replaceChild(f,t)}
+function walk(n){if(n.nodeType===3)return fix(n);if(n.nodeType!==1||SKIP[n.tagName])return;var w=document.createTreeWalker(n,4,null,false),a=[],x;while((x=w.nextNode()))a.push(x);a.forEach(fix)}
+function go(){walk(document.body);new MutationObserver(function(L){L.forEach(function(m){if(m.type==='characterData')fix(m.target);else m.addedNodes.forEach(walk)})}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+if(document.body)go();else document.addEventListener('DOMContentLoaded',go)})();</script><!--/VX--></body>
 </html>
