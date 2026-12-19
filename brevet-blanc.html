@@ -1030,11 +1030,12 @@ function menu(){stopTick();B=null;var b=LS.get('bb-best',null);
   $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🎓 Brevet blanc</h1><p class="sub">Un sujet complet comme le vrai brevet de maths, avec une note sur 20 à la fin. Les nombres changent à chaque fois.</p>'+whoBar()+
   '<div class="regles"><b>Partie 1 – Automatismes</b> · 6 points · 20 min<br>9 questions, <b>sans calculatrice</b>. Tu peux revenir sur une question tant que le temps n\'est pas écoulé.<br><br><b>Partie 2 – Résolution de problèmes</b> · 14 points · 1 h 40<br>4 exercices de thèmes différents, <b>calculatrice autorisée</b>.<br><br>Comme au vrai brevet, les corrections ne s\'affichent qu\'à la fin. Prévois un brouillon !</div>'+
   '<button class="big" id="go">Commencer le brevet blanc<small>Durée totale : 2 h'+(b!=null?' · meilleure note : '+String(b).replace('.',',')+' / 20':'')+'</small></button>'+
-  '<button class="big alt" id="go2">Faire seulement la partie 2<small>4 exercices · 1 h 40</small></button>';
-  wireWho();$('#go').onclick=function(){demarrer(true)};$('#go2').onclick=function(){demarrer(false)}}
-function demarrer(avecP1){window.scrollTo(0,0);var ths=shuf(EX.map(function(t,i){return i})).slice(0,4),exos=ths.map(function(t){var e=exo(t);e.intro=nw(e.intro);e.qs.forEach(prep);return e});
+  '<button class="big alt" id="go1">Faire seulement la partie 1<small>Automatismes · 9 questions · 20 min sans calculatrice</small></button>'+
+  '<button class="big alt" id="go2">Faire seulement la partie 2<small>4 exercices · 1 h 40 · calculatrice</small></button>';
+  wireWho();$('#go').onclick=function(){demarrer('tout')};$('#go1').onclick=function(){demarrer('p1')};$('#go2').onclick=function(){demarrer('p2')}}
+function demarrer(mode){var avecP1=mode!=='p2',avecP2=mode!=='p1';window.scrollTo(0,0);var ths=shuf(EX.map(function(t,i){return i})).slice(0,4),exos=ths.map(function(t){var e=exo(t);e.intro=nw(e.intro);e.qs.forEach(prep);return e});
   exos.sort(function(a,b){return a.qs.length-b.qs.length});exos.forEach(function(e,i){e.pts=PTS[i]});exos=shuf(exos);
-  B={t0:Date.now(),p1:avecP1?{L:sujet().map(prep),n:0}:null,p2:{E:exos,k:0,j:0},phase:avecP1?1:2};
+  B={mode:mode,t0:Date.now(),p1:avecP1?{L:sujet().map(prep),n:0}:null,p2:avecP2?{E:exos,k:0,j:0}:null,phase:avecP1?1:2};
   if(avecP1){B.fin=Date.now()+D1*1000;voir1()}else partie2()}
 // ---------- Partie 1 ----------
 function voir1(){var G=B,P=G.p1,q=P.L[P.n];stopTick();
@@ -1048,7 +1049,7 @@ function voir1(){var G=B,P=G.p1,q=P.L[P.n];stopTick();
   brancher(q,function(){document.querySelectorAll('.dots button')[P.n].classList.toggle('done',aRep(q))},function(){if(P.n<P.L.length-1){P.n++;voir1()}else finP1Demande()});
   var tk=function(){if(B!==G||G.phase!==1)return;var r=(G.fin-Date.now())/1000;var c=$('#chr');if(c){c.textContent=mmss(r);c.parentNode.classList.toggle('urg',r<120)}if(r<=0)finP1()};tk();TICK=setInterval(tk,500)}
 function finP1Demande(){var P=B.p1,L=[];P.L.forEach(function(q,i){if(!aRep(q))L.push(i+1)});if(!L.length)return demander('Tu as répondu à toutes les questions.<br>Terminer la partie 1 ?','Terminer la partie 1','Revoir mes réponses',finP1);demander('⚠️ <b>Attention : '+L.length+' question'+(L.length>1?'s n\'ont pas été faites':' n\'a pas été faite')+'</b><br><small>(question'+(L.length>1?'s':'')+' '+L.join(', ')+')</small>Es-tu sûr(e) de vouloir abandonner la partie 1 ?','Oui, j\'abandonne','Non, je continue',finP1)}
-function finP1(){var G=B;if(!G||G.phase!==1)return;stopTick();G.phase=1.5;G.p1.secs=(Date.now()-G.t0)/1000;window.scrollTo(0,0);
+function finP1(){var G=B;if(!G||G.phase!==1)return;stopTick();G.phase=1.5;G.p1.secs=(Date.now()-G.t0)/1000;window.scrollTo(0,0);if(!G.p2)return fin(false);
   $('#app').innerHTML='<div class="res"><h2>✋ Partie 1 terminée</h2><div class="sub">Comme au vrai brevet, tu « rends ta copie » : tu ne peux plus revenir sur les automatismes. Les corrections seront données à la fin.</div>'+
    '<div class="regles"><b>Partie 2 – Résolution de problèmes</b><br>4 exercices · 1 h 40 · <b>calculatrice autorisée</b> (bouton 🧮 sous chaque énoncé).<br>Tu peux passer d\'un exercice à l\'autre dans l\'ordre que tu veux.</div><button class="big" id="go">Commencer la partie 2</button></div>';
   $('#go').onclick=partie2}
@@ -1085,23 +1086,23 @@ function arr05(x){return Math.round(x*2)/2}
 function fmtN(x){return String(Math.round(x*100)/100).replace('.',',')}
 function fin(quit){var G=B;if(!G)return;stopTick();B=null;window.scrollTo(0,0);
   var p1=null,ok1=0;if(G.p1){G.p1.L.forEach(function(q){q.ok=juste(q);if(q.ok)ok1++});p1=6*ok1/G.p1.L.length}
-  var s2=0,ok2=0,n2=0;G.p2.E.forEach(function(e){var o=0;e.qs.forEach(function(q){q.ok=juste(q);if(q.ok)o++});e.ok=o;e.note=e.pts*o/e.qs.length;s2+=e.note;ok2+=o;n2+=e.qs.length});
-  var p2=s2*14/12,note=G.p1?arr05(p1+p2):null,sur=G.p1?20:14;var tot=G.p1?note:arr05(p2);
+  var s2=0,ok2=0,n2=0;(G.p2?G.p2.E:[]).forEach(function(e){var o=0;e.qs.forEach(function(q){q.ok=juste(q);if(q.ok)o++});e.ok=o;e.note=e.pts*o/e.qs.length;s2+=e.note;ok2+=o;n2+=e.qs.length});
+  var p2=s2*14/12,sur=G.p1&&G.p2?20:G.p1?6:14,tot=G.p1&&G.p2?arr05(p1+p2):G.p1?arr05(p1):arr05(p2),note=G.p1&&G.p2?tot:null;
   var pct=Math.round(100*tot/sur),COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']],comp=COMPL.filter(function(x){return pct>=x[0]})[0];
   var okT=ok1+ok2,nT=(G.p1?G.p1.L.length:0)+n2;
-  if(window.JeuxScores&&nT)try{window.JeuxScores.envoyerScore(G.p1?'Brevet blanc':'Brevet blanc (partie 2)',okT,(Date.now()-G.t0)/1000,{bonnes:okT,questions:nT,reussite:pct,niveau:String(tot).replace('.',',')+'/'+sur,abandon:0})}catch(er){}
-  if(G.p1&&note>LS.get('bb-best',-1))LS.set('bb-best',note);
+  if(window.JeuxScores&&nT)try{window.JeuxScores.envoyerScore(G.p1&&G.p2?'Brevet blanc':G.p1?'Brevet blanc (partie 1)':'Brevet blanc (partie 2)',okT,(Date.now()-G.t0)/1000,{bonnes:okT,questions:nT,reussite:pct,niveau:String(tot).replace('.',',')+'/'+sur,abandon:0})}catch(er){}
+  if(note!=null&&note>LS.get('bb-best',-1))LS.set('bb-best',note);
   try{BZ(pct>=50,pct>=85?'Mention très bien en vue ! 🎓':pct>=60?'Beau brevet blanc !':pct>=40?'C\'est un début, on continue !':'On va s\'entraîner ensemble 💪')}catch(er){}
   var li=function(q,i){return '<li><div class="lh">'+(q.ok?'✅':'❌')+' <b>Question '+(i+1)+'</b></div><div>'+q.q+'</div>'+(q.fig?'<div class="figw">'+q.fig+'</div>':'')+'Ta réponse : <span class="'+(q.ok?'yes':'no')+'">'+repTxt(q)+'</span>'+(q.ok?'':' · Bonne réponse : <span class="yes">'+q.a+'</span>')+'<details class="cx"><summary>Correction rédigée</summary><div class="ex">'+q.ex+'</div></details></li>'};
-  var h='<div class="res"><h2>🎓 Résultat du brevet blanc</h2><div class="score">'+String(tot).replace('.',',')+' / '+sur+'</div>'+
+  var h='<div class="res"><h2>🎓 '+(G.p1&&G.p2?'Résultat du brevet blanc':G.p1?'Résultat de la partie 1':'Résultat de la partie 2')+'</h2><div class="score">'+String(tot).replace('.',',')+' / '+sur+'</div>'+
    '<div class="comp"><span class="dot" style="background:'+comp[2]+'"></span><div><b>'+comp[1]+'</b><br><small>'+Math.max(1,Math.round((Date.now()-G.t0)/60000))+' min</small></div></div>'+
    '<table class="bareme">'+(G.p1?'<tr><td>Partie 1 · Automatismes</td><td>'+ok1+' / '+G.p1.L.length+'</td><td><b>'+fmtN(p1)+' / 6</b></td></tr>':'')+
-   G.p2.E.map(function(e,i){return '<tr><td>Exercice '+(i+1)+' · '+esc(e.th)+'</td><td>'+e.ok+' / '+e.qs.length+'</td><td><b>'+fmtN(e.note)+' / '+fmtN(e.pts)+'</b></td></tr>'}).join('')+
-   '<tr class="tt"><td>Partie 2 (avec rédaction)</td><td></td><td><b>'+fmtN(p2)+' / 14</b></td></tr></table><p class="note">Les 2 points de rédaction et de raisonnement sont notés par le professeur sur la copie : ici, ils sont comptés au prorata de tes réponses de la partie 2.</p>'+
+   (G.p2?G.p2.E:[]).map(function(e,i){return '<tr><td>Exercice '+(i+1)+' · '+esc(e.th)+'</td><td>'+e.ok+' / '+e.qs.length+'</td><td><b>'+fmtN(e.note)+' / '+fmtN(e.pts)+'</b></td></tr>'}).join('')+
+   (G.p2?'<tr class="tt"><td>Partie 2 (avec rédaction)</td><td></td><td><b>'+fmtN(p2)+' / 14</b></td></tr></table><p class="note">Les 2 points de rédaction et de raisonnement sont notés par le professeur sur la copie : ici, ils sont comptés au prorata de tes réponses de la partie 2.</p>':'</table>')+
    (G.p1?'<div class="sec">Partie 1 · Automatismes</div><ul class="lst">'+G.p1.L.map(li).join('')+'</ul>':'')+
-   G.p2.E.map(function(e,i){return '<div class="sec">Exercice '+(i+1)+' · '+esc(e.titre)+'</div><div class="card enon"><div class="intro">'+e.intro+'</div>'+(e.fig?'<div class="figw">'+e.fig+'</div>':'')+'</div><ul class="lst">'+e.qs.map(li).join('')+'</ul>'}).join('')+
-   '<button class="big" id="re">Un nouveau brevet blanc</button><button class="big alt" id="mn">Retour</button></div>';
-  $('#app').innerHTML=h;$('#re').onclick=function(){demarrer(!!G.p1)};$('#mn').onclick=menu}
+   (G.p2?G.p2.E:[]).map(function(e,i){return '<div class="sec">Exercice '+(i+1)+' · '+esc(e.titre)+'</div><div class="card enon"><div class="intro">'+e.intro+'</div>'+(e.fig?'<div class="figw">'+e.fig+'</div>':'')+'</div><ul class="lst">'+e.qs.map(li).join('')+'</ul>'}).join('')+
+   '<button class="big" id="re">'+(G.mode==='tout'?'Un nouveau brevet blanc':'Recommencer')+'</button><button class="big alt" id="mn">Retour</button></div>';
+  $('#app').innerHTML=h;$('#re').onclick=function(){demarrer(G.mode)};$('#mn').onclick=menu}
 document.addEventListener('visibilitychange',function(){});
 menu();
 
