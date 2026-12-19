@@ -142,7 +142,7 @@ function keys(){var K=[['C','⌫','(',')'],['x²','√','π','÷'],['7','8','9',
   if(st.trig===2)K.splice(1,0,['cos','arccos','','']);if(st.trig===3)K.splice(1,0,['cos','sin','tan',''],['arccos','arcsin','arctan','']);return K}
 function draw(){if(!el)return;var h='<div class="jc-h"><b>🧮 Calculatrice</b><button data-c="x" aria-label="Fermer">✕</button></div><div class="jc-s"><div class="jc-e">'+(st.e||'&nbsp;')+'</div><div class="jc-r">'+(st.r!==''?'= '+st.r:'&nbsp;')+'</div></div><div class="jc-k">';
   keys().forEach(function(r){r.forEach(function(k){h+=k?'<button data-c="'+k+'" class="'+(k==='='?'eq':/^[C⌫]$/.test(k)?'cl':/^[÷×−+]$/.test(k)?'op':/^\d$|,/.test(k)?'':'fn')+'"'+(k==='='?' style="grid-column:span 2"':'')+'>'+(k==='x²'?'x<sup>2</sup>':k==='arccos'?'cos<sup>−1</sup>':k==='arcsin'?'sin<sup>−1</sup>':k==='arctan'?'tan<sup>−1</sup>':k)+'</button>':'<span></span>'})});
-  el.innerHTML=h+'</div>'+(st.trig>1?'<div class="jc-n">Angles en degrés</div>':'')}
+  el.innerHTML=h+'</div>'+(st.trig>1?'<div class="jc-n">Angles en degrés</div>':'');var _e=el.querySelector('.jc-e');if(_e)_e.scrollLeft=_e.scrollWidth}
 function press(k){if(k==='x'){hide();return}
   if(k==='C'){st.e='';st.r=''}else if(k==='⌫'){st.e=st.e.replace(/(arccos\(|arcsin\(|arctan\(|cos\(|sin\(|tan\(|√\(|.)$/,'')}
   else if(k==='='){if(!st.e)return;var o=(st.e.match(/\(/g)||[]).length-(st.e.match(/\)/g)||[]).length;while(o-->0)st.e+=')';var v=calcul(st.e);st.r=nb(v);st.done=true;draw();return}
@@ -151,7 +151,7 @@ function press(k){if(k==='x'){hide();return}
   draw()}
 function addCss(){if(!css){var s=document.createElement('style');s.textContent='#jcalc{margin:8px auto 0;max-width:420px;background:#1d2536;color:#fff;border-radius:16px;padding:8px 10px 10px;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:Arial,sans-serif}'+
   '#jcalc .jc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:16px}#jcalc .jc-h button{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;width:34px;height:30px;font-size:16px;cursor:pointer}'+
-  '#jcalc .jc-s{background:#eef3e6;color:#14213d;border-radius:10px;padding:6px 10px;text-align:right;margin-bottom:8px}#jcalc .jc-e{font-size:18px;min-height:24px;word-break:break-all}#jcalc .jc-r{font-size:24px;font-weight:700;min-height:30px}'+
+  '#jcalc .jc-s{background:#eef3e6;color:#14213d;border-radius:10px;padding:6px 10px;text-align:right;margin-bottom:8px}#jcalc .jc-e{font-size:18px;min-height:24px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}#jcalc .jc-e::-webkit-scrollbar{display:none}#jcalc .jc-r{font-size:24px;font-weight:700;min-height:30px}'+
   '#jcalc .jc-k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#jcalc .jc-k button{border:0;border-radius:10px;padding:7px 0;font-size:18px;font-weight:700;background:#3a4560;color:#fff;cursor:pointer}'+
   '#jcalc .jc-k button.op{background:#5a6a8f}#jcalc .jc-k button.fn{background:#2c3a52;font-size:16px}#jcalc .jc-k button.cl{background:#a33a3a}#jcalc .jc-k button.eq{background:#f5b700;color:#14213d}#jcalc .jc-k button:active{transform:translateY(1px);filter:brightness(1.2)}'+
   '#jcalc .jc-n{font-size:12px;opacity:.7;text-align:center;margin-top:6px}.jc-btn{display:block;margin:8px auto 0;border:0;border-radius:12px;padding:8px 14px;background:#1d2536;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer}';
@@ -600,7 +600,7 @@ var EX=[
    QN({q:'Combien y a-t-il d\'élèves dans ce groupe ?',val:n,ex:'On compte les valeurs : <b>'+n+'</b>.'}),
    QN({q:'Calculer le temps moyen, arrondi à la minute.',val:M,tol:0.5,a:fmt(arr(M,0))+' min',unit:'min',ex:'Moyenne = '+fr('somme des durées',n)+' = '+fr(L.reduce(function(a,b){return a+b},0),n)+' ≈ <b>'+fmt(arr(M,0))+' min</b>'}),
    QN({q:'Calculer l\'étendue de la série.',val:E,unit:'min',ex:Math.max.apply(null,L)+' − '+Math.min.apply(null,L)+' = <b>'+E+' min</b>'}),
-   QN(medChk({q:'Calculer la médiane.',unit:'min',ex:'Série rangée : '+L.slice().sort(function(a,b){return a-b}).join(' ; ')+'<br>'+medTxt(medInfo(L),'min')},medInfo(L))),
+   QN(medChk({q:'Donner la médiane de cette série.',unit:'min',ex:'Série rangée : '+L.slice().sort(function(a,b){return a-b}).join(' ; ')+'<br>'+medTxt(medInfo(L),'min')},medInfo(L))),
    QQ({q:'« Plus de 50 % des élèves passent au moins 1 h 30 min par jour sur les réseaux. » Vrai ou faux ?',opts:nb/n>0.5?['Vrai','Faux']:['Faux','Vrai'],ex:'1 h 30 min = 90 min. '+nb+' élèves sur '+n+' ont au moins 90 min, soit '+fmt(arr(nb/n*100,1))+' %. <b>'+(nb/n>0.5?'Vrai':'Faux')+'</b>.'})]}},
  function(){ // Polynésie 2025 : escalade
   var ages=[10,11,12,13,14,15],e=ages.map(function(){return R(1,9)});var N=e.reduce(function(a,b){return a+b},0);var L=[];ages.forEach(function(x,i){for(var j=0;j<e[i];j++)L.push(x)});var M=moy(L),old=pick([12.5,13,12.8]);if(Math.abs(M-old)<0.05)return null;var p14=e[4]+e[5];var h=pick([10,20,15]);var nx=N*(1+h/100);
