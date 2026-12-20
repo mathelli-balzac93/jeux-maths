@@ -215,6 +215,40 @@ function Pg(pts,o){o=o||{};return '<polygon points="'+pts.map(function(p){return
 function lettres(n){var L='ABCDEFGHIJKLMNOPRSTUV'.split(''),out=[],st=R(0,L.length-n);for(var i=0;i<n;i++)out.push(L[st+i]);return out}
 function ang(a,b,c){return a+'̂'.length?'<span class="ang">'+a+b+c+'</span>':''}
 
+
+// ----- transformations sur quadrillage (symétries, translation, rotation) -----
+function trFig(P,extra){ // P : [[lettre,x,y]] sur quadrillage 0..8
+  var o='',k;for(k=0;k<=8;k++){o+=Lg(15+k*24,15,15+k*24,207,{c:'#cfd8dc',w:1})+Lg(15,15+k*24,207,15+k*24,{c:'#cfd8dc',w:1})}
+  o+=extra||'';P.forEach(function(p){var X=15+p[1]*24,Y=207-p[2]*24;o+='<circle cx="'+X+'" cy="'+Y+'" r="3.5" fill="'+(p[3]||'#14213d')+'"/>'+T(X+9,Y-9,p[0],{b:1,s:15,c:p[3]||'#14213d'})});return svg(234,222,'<rect x="0" y="0" width="234" height="222" fill="#fff"/>'+o)}
+function trQ(kind){
+  var L=['A','B','C','D','E','F','G','H','K','M','N','P','R','S','U'].sort(function(){return Math.random()-.5}),inG=function(p){return p[0]>=0&&p[0]<=8&&p[1]>=0&&p[1]<=8},key=function(p){return p[0]+','+p[1]};
+  var O=[R(3,5),R(3,5)],X,Y,cands=[],intro,extra='',pts=[],ex;
+  var sc=function(p){return [2*O[0]-p[0],2*O[1]-p[1]]},sv=function(p){return [2*O[0]-p[0],p[1]]},sh=function(p){return [p[0],2*O[1]-p[1]]},
+      ro=function(p,s){var dx=p[0]-O[0],dy=p[1]-O[1];return s>0?[O[0]-dy,O[1]+dx]:[O[0]+dy,O[1]-dx]};
+  for(var t=0;t<50;t++){X=[R(0,8),R(0,8)];if(key(X)===key(O))continue;
+   if(kind==='sc'){Y=sc(X);cands=[sv(X),sh(X),ro(X,1),ro(X,-1)]}
+   else if(kind==='sa'){Y=sv(X);cands=[sc(X),sh(X),[X[0],X[1]+1]]}
+   else if(kind==='tr'){var v=[R(-3,3),R(-3,3)];if(!v[0]&&!v[1])continue;var A=[R(0,8),R(0,8)],B=[A[0]+v[0],A[1]+v[1]];if(!inG(B)||key(A)===key(X))continue;Y=[X[0]+v[0],X[1]+v[1]];cands=[[X[0]-v[0],X[1]-v[1]],[X[0]+v[1],X[1]+v[0]],[X[0]+v[0],X[1]]];O=[A,B]}
+   else {Y=ro(X,1);cands=[ro(X,-1),sc(X),sv(X)]}
+   if(!inG(Y)||key(Y)===key(X))continue;cands=cands.filter(function(c){return inG(c)&&key(c)!==key(Y)&&key(c)!==key(X)&&(kind==='tr'||key(c)!==key(O))});
+   var u={};cands=cands.filter(function(c){if(u[key(c)])return false;u[key(c)]=1;return true});if(cands.length>=2)break;cands=[]}
+  if(cands.length<2)return null;
+  while(cands.length<3){var z=[R(0,8),R(0,8)];if(key(z)!==key(X)&&key(z)!==key(Y)&&cands.every(function(c){return key(c)!==key(z)}))cands.push(z)}
+  var lx=L[0],ly=L[1],lc=cands.slice(0,3).map(function(c,i){return L[2+i]});
+  pts=[[lx,X[0],X[1]],[ly,Y[0],Y[1]]].concat(cands.slice(0,3).map(function(c,i){return [lc[i],c[0],c[1]]}));
+  if(kind==='tr'){var la=L[5],lb=L[6],A=O[0],B=O[1];pts.push([la,A[0],A[1],'#c2185b'],[lb,B[0],B[1],'#c2185b']);
+   extra='<defs><marker id="trf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#c2185b"/></marker></defs><line x1="'+(15+A[0]*24)+'" y1="'+(207-A[1]*24)+'" x2="'+(15+B[0]*24)+'" y2="'+(207-B[1]*24)+'" stroke="#c2185b" stroke-width="2.5" marker-end="url(#trf)"/>';
+   intro='On considère la translation qui transforme le point '+la+' en '+lb+'.<br>Quelle est l\'image du point '+lx+' par cette translation ?';
+   ex='Pour aller de '+la+' à '+lb+', on se déplace de '+Math.abs(B[0]-A[0])+' carreau'+(Math.abs(B[0]-A[0])>1?'x':'')+' vers la '+(B[0]>=A[0]?'droite':'gauche')+' et de '+Math.abs(B[1]-A[1])+' carreau'+(Math.abs(B[1]-A[1])>1?'x':'')+' vers le '+(B[1]>=A[1]?'haut':'bas')+'.<br>On fait <b>le même déplacement</b> à partir de '+lx+' : on arrive en <b>'+ly+'</b>.'}
+  else if(kind==='sc'){pts.push(['O',O[0],O[1],'#c2185b']);intro='Quel est le symétrique du point '+lx+' par la symétrie de centre O ?';
+   ex='Dans la symétrie de centre O, O est le <b>milieu</b> du segment qui relie un point à son image.<br>O est le milieu de ['+lx+ly+'] : le symétrique de '+lx+' est <b>'+ly+'</b>.'}
+  else if(kind==='sa'){var xa=15+O[0]*24;extra=Lg(xa,8,xa,214,{c:'#c2185b',w:2.5})+T(xa+10,20,'(d)',{c:'#c2185b',b:1,a:'start'});
+   intro='Quel est le symétrique du point '+lx+' par rapport à la droite (d) ?';
+   ex='Le symétrique se trouve <b>de l\'autre côté de (d), à la même distance</b>, sur la perpendiculaire à (d) passant par '+lx+'.<br>(d) est la médiatrice du segment ['+lx+ly+'] : le symétrique de '+lx+' est <b>'+ly+'</b>.'}
+  else {pts.push(['O',O[0],O[1],'#c2185b']);intro='Quelle est l\'image du point '+lx+' par la rotation de centre O, d\'angle 90°, dans le sens inverse des aiguilles d\'une montre ?';
+   ex='La rotation garde la distance au centre : O'+lx+' = O'+ly+', et l\'angle <span class="ov">'+lx+'O'+ly+'</span> mesure 90°, en tournant dans le sens inverse des aiguilles d\'une montre (↺).<br>L\'image de '+lx+' est <b>'+ly+'</b>.'}
+  var vu={};if(pts.some(function(p){var k=p[1]+','+p[2];if(vu[k])return true;vu[k]=1;return false}))return null;
+  return QCM({q:intro,fig:trFig(pts,extra),opts:[ly].concat(lc),ex:ex})}
 var TH=[
 {id:'nb',nom:'Nombres et calculs',ic:'🔢',gens:[
  function(){ // somme / différence de fractions
@@ -280,7 +314,7 @@ var TH=[
    ex:'On remplace x par '+fmt(x)+' : A = '+fmt(a)+' × '+sgn(x)+plus(b)+' = '+fmt(a*x)+plus(b)+' = <b>'+fmt(a*x+b)+'</b>'})},
  function(){var a=R(2,10),x=pick([-8,-6,-5,-4,-3,-2,2,3,4,5,6,7,8]),b=R(-20,20);if(!b)return null;var c=a*x+b;
   return NUM({q:'Résoudre l\'équation '+sx(a)+plus(b)+' = '+fmt(c)+'.',val:x,a:'x = '+fmt(x),hint:'Écris seulement la valeur de x',
-   ex:sx(a)+plus(b)+' = '+fmt(c)+'<br>'+sx(a)+' = '+fmt(c)+plus(-b)+' = '+fmt(c-b)+'<br>x = '+fmt(c-b)+' ÷ '+a+' = <b>'+fmt(x)+'</b><br>Vérification : '+a+' × '+sgn(x)+plus(b)+' = '+fmt(c)+' ✔'})},
+   ex:sx(a)+plus(b)+' = '+fmt(c)+'<br>'+sx(a)+' = '+fmt(c)+plus(-b)+' = '+fmt(c-b)+' <small>('+(b>0?'on soustrait '+b:'on ajoute '+(-b))+' à chaque membre)</small><br>x = '+fmt(c-b)+' ÷ '+a+' = <b>'+fmt(x)+'</b> <small>(on divise chaque membre par '+a+')</small><br>Vérification : '+a+' × '+sgn(x)+plus(b)+' = '+fmt(c)+' ✔'})},
  function(){var a=pick([-3,-2,2,3,4,5]),b=R(-9,9),x=R(-4,6);if(!b)return null;
   return NUM({q:'Soit la fonction f définie par f(x) = '+sx(a)+plus(b)+'.<br>Quelle est l\'image de '+fmt(x)+' par f ?',val:a*x+b,
    ex:'f('+fmt(x)+') = '+fmt(a)+' × '+sgn(x)+plus(b)+' = '+fmt(a*x)+plus(b)+' = <b>'+fmt(a*x+b)+'</b>'})},
@@ -294,7 +328,7 @@ var TH=[
 {id:'pc',nom:'Proportionnalité et pourcentages',ic:'％',gens:[
  function(){var p=pick([10,10,20,25,50,5,30]),sens=pick(['baisse','augmente']),P=pick([20,40,45,60,80,120,150,200,300,800]);var r=P*p/100;if(r!==Math.round(r*100)/100)return null;var v=sens==='baisse'?P-r:P+r;
   return NUM({q:'Un article coûte '+fmt(P)+' €. Son prix '+(sens==='baisse'?'baisse':'augmente')+' de '+p+' %.<br>Quel est son nouveau prix ?',val:v,unit:'€',
-   ex:p+' % de '+fmt(P)+' : '+fmt(P)+' × '+fr(p,100)+' = '+fmt(r)+' €'+(p===10?' (on divise par 10)':p===50?' (la moitié)':p===25?' (le quart)':'')+'<br>Nouveau prix : '+fmt(P)+(sens==='baisse'?' − ':' + ')+fmt(r)+' = <b>'+fmt(v)+' €</b>'})},
+   ex:p+' % de '+fmt(P)+' : '+fmt(P)+' × '+fr(p,100)+' = '+fmt(r)+' €'+(p===10?' (on divise par 10)':p===50?' (la moitié)':p===25?' (le quart)':'')+'<br>Nouveau prix : '+fmt(P)+(sens==='baisse'?' − ':' + ')+fmt(r)+' = <b>'+fmt(v)+' €</b><br><small>Autre méthode : '+(sens==='baisse'?'baisser':'augmenter')+' de '+p+' %, c\'est multiplier par 1 '+(sens==='baisse'?'−':'+')+' '+fmt(p/100)+' = '+fmt(rnd(1+(sens==='baisse'?-p:p)/100))+' : '+fmt(P)+' × '+fmt(rnd(1+(sens==='baisse'?-p:p)/100))+' = '+fmt(v)+'.</small>'})},
  function(){var p=pick([10,20,25,50,75,5,15]),N=pick([40,60,80,120,160,200,240,300,400]);var v=N*p/100;if(v!==Math.round(v))return null;
   return NUM({q:'Calculer '+p+' % de '+N+'.',val:v,ex:p+' % de '+N+' = '+fr(p,100)+' × '+N+' = <b>'+fmt(v)+'</b>'+(p===25?'<br>Astuce : 25 %, c\'est le quart.':p===10?'<br>Astuce : 10 %, c\'est diviser par 10.':p===75?'<br>Astuce : 75 %, ce sont les trois quarts.':'')})},
  function(){var T=pick([20,25,40,50,200,250,400,500]);var part=Math.round(T*R(1,19)*5/100);var pct=part/T*100;if(pct!==Math.round(pct)||part<=0||part>=T)return null;
@@ -359,6 +393,16 @@ var TH=[
    ex:'On convertit dans la même unité : '+fmt(H)+' m = '+fmt(H*100)+' cm.<br>'+fmt(H*100)+' − '+a+' = <b>'+v+' cm</b>'})},
 ]},
 {id:'geo',nom:'Géométrie',ic:'📐',gens:[
+ function(){return trQ(pick(['sc','sc','sa','tr','tr','rot']))},
+ function(){ // angles alternes-internes (Amérique du Nord, Amérique du Sud, Métropole 2026)
+  var a=R(35,75),f=svg(260,150,Lg(10,40,250,40)+Lg(10,115,250,115)+Lg(70,135,200,15)+T(255,32,'(d)',{s:12,a:'end'})+T(255,107,'(d\')',{s:12,a:'end'})+T(160,58,a+'°',{c:'#c2185b',b:1})+T(100,102,'?',{c:'#1565c0',b:1,s:18})+'<path d="M150 40 a14 14 0 0 1 9 12" fill="none" stroke="#c2185b" stroke-width="2"/><path d="M106 115 a14 14 0 0 1 -9 -12" fill="none" stroke="#1565c0" stroke-width="2"/>');
+  return QCM({q:'Les droites (d) et (d\') sont parallèles. Quelle est la mesure de l\'angle marqué « ? » ?',fig:f,opts:[a+'°',(180-a)+'°',(90-a)+'°',(2*a)+'°'],ex:'Les deux angles sont <b>alternes-internes</b> (de part et d\'autre de la sécante, entre les deux droites). Comme (d) // (d\'), ils ont la même mesure : <b>'+a+'°</b>.'})},
+ function(){ // agrandissement / réduction (Amérique du Sud 2026)
+  var k=pick([2,3,0.5,1.5]),A=pick([12,20,24,40]),t=pick(['aire','long']);
+  if(t==='long'){var L=pick([4,6,8,10]);return NUM({q:'On '+(k>1?'agrandit':'réduit')+' une figure à l\'échelle '+fmt(k)+'. Un côté mesurait '+L+' cm. Combien mesure-t-il maintenant ?',val:L*k,unit:'cm',ex:'Les longueurs sont multipliées par '+fmt(k)+' : '+L+' × '+fmt(k)+' = <b>'+fmt(L*k)+' cm</b>'})}
+  return QCM({q:'On '+(k>1?'agrandit':'réduit')+' une figure d\'aire '+A+' cm² à l\'échelle '+fmt(k)+'. Quelle est la nouvelle aire ?',opts:[fmt(A*k*k)+' cm²',fmt(A*k)+' cm²',fmt(A*k*k*k)+' cm²',fmt(A+k)+' cm²'],ex:'Dans un agrandissement ou une réduction de rapport k, les longueurs sont multipliées par k et les <b>aires par k²</b>.<br>'+A+' × '+fmt(k)+'² = '+A+' × '+fmt(k*k)+' = <b>'+fmt(A*k*k)+' cm²</b>'})},
+ function(){ // volume d'une boule (Métropole, Centres étrangers 2026)
+  var r=R(2,9);return QCM({q:'Quel calcul donne le volume d\'une boule de rayon '+r+' cm ?',opts:['4/3 × π × '+r+'³','π × '+r+'²','4 × π × '+r+'²','4/3 × π × '+r+'²'],ex:'Volume d\'une boule = '+fr(4,3)+' × π × r³ : <b>'+fr(4,3)+' × π × '+r+'³</b>.<div class="exp">4 × π × r² est l\'aire de la sphère, pas le volume.</div>'})},
  function(){var a=R(25,80),b=R(25,80);if(a+b>160)return null;var c=180-a-b;
   var f=svg(280,180,Pg([[30,150],[250,150],[110,30]])+T(68,138,a+'°',{s:14})+T(214,138,b+'°',{s:14})+T(112,62,'?',{b:1,s:17})+T(18,158,'A')+T(262,158,'B')+T(110,18,'C'));
   return NUM({q:'Quelle est la mesure de l\'angle '+'<span class="ov">ACB</span> ?<br><small>La figure n\'est pas en vraie grandeur.</small>',fig:f,val:c,unit:'°',
@@ -474,7 +518,7 @@ var EX=[
   var BC=3*m,AC=5*m,AB=4*m,AD=rnd(AC*r),DE=rnd(BC*r),AE=rnd(AB*r),EM=arr(DE/Math.tan(al*DEGR),1),AM=rnd(AE+EM),Ai=arr(AM*DE/2,0);
   var f=svg(320,190,Pg([[20,165],[160,165],[160,84.6]],{f:'#e3f2fd'})+'<polyline points="'+pts([[160,84.6],[255,30],[255,165],[300,165],[255,30]])+'" fill="none" stroke="#14213d" stroke-width="2"/>'+Lg(20,165,300,165)+Lg(20,165,255,30)+mark(160,165,-1,-1)+mark(255,165,-1,-1)+T(12,174,'A')+T(160,180,'B')+T(255,180,'E')+T(305,180,'M')+T(160,72,'C')+T(262,24,'D')+T(282,154,al+'°',{s:12}));
   return {titre:'Le terrain triangulaire',intro:'La figure n\'est pas en vraie grandeur.<br>• Les points A, B, E et M sont alignés ; les points A, C et D sont alignés.<br>• ADE est rectangle en E et ABC est rectangle en B.<br>• AD = '+fmt(AD)+' m ; BC = '+BC+' m ; AC = '+AC+' m ; l\'angle <span class="ov">DME</span> mesure '+al+'°.',fig:f,qs:[
-   QN({q:'Calculer la longueur AB.',val:AB,unit:'m',ex:'Le triangle ABC est rectangle en B. D\'après le théorème de Pythagore :<br>AC² = AB² + BC², donc AB² = AC² − BC² = '+AC*AC+' − '+BC*BC+' = '+AB*AB+'<br>AB = √'+AB*AB+' = <b>'+AB+' m</b>'}),
+   QN({q:'Calculer la longueur AB.',val:AB,unit:'m',ex:'Le triangle ABC est rectangle en B. D\'après le théorème de Pythagore :<br>AC² = AB² + BC², donc AB² = AC² − BC² = '+AC*AC+' − '+BC*BC+' = '+AB*AB+'<br>AB > 0 (c\'est une longueur), donc AB = √'+AB*AB+' = <b>'+AB+' m</b>'}),
    QQ({q:'Pourquoi les droites (DE) et (BC) sont-elles parallèles ?',opts:['Elles sont toutes les deux perpendiculaires à la droite (AE)','D\'après le théorème de Thalès','D\'après le théorème de Pythagore','Parce que ABC et ADE sont rectangles'],ex:'(BC) ⊥ (AE) et (DE) ⊥ (AE) : <b>si deux droites sont perpendiculaires à une même droite, alors elles sont parallèles</b>.'}),
    QN({q:'Calculer la longueur DE.',val:DE,unit:'m',ex:'Les points A, B, E et A, C, D sont alignés et (BC) // (DE). D\'après le théorème de Thalès :<br>'+fr('AB','AE')+' = '+fr('AC','AD')+' = '+fr('BC','DE')+' donc '+fr(AC,fmt(AD))+' = '+fr(BC,'DE')+'<br>DE = '+fmt(AD)+' × '+BC+' ÷ '+AC+' = <b>'+fmt(DE)+' m</b>'}),
    redTh({al:'Les points A, B, E et A, C, D sont alignés',par:['BC','DE'],R:[['AB','AE'],['AC','AD'],['BC','DE']],calc:'donc '+fr(AC,fmt(AD))+' = '+fr(BC,'DE')+' et DE = '+fmt(AD)+' × '+BC+' ÷ '+AC+' = '+fmt(DE)+' m.',Rf:[['AB','AE'],['AC','AD'],['DE','BC']],calcF:'donc '+fr(AC,fmt(AD))+' = '+fr('DE',BC)+' et DE = '+AC+' × '+BC+' ÷ '+fmt(AD)+' = '+fmt(arr(AC*BC/AD,2))+' m.'}),
@@ -485,7 +529,7 @@ var EX=[
   var f=svg(310,175,'<polyline points="'+pts([[40,145],[40,110],[270,110],[270,35],[40,145]])+'" fill="none" stroke="#14213d" stroke-width="2"/>'+mark(40,110,1,1)+mark(270,110,-1,-1)+T(30,105,'A')+T(30,152,'B')+T(122,124,'E')+T(282,118,'C')+T(282,30,'D'));
   return {titre:'Le papillon',intro:'La figure n\'est pas à l\'échelle.<br>• Les points A, E, C sont alignés ; les points B, E, D sont alignés.<br>• Les droites (AB) et (DC) sont parallèles ; le triangle ABE est rectangle en A.<br>• AB = '+fmt(AB)+' cm ; AC = '+fmt(AC)+' cm ; EC = '+fmt(EC)+' cm.',fig:f,qs:[
    QN({q:'Calculer AE.',val:AE,unit:'cm',ex:'Les points A, E, C sont alignés dans cet ordre : AE = AC − EC = '+fmt(AC)+' − '+fmt(EC)+' = <b>'+fmt(AE)+' cm</b>'}),
-   QN({q:'Calculer BE.',val:BE,unit:'cm',ex:'ABE est rectangle en A. Pythagore : BE² = AB² + AE² = '+fmt(AB*AB)+' + '+fmt(AE*AE)+' = '+fmt(BE*BE)+'<br>BE = √'+fmt(BE*BE)+' = <b>'+fmt(BE)+' cm</b>'}),
+   QN({q:'Calculer BE.',val:BE,unit:'cm',ex:'ABE est rectangle en A. Pythagore : BE² = AB² + AE² = '+fmt(AB*AB)+' + '+fmt(AE*AE)+' = '+fmt(BE*BE)+'<br>BE > 0 (c\'est une longueur), donc BE = √'+fmt(BE*BE)+' = <b>'+fmt(BE)+' cm</b>'}),
    QN({q:'Calculer DC.',val:DC,unit:'cm',ex:fr(fmt(AE),fmt(EC))+' = '+fr(fmt(AB),'CD')+' donc CD = '+fmt(AB)+' × '+fmt(EC)+' ÷ '+fmt(AE)+' = <b>'+fmt(DC)+' cm</b>'}),
    redTh({al:'Les points A, E, C et B, E, D sont alignés',par:['AB','CD'],R:[['EA','EC'],['EB','ED'],['AB','CD']],calc:'donc '+fr(fmt(AE),fmt(EC))+' = '+fr(fmt(AB),'CD')+' et CD = '+fmt(AB)+' × '+fmt(EC)+' ÷ '+fmt(AE)+' = '+fmt(DC)+' cm.',Rf:[['EA','AC'],['EB','BD'],['AB','CD']],calcF:'donc '+fr(fmt(AE),fmt(AC))+' = '+fr(fmt(AB),'CD')+' et CD = '+fmt(AB)+' × '+fmt(AC)+' ÷ '+fmt(AE)+' = '+fmt(arr(AB*AC/AE,2))+' cm.'}),
    QN({q:'Calculer ED.',val:ED,unit:'cm',ex:fr(fmt(AE),fmt(EC))+' = '+fr(fmt(BE),'ED')+' donc ED = '+fmt(BE)+' × '+fmt(EC)+' ÷ '+fmt(AE)+' = <b>'+fmt(ED)+' cm</b>'})]}},
@@ -495,7 +539,7 @@ var EX=[
   var f=svg(300,192,'<polyline points="'+pts([[40,40],[40,160],[270,160]])+'" fill="none" stroke="#14213d" stroke-width="2"/>'+Lg(40,95,200,160)+Lg(40,40,270,160)+mark(40,160,1,-1)+T(30,166,'A')+T(200,174,'C')+T(272,174,'B')+T(30,95,'D')+T(30,36,'E'));
   return {titre:'Le parcours de course à pied',intro:'Le parcours est ACDEB (le dessin n\'est pas à l\'échelle).<br>• A, C, B sont alignés ; A, D, E sont alignés ; ADC est rectangle en A.<br>• AC = '+AC+' m ; CB = '+fmt(CB)+' m ; AE = '+fmt(AE)+' m ; DE = '+fmt(DE)+' m.',fig:f,qs:[
    QN({q:'Calculer AD.',val:AD,unit:'m',ex:'D est sur [AE] : AD = AE − DE = '+fmt(AE)+' − '+fmt(DE)+' = <b>'+AD+' m</b>'}),
-   QN({q:'Calculer la longueur CD.',val:CD,unit:'m',ex:'ADC est rectangle en A. Pythagore : CD² = AD² + AC² = '+AD*AD+' + '+AC*AC+' = '+CD*CD+'<br>CD = √'+CD*CD+' = <b>'+CD+' m</b>'}),
+   QN({q:'Calculer la longueur CD.',val:CD,unit:'m',ex:'ADC est rectangle en A. Pythagore : CD² = AD² + AC² = '+AD*AD+' + '+AC*AC+' = '+CD*CD+'<br>CD > 0 (c\'est une longueur), donc CD = √'+CD*CD+' = <b>'+CD+' m</b>'}),
    QQ({q:'Les droites (CD) et (BE) sont-elles parallèles ?',opts:par?['Oui','Non']:['Non','Oui'],ex:'On compare les rapports (réciproque de Thalès) :<br>'+fr('AD','AE')+' = '+fr(AD,fmt(AE))+' = '+fmt(arr(AD/AE,4))+' et '+fr('AC','AB')+' = '+fr(AC,fmt(AB))+' '+ap(AC/AB,4)+'<br>'+(par?'Les rapports sont égaux et les points sont dans le même ordre : <b>les droites sont parallèles</b>.':'Les rapports ne sont pas égaux : <b>les droites ne sont pas parallèles</b> (contraposée de Thalès).')}),
    (function(){var r1=fr('AD','AE')+' = '+fr(AD,fmt(AE))+' = '+fmt(arr(AD/AE,4)),r2=fr('AC','AB')+' = '+fr(AC,fmt(AB))+' '+ap(AC/AB,4),al='Les points A, D, E et A, C, B sont alignés dans le même ordre.<br>',cmp=r1+'<br>'+r2+'<br>';
     var bon=al+cmp+(par?'Les rapports sont égaux, donc d\'après la réciproque du théorème de Thalès, les droites (CD) et (BE) sont parallèles.':'Les rapports ne sont pas égaux, donc d\'après la contraposée du théorème de Thalès, les droites (CD) et (BE) ne sont pas parallèles.');
@@ -615,7 +659,7 @@ var EX=[
    QN({q:'Calculer la taille moyenne, arrondie au dixième de cm.',val:M,tol:0.051,a:fmt(arr(M,1))+' cm',unit:'cm',ex:'Moyenne pondérée : '+fr(v.map(function(x,i){return x+' × '+e[i]}).join(' + '),N)+' = '+fr(L.reduce(function(a,b){return a+b},0),N)+' ≈ <b>'+fmt(arr(M,1))+' cm</b>'}),
    QN(medChk({q:'Quelle est la taille médiane ?',unit:'cm',ex:'On range les tailles dans l\'ordre croissant en cumulant les effectifs.<br>'+medTxt(medInfo(L),'cm')},medInfo(L))),
    QN({q:'Quel pourcentage des élèves mesure au moins '+seuil+' cm ? Arrondir à l\'unité.',val:pc,tol:0.5,a:fmt(arr(pc,0))+' %',unit:'%',ex:nb+' élèves sur '+N+' : '+fr(nb,N)+' × 100 ≈ '+fmt(arr(pc,0))+', soit environ <b>'+fmt(arr(pc,0))+' %</b>'}),
-   QQ({q:'Les effectifs sont dans les cellules B2 à I2 d\'un tableur. Quelle formule donne l\'effectif total ?',opts:['=SOMME(B2:I2)','=B2:I2','=SOMME(B1:I1)','=MOYENNE(B2:I2)'],ex:'On additionne les effectifs de la ligne 2 : <b>=SOMME(B2:I2)</b>'})]}},
+   QQ({q:'Les effectifs sont dans les cellules B2 à I2 d\'un tableur. Quelle formule donne l\'effectif total ?',opts:['=SOMME(B2:I2)','=B2:I2','=SOMME(B1:I1)','=MOYENNE(B2:I2)'],ex:'On additionne les effectifs de la ligne 2 : <b>=SOMME(B2:I2)</b>.<div class="exp">=B2:I2 n\'est pas un calcul ; la ligne 1 contient les valeurs, pas les effectifs ; =MOYENNE donne la moyenne, pas le total.</div>'})]}},
  function(){ // Amérique du Sud 2025 : réseaux sociaux
   var n=pick([9,11,8,10]),L=[];for(var i=0;i<n;i++)L.push(R(15,200));var M=moy(L),E=Math.max.apply(null,L)-Math.min.apply(null,L),Me=med(L),s=90,nb=L.filter(function(x){return x>=s}).length;if(nb*2===n)return null;
   return {titre:'Temps passé sur les réseaux sociaux',intro:'Voici les durées quotidiennes (en minutes) relevées dans un groupe d\'élèves :<br><b>'+L.join(' ; ')+'</b>',qs:[
@@ -752,7 +796,7 @@ THX('geo').gens.push(
   var over=ang>S;var qq=ctx[2].replace('S°',S+'°');var yes=ctx[3]==='surcoût'?over:!over;
   var f=svg(330,150,Pg([[30,120],[270,120],[270,40]],{f:'#efebe9'})+mark(270,120,-1,-1)+T(20,128,'B')+T(282,128,'C')+T(282,36,'A')+T(150,70,fmt(l)+' m',{a:'end'})+T(278,82,fmt(h)+' m',{a:'start'}));
   return {titre:ctx[0],intro:ctx[1]+'<br>AC = '+fmt(h)+' m et AB = '+fmt(l)+' m (figure pas à l\'échelle).',fig:f,qs:[
-   QN({q:'Calculer BC.',val:d,unit:'m',ex:'ABC est rectangle en C. Pythagore : BC² = AB² − AC² = '+fmt(rnd(l*l))+' − '+fmt(rnd(h*h))+' = '+fmt(rnd(d*d))+'<br>BC = √'+fmt(rnd(d*d))+' = <b>'+fmt(d)+' m</b>'}),
+   QN({q:'Calculer BC.',val:d,unit:'m',ex:'ABC est rectangle en C. Pythagore : BC² = AB² − AC² = '+fmt(rnd(l*l))+' − '+fmt(rnd(h*h))+' = '+fmt(rnd(d*d))+'<br>BC > 0 (c\'est une longueur), donc BC = √'+fmt(rnd(d*d))+' = <b>'+fmt(d)+' m</b>'}),
    QN({q:'Calculer la mesure de l\'angle <span class="ov">ABC</span>, arrondie au dixième de degré.',val:ang,tol:0.051,a:fmt(arr(ang,1))+'°',unit:'°',ex:'sin(<span class="ov">ABC</span>) = '+fr('AC','AB')+' = '+fr(fmt(h),fmt(l))+' (ou tan avec '+fr('AC','BC')+')<br><span class="ov">ABC</span> ≈ <b>'+fmt(arr(ang,1))+'°</b>'}),
    redTr({pre:'Dans le triangle ABC rectangle en C :',preF:'Dans le triangle ABC :',l1:'tan(<span class="ov">ABC</span>) = '+fr('AC','BC')+' = '+fr(fmt(h),fmt(d)),c1:'donc <span class="ov">ABC</span> = tan<sup>−1</sup>('+fmt(h)+' ÷ '+fmt(d)+') ≈ '+fmt(arr(ang,1))+'°.',w:[['cos(<span class="ov">ABC</span>) = '+fr('AC','BC')+' = '+fr(fmt(h),fmt(d)),'donc <span class="ov">ABC</span> = cos<sup>−1</sup>('+fmt(h)+' ÷ '+fmt(d)+') ≈ '+fmt(arr(Math.acos(h/d)/DEGR,1))+'°.'],['tan(<span class="ov">ABC</span>) = '+fr('BC','AC')+' = '+fr(fmt(d),fmt(h)),'donc <span class="ov">ABC</span> = tan<sup>−1</sup>('+fmt(d)+' ÷ '+fmt(h)+') ≈ '+fmt(arr(Math.atan(d/h)/DEGR,1))+'°.']]}),
    QQ({q:qq,opts:yes?['Oui','Non']:['Non','Oui'],ex:fmt(arr(ang,1))+'° '+(over?'>':'<')+' '+S+'° : <b>'+(yes?'oui':'non')+'</b>.'}),
@@ -794,7 +838,7 @@ THX('stat').gens.push(
   var V=[];for(var i=0;i<9;i++)V.push(rnd(R(170,300)/10));var mx=Math.max.apply(null,V),mn=Math.min.apply(null,V);var M=moy(V),E=rnd(mx-mn);var E2=rnd(E+pick([3,4.5,5,6.9]));var nv=rnd(mn+E2);var s=pick([22,24,25]);var nb=V.filter(function(x){return x<=s}).length;if(!nb||nb===9)return null;
   var tab='<table class="tp tab"><tr><th></th>'+'ABCDEFGHIJ'.slice(1).split('').map(function(c){return '<th>'+c+'</th>'}).join('')+'</tr><tr><th>2</th>'+V.map(function(x){return '<td>'+fmt(x)+'</td>'}).join('')+'</tr></table>';
   return {titre:'Les températures et le tableur',intro:'On a saisi dans un tableur les températures maximales (en °C) d\'une ville le même jour pendant 9 ans (cellules B2 à J2) :'+tab,qs:[
-   QQ({q:'Quelle formule donne la moyenne de la série ?',opts:['=MOYENNE(B2:J2)','=SOMME(B2:J2)','=MOYENNE(B1:J1)','=(B2+J2)/2'],ex:'La moyenne des cellules B2 à J2 : <b>=MOYENNE(B2:J2)</b> (ou =SOMME(B2:J2)/9).'}),
+   QQ({q:'Quelle formule donne la moyenne de la série ?',opts:['=MOYENNE(B2:J2)','=SOMME(B2:J2)','=MOYENNE(B1:J1)','=(B2+J2)/2'],ex:'La moyenne des cellules B2 à J2 : <b>=MOYENNE(B2:J2)</b> (ou =SOMME(B2:J2)/9).<div class="exp">=SOMME donne le total, pas la moyenne ; la ligne 1 contient les jours, pas les températures ; =(B2+J2)/2 ne prend que deux valeurs.</div>'}),
    QN({q:'Calculer la moyenne, arrondie au degré.',val:M,tol:0.5,a:fmt(arr(M,0))+' °C',unit:'°C',ex:'Somme ≈ '+fmt(rnd(M*9))+' ; ÷ 9 ≈ <b>'+fmt(arr(M,0))+' °C</b>'}),
    QN({q:'On ajoute une dixième année : l\'étendue devient '+fmt(E2)+' °C, et la nouvelle température est la plus élevée. Quelle est-elle ?',val:nv,unit:'°C',ex:'La plus petite valeur reste '+fmt(mn)+' °C. Nouvelle valeur : '+fmt(mn)+' + '+fmt(E2)+' = <b>'+fmt(nv)+' °C</b>'}),
    QN({q:'(Retour aux 9 années.) On tire une année au hasard. Quelle est la probabilité que la température soit inférieure ou égale à '+s+' °C ?',val:nb/9,a:frs(nb,9),ex:nb+' valeurs sur 9 sont ≤ '+s+' : p = <b>'+fr(nb,9)+'</b>'})]}}
@@ -901,6 +945,20 @@ THX('arith').gens.push(
    QQ({q:'Quelle est la décomposition en facteurs premiers de '+A+' ?',opts:[decS(A),dec(A).join(' + '),'2 × '+fmt(A/2),decS(A).replace(/\d+(?=<sup>|$| ×)/,function(x){return String(+x+1)})],ex:A+' = <b>'+decS(A)+'</b>'}),
    QN({q:'Rendre irréductible la fraction '+fr(A,B)+'.',val:a/b,a:frs(a,b),hint:'Utilise la touche fraction',ex:A+' = '+decS(A)+' et '+B+' = '+decS(B)+'.<br>On simplifie par leur plus grand diviseur commun '+g+' : '+fr(A,B)+' = '+fr(A+' ÷ '+g,B+' ÷ '+g)+' = <b>'+fr(a,b)+'</b>',chk:function(raw){var s=String(raw).replace(/\s/g,'');var m=s.match(/^(\d+)\/(\d+)$/);if(m)return +m[1]===a&&+m[2]===b;return false}})]}}
 );
+// --- Tableur : quelle formule ? (Amérique du Nord, Polynésie, Antilles, Asie 2026 ; Métropole sept. 2026) ---
+THX('fct').gens.push(function(){
+  var t=pick(['aff','aff','prod','car']),a=R(2,9),b=R(1,12),p=R(1,6),q=R(1,6),f,ex,fx,F,bad;
+  if(t==='aff'){fx=a+'x '+(b>0?'+ '+b:'− '+(-b));f=function(x){return a*x+b};F=function(c){return '='+a+'*'+c+'+'+b}}
+  else if(t==='prod'){fx='(x + '+p+')(x − '+q+')';f=function(x){return (x+p)*(x-q)};F=function(c){return '=('+c+'+'+p+')*('+c+'-'+q+')'}}
+  else {fx=a+'x² + '+b+'x';f=function(x){return a*x*x+b*x};F=function(c){return '='+a+'*'+c+'*'+c+'+'+b+'*'+c}}
+  var X=[0,1,2,3,4,5,6],col='BCDEFGH',k=R(2,6),tab='<table class="tb"><tr><th></th>'+'ABCDEFGH'.split('').map(function(c){return '<th>'+c+'</th>'}).join('')+'</tr><tr><th>1</th><td>x</td>'+X.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr><tr><th>2</th><td>f(x)</td>'+X.map(function(x,i){return '<td>'+(i===0?'':'')+'</td>'}).join('')+'</tr></table>';
+  var why={x:F('x')+' : le tableur ne connaît pas « x », il faut lui donner une cellule.',z:F('0')+' : donne le bon résultat en B2, mais reste le même quand on recopie.',c:F('B2')+' : la cellule B2 utiliserait sa propre valeur (référence circulaire).',a:F('A1')+' : A1 contient le texte « x », pas un nombre.'},cod={x:F('x'),z:F('0'),c:F('B2'),a:F('A1')},ch=['x','z','c','a'].sort(function(){return Math.random()-.5}).slice(0,3);
+  return {titre:'Le tableur',intro:'On considère la fonction f définie par f(x) = '+fx+'.<br>On veut calculer les images de 0 à 6 avec un tableur. On écrit une formule dans la cellule B2, puis on la recopie vers la droite.'+tab,qs:[
+   QQ({q:'Quelle formule faut-il écrire dans la cellule B2 ?',opts:[F('B1')].concat(ch.map(function(c){return cod[c]})),
+    ex:'La valeur de x est dans la cellule <b>B1</b>, juste au-dessus : <b>'+F('B1')+'</b>. Recopiée vers la droite, elle devient '+F('C1')+', '+F('D1')+'…'+
+     '<div class="exp">'+ch.map(function(c){return why[c]}).join('<br>')+'</div>'}),
+   QN({q:'Quel nombre s\'affiche dans la cellule '+col[k]+'2 ?',val:f(X[k]),ex:col[k]+'1 contient '+X[k]+', donc '+col[k]+'2 affiche f('+X[k]+') = '+(t==='aff'?a+' × '+X[k]+' + '+b:t==='prod'?'('+X[k]+' + '+p+') × ('+X[k]+' − '+q+') = '+(X[k]+p)+' × '+sgn(X[k]-q):a+' × '+X[k]+'² + '+b+' × '+X[k])+' = <b>'+fmt(f(X[k]))+'</b>'}),
+   QQ({q:'Quelle formule écrire en I2 pour calculer la somme des cellules B2 à H2 ?',opts:['=SOMME(B2:H2)','=SOMME(B1:H1)','=B2+H2','=MOYENNE(B2:H2)'],ex:'On additionne toute la plage de B2 à H2 : <b>=SOMME(B2:H2)</b>.<div class="exp">=B2+H2 n\'additionne que deux cellules ; B1:H1 contient les valeurs de x, pas les images.</div>'})]}});
 
 // ===== thème Scratch : blocs dessinés en HTML =====
 function sv(x){return '<span class="sv">'+x+'</span>'}
@@ -1124,6 +1182,35 @@ var THP=[
 ]}
 ];
 function shufP(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+// ===== Ajouts inspirés des QCM des sujets pro 2025 =====
+(function(){function th(id){for(var i=0;i<THP.length;i++)if(THP[i].id===id)return THP[i]}
+th('nb').gens.push(
+ function(){var d=R(3,9),a=R(1,d+3),b=R(1,5);return QCM({q:'Calculer '+fr(a,d)+' + '+fr(b,d)+'.',opts:[fr(a+b,d),fr(a+b,2*d),fr(a*b,d),fr(a+b,d*d)],ex:'Même dénominateur : on additionne les numérateurs et on garde le dénominateur.<br>'+fr(a,d)+' + '+fr(b,d)+' = '+fr(a+'+'+b,d)+' = <b>'+fr(a+b,d)+'</b>'})},
+ function(){var a=R(1,6),b=R(2,7),d=pick([5,7,9]);return QCM({q:'Calculer '+fr(a,d)+' × '+fr(b,d)+'.',opts:[fr(a*b,d*d),fr(a*b,d),fr(a+b,d),fr(a+b,d*d)],ex:'On multiplie les numérateurs entre eux et les dénominateurs entre eux :<br>'+fr(a,d)+' × '+fr(b,d)+' = '+fr(a+' × '+b,d+' × '+d)+' = <b>'+fr(a*b,d*d)+'</b>'})},
+ function(){var a=R(2,6),n=R(2,4),r=[];for(var i=0;i<n;i++)r.push(a);return QCM({q:a+'<sup>'+n+'</sup> est égal à :',opts:[r.join(' × '),a+' × '+n,r.join(' + '),n+' × '+n+(n>2?' × '+n:'')],ex:a+'<sup>'+n+'</sup>, c\'est '+n+' facteurs égaux à '+a+' : <b>'+r.join(' × ')+'</b> = '+Math.pow(a,n)+'.'})}
+);
+th('lit').gens.push(
+ function(){var p=R(2,7),q=R(2,5),a=R(2,8),b=R(1,6);return NUM({q:'Calculer '+p+'a − '+q+'b pour a = '+a+' et b = '+b+'.',val:p*a-q*b,ex:p+' × '+a+' − '+q+' × '+b+' = '+p*a+' − '+q*b+' = <b>'+(p*a-q*b)+'</b>'})},
+ function(){var x=R(2,8),a=R(3,25),b=R(1,9),c=a*x+b+x;return NUM({q:'Résoudre l\'équation : '+a+'x + '+b+' = '+c+' − x',val:x,ex:a+'x + x = '+c+' − '+b+'<br>'+(a+1)+'x = '+(c-b)+'<br>x = '+(c-b)+' ÷ '+(a+1)+' = <b>'+x+'</b><br>Vérification : '+a+' × '+x+' + '+b+' = '+(a*x+b)+' et '+c+' − '+x+' = '+(c-x)+'.'})}
+);
+th('pc').gens.push(
+ function(){var a=pick([2,3,4,5]),k=pick([1.5,2.5,3,4,6]),b=rnd(a*k),c=pick([4,6,8,10]);if(c===a)return null;var N=rnd(c*k);return NUM({q:'Ce tableau est un tableau de proportionnalité. Calculer N.<table class="tb"><tr><td>'+fmt(b)+'</td><td>N</td></tr><tr><td>'+a+'</td><td>'+c+'</td></tr></table>',val:N,ex:'Produit en croix : N = '+fmt(b)+' × '+c+' ÷ '+a+' = <b>'+fmt(N)+'</b>'})},
+ function(){var P=pick([120,250,340,480,520,600]),t=pick([10,20,25,50]);if(P*t%100)return null;var r=P*t/100;return QCM({q:'Un article coûte '+P+' €. Son prix baisse de '+t+' %. Quel est le montant de la réduction ?',opts:[fmt(r)+' €',t+' €',fmt(P-r)+' €',fmt(P+t)+' €'],ex:'Réduction = '+t+' % de '+P+' = '+fr(t,100)+' × '+P+' = <b>'+fmt(r)+' €</b>.<div class="exp">Attention : '+fmt(P-r)+' € est le nouveau prix, pas la réduction.</div>'})}
+);
+th('gm').gens.push(
+ function(){var c=R(2,6);return QCM({q:'Quel est le volume d\'un cube de '+c+' cm de côté ?',opts:[c*c*c+' cm³',c*c+' cm³',3*c+' cm³',6*c*c+' cm³'],ex:'Volume d\'un cube = côté × côté × côté = '+c+' × '+c+' × '+c+' = <b>'+c*c*c+' cm³</b>'})}
+);
+th('geo').gens.push(
+ function(){var a=R(25,80),b=R(25,95-a/2|0);var c=180-a-b;if(c<15)return null;return QCM({q:'Dans un triangle, deux angles mesurent '+a+'° et '+b+'°. Combien mesure le troisième angle ?',opts:[c+'°',(a+b)+'°',(360-a-b)+'°',(90-Math.min(a,b))+'°'],ex:'La somme des angles d\'un triangle vaut 180° : 180 − ('+a+' + '+b+') = 180 − '+(a+b)+' = <b>'+c+'°</b>'})},
+ function(){var x=R(1,5),y=R(1,5);if(x===y)return null;var g='';for(var k=0;k<=5;k++)g+=Lg(25+k*30,15,25+k*30,165,{c:'#cfd8dc',w:1})+Lg(25,15+k*30,175,15+k*30,{c:'#cfd8dc',w:1})+T(25+k*30,177,k,{s:11})+(k?T(15,165-k*30,k,{s:11}):'');
+  g+=Lg(25,165,180,165)+Lg(25,165,25,10)+'<circle cx="'+(25+x*30)+'" cy="'+(165-y*30)+'" r="4" fill="#c2185b"/>'+T(35+x*30,155-y*30,'A',{b:1,c:'#c2185b'});
+  return QCM({q:'Quelles sont les coordonnées du point A ?',fig:svg(195,185,g),opts:['('+x+' ; '+y+')','('+y+' ; '+x+')','('+x+' ; 0)','('+(x+y)+' ; '+y+')'],ex:'On lit d\'abord l\'<b>abscisse</b> (axe horizontal) : '+x+', puis l\'<b>ordonnée</b> (axe vertical) : '+y+'.<br>A(<b>'+x+' ; '+y+'</b>)'})}
+);
+th('sp').gens.push(
+ function(){var c=pick([['un sac de 32 billes contient 4 billes vertes','une bille verte',4,32],['un jeu de 52 cartes contient 2 as noirs','un as noir',2,52],['une urne de 20 boules contient 5 boules rouges','une boule rouge',5,20],['un sac de 24 jetons contient 6 jetons gagnants','un jeton gagnant',6,24]]),g=gcd(c[2],c[3]);
+  return QCM({q:'On tire au hasard : '+c[0]+'. Quelle est la probabilité d\'obtenir '+c[1]+' ?',opts:[frs(c[2],c[3]),fr(1,c[3]),fr(c[2],c[3]-c[2]),fr(1,c[2])],ex:'p = '+fr(c[2],c[3])+(g>1?' = <b>'+frs(c[2],c[3])+'</b>':'')})},
+ function(){var L=[];while(L.length<9){var x=R(4,20);if(L.indexOf(x)<0)L.push(x)}var I=medInfo(L);return NUM(medChk({q:'Donner la médiane de la série : '+L.join(' ; ')+'.',ex:'Série rangée : '+I.s.join(' ; ')+'.<br>'+medTxt(I)},I))}
+);})();
 
 // ===== Exercices type brevet – série professionnelle (inspirés des sujets pro 2026) =====
 function camembert(parts,total){ // parts : [[nom,valeur,couleur]] ; diagramme circulaire avec effectifs
@@ -1163,7 +1250,7 @@ var EXP=[
   var f=svg(300,215,Pg([[30,95],[30,35],[120,95]],{f:'#e3f2fd'})+Pg([[120,95],[270,95],[270,195]],{f:'#fce4ec'})+Lg(30,35,270,195,{w:2})+Lg(30,95,270,95,{w:2})+'<path d="M30 83 h12 v12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(18,33,'B')+T(18,98,'A')+T(122,82,'E')+T(284,98,'C')+T(284,200,'D'));
   return {titre:'La figure papillon',intro:'Sur la figure (qui n\'est pas à l\'échelle) :<br>• les points A, E, C sont alignés et les points B, E, D sont alignés ;<br>• les droites (AB) et (DC) sont parallèles ;<br>• le triangle ABE est rectangle en A ;<br>• AB = '+fmt(AB)+' cm, AC = '+fmt(AC)+' cm et EC = '+fmt(EC)+' cm.'+f,qs:[
    QN({q:'Calculer AE.',val:AE,unit:'cm',ex:'A, E, C sont alignés, donc AE = AC − EC = '+fmt(AC)+' − '+fmt(EC)+' = <b>'+fmt(AE)+' cm</b>.'}),
-   QN({q:'Calculer BE.',val:BE,unit:'cm',ex:'Le triangle ABE est rectangle en A. D\'après le théorème de Pythagore :<br>BE² = AB² + AE² = '+fmt(AB)+'² + '+fmt(AE)+'² = '+fmt(AB*AB)+' + '+fmt(AE*AE)+' = '+fmt(BE*BE)+'<br>BE = √'+fmt(BE*BE)+' = <b>'+fmt(BE)+' cm</b>.'}),
+   QN({q:'Calculer BE.',val:BE,unit:'cm',ex:'Le triangle ABE est rectangle en A. D\'après le théorème de Pythagore :<br>BE² = AB² + AE² = '+fmt(AB)+'² + '+fmt(AE)+'² = '+fmt(AB*AB)+' + '+fmt(AE*AE)+' = '+fmt(BE*BE)+'<br>BE > 0 (c\'est une longueur), donc BE = √'+fmt(BE*BE)+' = <b>'+fmt(BE)+' cm</b>.'}),
    QQ({q:'Quelle égalité correspond au théorème de Thalès dans cette figure ?',opts:[fr('EA','EC')+' = '+fr('EB','ED')+' = '+fr('AB','CD'),fr('EA','AB')+' = '+fr('EC','ED'),fr('EC','EA')+' = '+fr('DC','EB'),fr('EA','EC')+' = '+fr('EB','ED')+' = '+fr('CD','AB')],ex:'Les triangles EAB et ECD se correspondent : on écrit les côtés du petit triangle au numérateur et ceux du grand au dénominateur, dans le même ordre :<br><b>'+fr('EA','EC')+' = '+fr('EB','ED')+' = '+fr('AB','CD')+'</b>'}),
    QN({q:'Calculer DC.',val:DC,unit:'cm',ex:fr(fmt(AE),fmt(EC))+' = '+fr(fmt(AB),'CD')+', donc CD = '+fmt(AB)+' × '+fmt(EC)+' ÷ '+fmt(AE)+' = <b>'+fmt(DC)+' cm</b>.'}),
    redTh({al:'Les points A, E, C et B, E, D sont alignés',par:['AB','CD'],R:[['EA','EC'],['EB','ED'],['AB','CD']],calc:'donc '+fr(fmt(AE),fmt(EC))+' = '+fr(fmt(AB),'CD')+' et CD = '+fmt(AB)+' × '+fmt(EC)+' ÷ '+fmt(AE)+' = '+fmt(DC)+' cm.',Rf:[['EA','AC'],['EB','BD'],['AB','CD']],calcF:'donc '+fr(fmt(AE),fmt(AC))+' = '+fr(fmt(AB),'CD')+' et CD = '+fmt(AB)+' × '+fmt(AC)+' ÷ '+fmt(AE)+' = '+fmt(arr(AB*AC/AE,2))+' cm.'})]}},
@@ -1184,7 +1271,7 @@ var EXP=[
   var f=svg(220,180,Pg([[40,20],[40,160],[110,160]],{f:'#fff3cd'})+'<path d="M40 148 h12 v12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(28,18,'P')+T(28,164,'O')+T(122,166,'E')+T(98,82,'échelle',{s:12,c:'#a85f00',a:'start'}));
   return {titre:'L\'échelle du panier',intro:'Pour changer le filet d\'un panier de basket, on pose une échelle [PE] contre le poteau. Le poteau [PO] est perpendiculaire au sol.<br>PE = '+fmt(PE)+' m et PO = '+fmt(PO)+' m.'+f,qs:[
    QQ({q:'Quelle est la nature du triangle OPE ?',opts:['Un triangle rectangle en O','Un triangle rectangle en E','Un triangle équilatéral','Un triangle isocèle en O'],ex:'Le poteau est perpendiculaire au sol : le triangle OPE est <b>rectangle en O</b>.'}),
-   QN({q:'Calculer OE, arrondi au centième.',val:OE,tol:0.0051,a:fmt(arr(OE,2))+' m',unit:'m',ex:'Le triangle OPE est rectangle en O. D\'après le théorème de Pythagore :<br>PE² = PO² + OE², donc OE² = '+fmt(PE)+'² − '+fmt(PO)+'² = '+fmt(rnd(PE*PE-PO*PO))+'<br>OE = √'+fmt(rnd(PE*PE-PO*PO))+' ≈ <b>'+fmt(arr(OE,2))+' m</b>.'}),
+   QN({q:'Calculer OE, arrondi au centième.',val:OE,tol:0.0051,a:fmt(arr(OE,2))+' m',unit:'m',ex:'Le triangle OPE est rectangle en O. D\'après le théorème de Pythagore :<br>PE² = PO² + OE², donc OE² = '+fmt(PE)+'² − '+fmt(PO)+'² = '+fmt(rnd(PE*PE-PO*PO))+'<br>OE > 0 (c\'est une longueur), donc OE = √'+fmt(rnd(PE*PE-PO*PO))+' ≈ <b>'+fmt(arr(OE,2))+' m</b>.'}),
    QN({q:'Calculer l\'angle <span class="ov">OEP</span> entre l\'échelle et le sol, arrondi au dixième.',val:aE,tol:0.051,a:fmt(arr(aE,1))+'°',unit:'°',ex:'Dans le triangle OPE rectangle en O : sin(<span class="ov">OEP</span>) = '+fr('PO','PE')+' = '+fr(fmt(PO),fmt(PE))+'<br><span class="ov">OEP</span> = sin<sup>−1</sup>('+fmt(PO)+' ÷ '+fmt(PE)+') ≈ <b>'+fmt(arr(aE,1))+'°</b>'}),
    QQ({q:'Pour la sécurité, cet angle doit être compris entre '+mn+'° et '+mx+'°. La condition est-elle respectée ?',opts:ok?['Oui','Non']:['Non','Oui'],ex:'L\'angle mesure environ '+fmt(arr(aE,1))+'°, '+(ok?'qui est bien compris entre '+mn+'° et '+mx+'° : la condition est <b>respectée</b>.':'qui n\'est pas compris entre '+mn+'° et '+mx+'° : la condition n\'est <b>pas respectée</b>.')})]}}
 ]},
@@ -1229,6 +1316,123 @@ var EXP=[
    QQ({q:'Le club espère un bénéfice d\'au moins '+obj+' €. L\'objectif est-il atteint ?',opts:ben>=obj?['Oui','Non']:['Non','Oui'],ex:ben+(ben>=obj?' ≥ ':' < ')+obj+' : l\'objectif '+(ben>=obj?'est <b>atteint</b>.':'n\'est <b>pas atteint</b>.')})]}}
 ]}
 ];
+// ===== Ajouts inspirés des sujets pro 2025 (Métropole juin/sept., Polynésie juin/sept., Nouvelle-Calédonie déc.) =====
+function thP(id){for(var i=0;i<EXP.length;i++)if(EXP[i].id===id)return EXP[i]}
+function barres(lab,val,o){o=o||{};var W=320,H=190,mx=o.max||Math.max.apply(null,val),n=lab.length,bw=Math.min(46,(W-60)/n-10),g=Lg(40,H-30,W-5,H-30)+Lg(40,H-30,40,10);
+  for(var k=0;k<=4;k++){var yv=mx*k/4,y=H-30-(H-50)*k/4;g+=Lg(36,y,40,y,{w:1})+T(33,y,fmt(Math.round(yv)),{s:10,a:'end'})}
+  lab.forEach(function(l,i){var x=48+i*((W-55)/n),h=(H-50)*val[i]/mx;g+='<rect x="'+x+'" y="'+(H-30-h)+'" width="'+bw+'" height="'+h+'" fill="'+(o.c||'#64b5f6')+'" stroke="#14213d"/>'+T(x+bw/2,H-16,l,{s:11})+(o.show&&o.show[i]?T(x+bw/2,H-38-h,fmt(val[i]),{s:11,b:1}):'')});
+  if(o.ty)g+=T(44,6,o.ty,{s:11,b:1,a:'start'});return svg(W,H,g)}
+// --- Statistiques ---
+thP('stat').gens.push(
+ function(){ // Nouvelle-Calédonie 2025 : moyenne et valeur manquante (miel)
+  var c=pick([['La masse de miel récoltée (en kg) dans 5 ruches','ruche','kg'],['Le nombre de visiteurs d\'un musée sur 5 jours','jour','visiteurs'],['La masse de déchets triés (en kg) pendant 5 semaines','semaine','kg']]),L=[];for(var i=0;i<5;i++)L.push(R(6,38));
+  var s=L.reduce(function(a,b){return a+b},0),m=s/5;if(m!==Math.round(m*10)/10)return null;var m6=Math.round(m)+pick([-3,-2,2,3]),x6=6*m6-s;if(x6<=0)return null;
+  return {titre:'La moyenne',intro:c[0]+' :<table class="tb"><tr>'+L.map(function(x,i){return '<th>'+(i+1)+'</th>'}).join('')+'</tr><tr>'+L.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr></table>',qs:[
+   QN({q:'Calculer la moyenne de cette série.',val:m,unit:c[2]==='kg'?'kg':'',ex:'Moyenne = '+fr('somme des valeurs','nombre de valeurs')+' = '+fr('('+L.join(' + ')+')',5)+' = '+fr(s,5)+' = <b>'+fmt(m)+'</b>'}),
+   QQ({q:'On ajoute une 6<sup>e</sup> valeur et la moyenne passe à '+m6+'. La moyenne a-t-elle augmenté ou baissé ?',opts:m6>m?['Elle a augmenté','Elle a baissé','Elle n\'a pas changé']:['Elle a baissé','Elle a augmenté','Elle n\'a pas changé'],ex:'Avant : '+fmt(m)+'. Après : '+m6+'. '+(m6>m?m6+' > '+fmt(m)+' : la moyenne a <b>augmenté</b>.':m6+' < '+fmt(m)+' : la moyenne a <b>baissé</b>.')}),
+   QN({q:'Quelle est la 6<sup>e</sup> valeur ?',val:x6,ex:'Avec 6 valeurs de moyenne '+m6+', la somme vaut 6 × '+m6+' = '+6*m6+'.<br>Les 5 premières valeurs font '+s+'.<br>6<sup>e</sup> valeur : '+6*m6+' − '+s+' = <b>'+x6+'</b>'})]}},
+ function(){ // Métropole juin 2025 : la roue (fréquence et probabilité)
+  var S=['Ville','Montagne','Mer','Campagne'],nb=[1,2,3,2],o=shufP([0,1,2,3]);nb=o.map(function(i){return [1,2,3,2][i]});var N=pick([200,400]),eff=[],r=N;for(var i=0;i<3;i++){var e=Math.round(N*nb[i]/8+R(-12,12));eff.push(e);r-=e}eff.push(r);if(r<=0)return null;
+  var k=R(0,3),j=(k+1)%4,fq=100*eff[k]/N,g=gcd(nb[k],8),pk=nb[k]/8,pj=nb[j]/8,cols=['#ffb74d','#81c784','#64b5f6','#e57373'],a0=-Math.PI/2,w='';
+  var sect=[];S.forEach(function(s,i){for(var t=0;t<nb[i];t++)sect.push(i)});sect=shufP(sect);sect.forEach(function(si,t){var a1=a0+Math.PI/4,x0=70+60*Math.cos(a0),y0=70+60*Math.sin(a0),x1=70+60*Math.cos(a1),y1=70+60*Math.sin(a1),am=(a0+a1)/2;w+='<path d="M70,70 L'+x0+','+y0+' A60,60 0 0 1 '+x1+','+y1+' Z" fill="'+cols[si]+'" stroke="#fff" stroke-width="2"/>'+T(70+40*Math.cos(am),70+40*Math.sin(am),S[si].slice(0,3)+'.',{s:9});a0=a1});
+  var leg=S.map(function(s,i){return '<rect x="150" y="'+(20+i*24)+'" width="14" height="14" fill="'+cols[i]+'"/>'+T(170,27+i*24,s,{a:'start',s:12})}).join('');
+  return {titre:'La roue',intro:'Une roue est partagée en 8 secteurs de même taille. On l\'a fait tourner '+N+' fois ; voici les résultats :'+svg(260,145,w+leg)+'<table class="tb"><tr>'+S.map(function(s){return '<th>'+s+'</th>'}).join('')+'</tr><tr>'+eff.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr></table>',qs:[
+   QN({q:'Calculer la fréquence d\'apparition du secteur « '+S[k]+' » (en %).',val:fq,tol:0.051,a:fmt(arr(fq,1))+' %',unit:'%',ex:'Fréquence = '+fr('effectif','effectif total')+' = '+fr(eff[k],N)+' = '+fmt(rnd(eff[k]/N))+', soit <b>'+fmt(arr(fq,1))+' %</b>.'}),
+   QN({q:'En regardant la roue, quelle est la probabilité de tomber sur « '+S[k]+' » ?',val:pk,a:frs(nb[k],8),hint:'Utilise la touche fraction',ex:'Il y a '+nb[k]+' secteur'+(nb[k]>1?'s':'')+' « '+S[k]+' » sur 8 secteurs identiques : p = '+fr(nb[k],8)+(g>1?' = <b>'+frs(nb[k],8)+'</b>':'')+'.'}),
+   QQ({q:'A-t-on plus de chances de tomber sur « '+S[k]+' » que sur « '+S[j]+' » ?',opts:pk>pj?['Oui','Non, autant','Non, moins']:pk===pj?['Non, autant','Oui','Non, moins']:['Non, moins','Oui','Non, autant'],ex:'On compare les probabilités (le nombre de secteurs), pas les résultats observés : '+nb[k]+' secteur(s) contre '+nb[j]+'.<br>'+(pk>pj?'<b>Oui</b>.':pk===pj?'<b>Autant de chances</b>.':'<b>Non, moins</b>.')+'<div class="exp">La fréquence observée change à chaque série de tirages ; la probabilité, elle, dépend seulement de la roue.</div>'})]}},
+ function(){ // Métropole sept. 2025 : médailles olympiques (classement, moyenne, pourcentage)
+  var P=[['États-Unis',40,44,42],['Chine',40,27,24],['Japon',20,12,13],['Australie',18,19,16],['France',16,26,22],['Pays-Bas',15,7,12],['Grande-Bretagne',14,22,29],['Corée du Sud',13,9,10]],tot=P.map(function(p){return p[1]+p[2]+p[3]});
+  var so=P.reduce(function(a,p){return a+p[1]},0),k=pick([2,4,6]),pc=100*P[k][1]/tot[k],rk=1+tot.filter(function(t){return t>tot[k]}).length,cl=Math.random()<.5?Math.round(pc):pick([25,30,35,40].filter(function(v){return Math.abs(v-pc)>=3}));
+  return {titre:'Les médailles',intro:'Les 8 premiers pays aux Jeux olympiques de Paris 2024 (classés selon le nombre de médailles d\'or) :<table class="tb"><tr><th>Pays</th><th>Or</th><th>Argent</th><th>Bronze</th><th>Total</th></tr>'+P.map(function(p,i){return '<tr><th>'+p[0]+'</th><td>'+p[1]+'</td><td>'+p[2]+'</td><td>'+p[3]+'</td><td>'+tot[i]+'</td></tr>'}).join('')+'</table>',qs:[
+   QN({q:'Si on classait les pays selon le nombre total de médailles, quel serait le rang de : '+P[k][0]+' ?',val:rk,ex:'On compte les pays qui ont plus de '+tot[k]+' médailles au total : il y en a '+(rk-1)+'. '+P[k][0]+' serait <b>'+rk+(rk===1?'<sup>er</sup>':'<sup>e</sup>')+'</b>.'}),
+   QN({q:'Calculer le nombre moyen de médailles d\'or de ces 8 pays.',val:so/8,tol:0.051,a:fmt(arr(so/8,1)),ex:'Total des médailles d\'or : '+P.map(function(p){return p[1]}).join(' + ')+' = '+so+'.<br>Moyenne : '+fr(so,8)+' = <b>'+fmt(so/8)+'</b>'}),
+   QQ({q:'Un journaliste affirme que '+cl+' % des médailles de '+P[k][0]+' sont en or. A-t-il raison ?',opts:Math.abs(pc-cl)<1?['Oui','Non']:['Non','Oui'],ex:fr(P[k][1],tot[k])+' × 100 ≈ '+fmt(arr(pc,1))+' %. '+(Math.abs(pc-cl)<1?'C\'est bien environ '+cl+' % : il a <b>raison</b>.':'Ce n\'est pas '+cl+' % : il a <b>tort</b>.')})]}}
+);
+// --- Géométrie ---
+thP('geo').gens.push(
+ function(){ // Métropole juin 2025 : le bâton dans la valise (diagonale d'un rectangle)
+  var Lv=pick([45,50,55,60]),lv=pick([30,32,35,38]),b=pick([48,52,55,58,60]),H=pick([20,22,25]),d=Math.sqrt(Lv*Lv+lv*lv),ok=b<=d;
+  var f=svg(260,140,'<rect x="30" y="20" width="200" height="100" fill="#e3f2fd" stroke="#14213d" stroke-width="2"/>'+Lg(30,120,230,20,{d:1,c:'#c2185b'})+T(22,124,'A')+T(238,124,'B')+T(238,16,'C')+T(22,16,'D')+T(130,134,'L = '+Lv+' cm',{s:12})+T(36,70,'l = '+lv+' cm',{s:12,a:'start'}));
+  return {titre:'Le bâton dans la valise',intro:'Paul veut ranger un bâton de '+b+' cm dans une valise de '+H+' cm de haut. Le fond de la valise est un rectangle ABCD de '+Lv+' cm sur '+lv+' cm.'+f,qs:[
+   QQ({q:'Peut-il mettre le bâton à la verticale ?',opts:['Non','Oui'],ex:'La valise ne fait que '+H+' cm de haut et '+b+' > '+H+' : <b>non</b>.'}),
+   QQ({q:'Le triangle ABC est :',opts:['rectangle','isocèle','isocèle rectangle','équilatéral'],ex:'ABCD est un rectangle : l\'angle en B est droit. Comme AB ≠ BC, ABC est seulement <b>rectangle</b> (en B).'}),
+   QN({q:'Calculer la longueur AC, arrondie à l\'unité.',val:d,tol:0.5,a:fmt(Math.round(d))+' cm',unit:'cm',ex:'Le triangle ABC est rectangle en B. D\'après le théorème de Pythagore :<br>AC² = AB² + BC² = '+Lv+'² + '+lv+'² = '+(Lv*Lv)+' + '+(lv*lv)+' = '+(Lv*Lv+lv*lv)+'<br>AC > 0 (c\'est une longueur), donc AC = √'+(Lv*Lv+lv*lv)+' ≈ <b>'+Math.round(d)+' cm</b>'}),
+   QQ({q:'Peut-il poser le bâton à plat au fond de la valise ?',opts:ok?['Oui','Non']:['Non','Oui'],ex:'La plus grande longueur au fond est la diagonale : environ '+fmt(arr(d,1))+' cm. '+(ok?b+' ≤ '+fmt(arr(d,1))+' : <b>oui</b>, en diagonale.':b+' > '+fmt(arr(d,1))+' : <b>non</b>.')})]}},
+ function(){ // Métropole sept. 2025 : panneaux solaires sur le toit (Pythagore, pourcentage, tangente)
+  var t=pick([[4,3,5],[8,6,10],[3,4,5],[12,5,13],[6,8,10]]),AI=t[0],IC=t[1],AC=t[2],n=pick([8,10,12]),Lp=1.7,lp=1.1,ap=rnd(Lp*lp),occ=rnd(n*ap),S=pick([45,50,60]),pc=100*occ/S,tg=IC/AI,c1=pc<40,c2=tg<0.839;
+  var f=svg(240,110,Pg([[20,95],[220,95],[120,30]],{f:'#ffe0b2'})+Lg(120,30,120,95,{d:1})+'<path d="M120 83 h12 v12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(12,100,'A')+T(228,100,'B')+T(120,20,'C')+T(120,105,'I')+T(46,86,'α',{c:'#c2185b',b:1}));
+  return {titre:'Les panneaux solaires',intro:'Léa veut poser '+n+' panneaux solaires rectangulaires de 1,70 m sur 1,10 m sur la partie de son toit de '+S+' m². Vue de côté du toit : AI = '+fmt(AI)+' m et IC = '+fmt(IC)+' m, (CI) est perpendiculaire à (AB).'+f+'Conditions : les panneaux doivent occuper moins de 40 % de la surface, et tan α doit être inférieure à 0,839 (pente inférieure à 40°).',qs:[
+   QN({q:'Calculer l\'aire occupée par les '+n+' panneaux.',val:occ,tol:0.01,unit:'m²',ex:'Aire d\'un panneau : 1,7 × 1,1 = '+fmt(ap)+' m².<br>'+n+' panneaux : '+n+' × '+fmt(ap)+' = <b>'+fmt(occ)+' m²</b>'}),
+   QN({q:'Quel pourcentage de la surface du toit les panneaux occupent-ils ? (au dixième)',val:pc,tol:0.051,a:fmt(arr(pc,1))+' %',unit:'%',ex:fr(fmt(occ),S)+' × 100 ≈ <b>'+fmt(arr(pc,1))+' %</b>'}),
+   QN({q:'Calculer AC.',val:AC,unit:'m',ex:'Le triangle AIC est rectangle en I. D\'après le théorème de Pythagore :<br>AC² = AI² + IC² = '+fmt(AI)+'² + '+fmt(IC)+'² = '+fmt(AI*AI)+' + '+fmt(IC*IC)+' = '+fmt(AC*AC)+'<br>AC > 0 (c\'est une longueur), donc AC = √'+fmt(AC*AC)+' = <b>'+fmt(AC)+' m</b>'}),
+   QQ({q:'Quel rapport donne directement tan α ?',opts:[fr('IC','AI'),fr('IC','AC'),fr('AI','AC')],ex:'tan = '+fr('côté opposé','côté adjacent')+'. Pour α (en A) : côté opposé [IC], côté adjacent [AI].<br>tan α = <b>'+fr('IC','AI')+'</b> = '+fmt(rnd(tg))}),
+   QQ({q:'Léa peut-elle poser ses panneaux ?',opts:c1&&c2?['Oui, les deux conditions sont respectées','Non']:['Non','Oui, les deux conditions sont respectées'],ex:'Condition 1 : '+fmt(arr(pc,1))+' % '+(c1?'< 40 % ✔':'≥ 40 % ✘')+'.<br>Condition 2 : tan α = '+fmt(rnd(tg))+' '+(c2?'< 0,839 ✔':'≥ 0,839 ✘')+'.<br>'+(c1&&c2?'<b>Oui</b>.':'<b>Non</b> : il faut que les deux conditions soient respectées.')})]}}
+);
+// --- Tarifs et fonctions ---
+thP('fct').gens.push(
+ function(){ // Métropole juin 2025 : carte de réduction (train)
+  var P=pick([60,80,100,120]),t=pick([20,25,30,40]),C=pick([39,49,59,75]),p2=P*(1-t/100);if(p2!==Math.round(p2))return null;var n0=C/(P-p2),x=pick([3,4,5]);
+  return {titre:'La carte de réduction',intro:'Un billet de train coûte '+P+' €. Une carte annuelle à '+C+' € donne '+t+' % de réduction sur chaque billet. On note x le nombre de billets achetés dans l\'année.',qs:[
+   QN({q:'Quel est le prix d\'un billet avec la carte ?',val:p2,unit:'€',ex:t+' % de '+P+' = '+fmt(P*t/100)+' €. '+P+' − '+fmt(P*t/100)+' = <b>'+fmt(p2)+' €</b><br>(ou '+P+' × '+fmt(1-t/100)+' = '+fmt(p2)+')'}),
+   QN({q:'Calculer le prix total de '+x+' billets avec la carte, achat de la carte compris.',val:C+x*p2,unit:'€',ex:C+' + '+x+' × '+fmt(p2)+' = '+C+' + '+fmt(x*p2)+' = <b>'+fmt(C+x*p2)+' €</b>'}),
+   QQ({q:'Quelle expression donne le prix avec la carte, g(x) ?',opts:['g(x) = '+fmt(p2)+'x + '+C,'g(x) = '+fmt(p2)+'x','g(x) = '+P+'x','g(x) = '+C+'x + '+fmt(p2)],ex:'Chaque billet coûte '+fmt(p2)+' € et la carte est payée une seule fois : <b>g(x) = '+fmt(p2)+'x + '+C+'</b>.'}),
+   QQ({q:'À partir de combien de billets la carte devient-elle avantageuse ?',opts:(function(){var m=Math.floor(n0)+1;return [m+' billets',(m+1)+' billets',Math.max(1,m-1)+' billets','Jamais']})(),ex:'Sans carte : '+P+'x. Avec la carte : '+fmt(p2)+'x + '+C+'.<br>La carte fait économiser '+fmt(P-p2)+' € par billet ; il faut rembourser ses '+C+' € : '+C+' ÷ '+fmt(P-p2)+' ≈ '+fmt(arr(n0,2))+'.<br>La carte est avantageuse à partir de <b>'+(Math.floor(n0)+1)+' billets</b>.'})]}}
+);
+// --- Volumes ---
+thP('vol').gens.push(
+ function(){ // Polynésie sept. 2025 : la piscine et sa terrasse
+  var L=pick([8,9,10]),l=pick([4,5]),h=pick([1.2,1.4,1.5,1.6]),Vm=pick([55,60,70]),V=rnd(L*l*h),e=2,At=(L+2*e)*(l+2*e)-L*l,dal=pick([0.5,0.4]),ad=rnd(dal*dal),nd=Math.round(At/ad);
+  var f=svg(260,150,'<rect x="20" y="15" width="220" height="120" fill="#e0e0e0" stroke="#14213d" stroke-width="2"/><rect x="60" y="45" width="140" height="60" fill="#81d4fa" stroke="#14213d" stroke-width="2"/>'+T(130,75,'Piscine '+L+' m × '+l+' m',{s:12})+T(130,30,'terrasse : '+e+' m tout autour',{s:11}));
+  return {titre:'La piscine',intro:'Une piscine rectangulaire mesure '+L+' m sur '+l+' m. Son volume d\'eau ne doit pas dépasser '+Vm+' m³. Elle est entourée d\'une terrasse de '+e+' m de large.'+f,qs:[
+   QN({q:'On la remplit sur une hauteur de '+fmt(h)+' m. Calculer le volume d\'eau.',val:V,unit:'m³',ex:'Volume d\'un pavé droit = L × l × h = '+L+' × '+l+' × '+fmt(h)+' = <b>'+fmt(V)+' m³</b>'}),
+   QQ({q:'La condition sur le volume est-elle respectée ?',opts:V<=Vm?['Oui','Non']:['Non','Oui'],ex:fmt(V)+(V<=Vm?' ≤ ':' > ')+Vm+' : '+(V<=Vm?'<b>oui</b>.':'<b>non</b>.')}),
+   QN({q:'Calculer l\'aire de la terrasse.',val:At,unit:'m²',ex:'Grand rectangle (piscine + terrasse) : '+(L+2*e)+' × '+(l+2*e)+' = '+(L+2*e)*(l+2*e)+' m².<br>On enlève la piscine : '+(L+2*e)*(l+2*e)+' − '+L*l+' = <b>'+At+' m²</b>'}),
+   QN({q:'La terrasse est couverte de dalles carrées de '+fmt(dal*100)+' cm de côté. Combien de dalles faut-il ?',val:nd,ex:'Aire d\'une dalle : '+fmt(dal)+' × '+fmt(dal)+' = '+fmt(ad)+' m².<br>Nombre de dalles : '+At+' ÷ '+fmt(ad)+' = <b>'+nd+'</b>'})]}},
+ function(){ // Nouvelle-Calédonie 2025 : peindre les ruches (aire des faces d'un pavé)
+  var a=pick([40,46,50]),b=pick([30,37,40]),c=pick([20,24,30]),A=2*(a*c+b*c),n=pick([4,6,8]),cou=pick([2,3,4]),s=pick([0.4,0.5]),pot=pick([6,8,10]),tot=rnd(s*n*cou),np=Math.ceil(tot/pot-1e-9);
+  return {titre:'Peindre les ruches',intro:'Une ruche a la forme d\'un pavé droit de '+a+' cm de long, '+b+' cm de large et '+c+' cm de haut. On peint seulement les 4 faces latérales (le toit et le plancher ne sont pas en bois).',qs:[
+   QQ({q:'Quelle est la forme d\'une face latérale ?',opts:['Un rectangle','Un triangle','Un cercle','Un losange'],ex:'Les faces d\'un pavé droit sont des <b>rectangles</b>.'}),
+   QN({q:'Calculer l\'aire des 4 faces latérales, en cm².',val:A,unit:'cm²',ex:'2 faces de '+a+' × '+c+' = '+a*c+' cm² et 2 faces de '+b+' × '+c+' = '+b*c+' cm².<br>Total : 2 × '+a*c+' + 2 × '+b*c+' = <b>'+A+' cm²</b>'}),
+   QN({q:'On considère qu\'une ruche a '+fmt(s)+' m² à peindre. Il faut '+cou+' couches pour '+n+' ruches. Un pot couvre '+pot+' m². Combien de pots faut-il ?',val:np,ex:'Surface totale : '+fmt(s)+' × '+cou+' × '+n+' = '+fmt(tot)+' m².<br>'+fmt(tot)+' ÷ '+pot+' ≈ '+fmt(arr(tot/pot,2))+'. Il faut un nombre entier de pots, et assez de peinture : on arrondit au-dessus : <b>'+np+' pots</b>.'})]}}
+);
+// --- Nouveau thème : factures et pourcentages ---
+EXP.push({id:'fact',nom:'Factures et tableur',ic:'🧾',gens:[
+ function(){ // Polynésie juin 2025 (gâteaux), Nouvelle-Calédonie 2025 (ruches), Polynésie sept. 2025 (béton)
+  var c=pick([{t:'Une association commande des gâteaux.',it:[['Au beurre',[700,800]],['À la banane',[900]],['À la vanille',[1000,1100]],['Au chocolat',[1200,1300]]],u:'€'},{t:'Un apiculteur commande du matériel pour ses ruches.',it:[['Kit ruche',[125,130]],['Plancher',[12,15]],['Cadre filé',[3,4]],['Carton de cire',[40,45]]],u:'€'}]);
+  var rows=c.it.map(function(x){return [x[0],pick(x[1]),R(5,30)]}),ht=rows.reduce(function(s,r){return s+r[1]*r[2]},0),k=R(0,3),mode=pick(['remise','TVA']),tx=mode==='remise'?pick([5,10,12]):pick([5,10,20]),mt=ht*tx/100,fin=mode==='remise'?ht-mt:ht+mt;
+  var tab='<table class="tb"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr><tr><th>1</th><td>Article</td><td>Prix unitaire</td><td>Quantité</td><td>Montant</td></tr>'+rows.map(function(r,i){return '<tr><th>'+(i+2)+'</th><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+(i===k?'…':fmt(r[1]*r[2]))+'</td></tr>'}).join('')+'<tr><th>6</th><td colspan="3">Total</td><td>…</td></tr></table>';
+  return {titre:'La facture',intro:c.t+' Voici la facture, préparée avec un tableur (prix en €) :'+tab,qs:[
+   QQ({q:'Quelle formule faut-il écrire dans la cellule D'+(k+2)+' ?',opts:['=B'+(k+2)+'*C'+(k+2),'=B'+(k+2)+'+C'+(k+2),'=C'+(k+2)+'+'+rows[k][1],'=B'+(k+2)+'/C'+(k+2)],ex:'Montant = prix unitaire × quantité : <b>=B'+(k+2)+'*C'+(k+2)+'</b> (= '+rows[k][1]+' × '+rows[k][2]+' = '+fmt(rows[k][1]*rows[k][2])+').<div class="exp">=B'+(k+2)+'+C'+(k+2)+' additionne au lieu de multiplier ; =C'+(k+2)+'+'+rows[k][1]+' écrit le prix « en dur » : la formule ne marcherait plus si le prix change ; =B'+(k+2)+'/C'+(k+2)+' divise.</div>'}),
+   QN({q:'Calculer le total de la facture.',val:ht,unit:'€',ex:rows.map(function(r){return fmt(r[1]*r[2])}).join(' + ')+' = <b>'+fmt(ht)+' €</b>'}),
+   QN({q:mode==='remise'?'Le fournisseur fait une remise de '+tx+' %. Calculer le montant de la remise.':'On ajoute la TVA de '+tx+' %. Calculer le montant de la TVA.',val:mt,tol:0.005,unit:'€',ex:tx+' % de '+fmt(ht)+' = '+fr(tx,100)+' × '+fmt(ht)+' = <b>'+fmt(rnd(mt))+' €</b>'}),
+   QN({q:mode==='remise'?'Calculer le net à payer.':'Calculer le montant TTC.',val:fin,tol:0.005,unit:'€',ex:fmt(ht)+(mode==='remise'?' − ':' + ')+fmt(rnd(mt))+' = <b>'+fmt(rnd(fin))+' €</b><br>(ou '+fmt(ht)+' × '+fmt(1+(mode==='remise'?-tx:tx)/100)+')'})]}},
+ function(){ // Polynésie sept. 2025 (béton) et Nouvelle-Calédonie 2025 (miel) : proportionnalité
+  var c=pick([{t:'Pour fabriquer du béton, il faut 2,5 tonnes de ciment pour 10 m³ de béton.',a:'Volume de béton (m³)',b:'Masse de ciment (t)',k:0.25,X:[10,20,40,60]},{t:'Un apiculteur pèse son miel.',a:'Volume de miel (L)',b:'Masse (kg)',k:1.4,X:[5,8,18,20]}]);
+  var prop=Math.random()<.6,Y=c.X.map(function(x){return rnd(x*c.k)});var bad=R(1,3);if(!prop)Y[bad]=rnd(Y[bad]+pick([-1,1])*(c.k<1?0.5:1));var x0=pick([12,30,50]);
+  return {titre:'Est-ce proportionnel ?',intro:c.t+'<table class="tb"><tr><th>'+c.a+'</th>'+c.X.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr><tr><th>'+c.b+'</th>'+Y.map(function(y){return '<td>'+fmt(y)+'</td>'}).join('')+'</tr></table>',qs:[
+   QQ({q:'Ce tableau est-il un tableau de proportionnalité ?',opts:prop?['Oui','Non']:['Non','Oui'],ex:'On calcule les quotients masse ÷ volume : '+c.X.map(function(x,i){return fmt(Y[i])+' ÷ '+x+' = '+fmt(rnd(Y[i]/x))}).join(' ; ')+'.<br>'+(prop?'Ils sont tous égaux : <b>oui</b>.':'Ils ne sont pas tous égaux : <b>non</b>.')}),
+   QN({q:'On admet que la masse est proportionnelle au volume, avec le coefficient '+fmt(c.k)+'. Calculer la masse pour '+x0+' unités de volume.',val:x0*c.k,ex:'f(x) = '+fmt(c.k)+'x, donc f('+x0+') = '+fmt(c.k)+' × '+x0+' = <b>'+fmt(rnd(x0*c.k))+'</b>'}),
+   QQ({q:'Quelle formule écrire en B2 puis recopier vers la droite pour calculer la masse à partir du volume écrit en B1 ?',opts:['='+fmt(c.k).replace(',','.')+'*B1','='+c.X[0]+'*'+fmt(c.k).replace(',','.'),'=SOMME(B1:C1)','=B1+'+fmt(c.k).replace(',','.')],ex:'On multiplie le volume (case B1) par le coefficient : <b>='+fmt(c.k).replace(',','.')+'*B1</b>. Recopiée vers la droite, elle devient C1, D1…<div class="exp">='+c.X[0]+'*'+fmt(c.k).replace(',','.')+' donnerait toujours le même résultat.</div>'})]}}
+]});
+// --- Nouveau thème : programmes (Scratch) ---
+EXP.push({id:'algo',nom:'Programmes',ic:'💻',gens:[
+ function(){ // Métropole juin 2025 (surcoût bagage) et sept. 2025 (commande de panneaux)
+  var lim=pick([15,20,23]),pk=pick([10.7,12.3,8.5,15]),m=rnd(lim+pick([1.5,2,2.5,3,4])),x=rnd(m-lim),res=rnd(x*pk),lim2=lim===23?15:23,pk2=pick([9.5,10.7,11]);
+  var prog='<div class="prog">1 quand le drapeau est cliqué<br>2 demander « Masse de la valise ? »<br>3 mettre masse à réponse<br>4 mettre x à masse − '+lim+'<br>5 mettre résultat à x * '+fmt(pk)+'<br>6 dire « Surcoût : » et résultat</div>';
+  return {titre:'Le surcoût des bagages',intro:'Une compagnie aérienne fait payer les kilogrammes au-delà de '+lim+' kg. Voici son programme :'+prog,qs:[
+   QN({q:'D\'après le programme, combien coûte un kilogramme supplémentaire ?',val:pk,unit:'€',ex:'Ligne 5 : on multiplie les kilos en trop par <b>'+fmt(pk)+'</b> : c\'est le prix d\'un kilo supplémentaire, en €.'}),
+   QQ({q:'Que calcule la ligne 4 ?',opts:['La masse en trop','Le prix à payer','La masse de la valise','Le prix d\'un kilogramme'],ex:'masse − '+lim+' : c\'est ce qui dépasse '+lim+' kg, donc <b>la masse en trop</b>.'}),
+   QN({q:'Quel montant affiche le programme pour une valise de '+fmt(m)+' kg ?',val:res,tol:0.005,unit:'€',ex:'x = '+fmt(m)+' − '+lim+' = '+fmt(x)+'<br>résultat = '+fmt(x)+' × '+fmt(pk)+' = <b>'+fmt(res)+' €</b>'}),
+   QQ({q:'Pour une autre compagnie, la limite est '+lim2+' kg et le kilo supplémentaire coûte '+fmt(pk2)+' €. Quelles lignes faut-il modifier ?',opts:['Les lignes 4 et 5','Les lignes 3 et 4','Les lignes 5 et 6','Seulement la ligne 4'],ex:'La limite est dans la ligne 4 (masse − '+lim+' → masse − '+lim2+') et le prix dans la ligne 5 (× '+fmt(pk)+' → × '+fmt(pk2)+') : <b>lignes 4 et 5</b>.'})]}},
+ function(){ // Nouvelle-Calédonie 2025 (logo alvéole) et Polynésie 2025 : quel programme trace la figure ?
+  var F=pick([[3,'un triangle équilatéral',120],[4,'un carré',90],[6,'un hexagone régulier',60],[5,'un pentagone régulier',72]]),n=F[0],a=F[2],c=pick([50,80,100]);
+  var opts=['répéter '+n+' fois [avancer de '+c+', tourner de '+a+' degrés]','répéter '+n+' fois [avancer de '+c+', tourner de '+(180-a)+' degrés]','répéter '+(n+1)+' fois [avancer de '+c+', tourner de '+a+' degrés]','répéter '+n+' fois [avancer de '+c+', tourner de 90 degrés]'];
+  if(a===90){opts[1]='répéter '+n+' fois [avancer de '+c+', tourner de 60 degrés]';opts[3]='répéter '+n+' fois [tourner de '+a+' degrés]'}
+  return {titre:'Quel programme ?',intro:'On veut tracer <b>'+F[1]+'</b> de côté '+c+' pas avec le lutin.',qs:[
+   QQ({q:'Quel programme convient ?',opts:opts,ex:'Pour fermer la figure, le lutin fait un tour complet : il tourne '+n+' fois du même angle, donc de 360 ÷ '+n+' = <b>'+a+'°</b> à chaque sommet.<br>Programme : <b>'+opts[0]+'</b>.'}),
+   QN({q:'Quelle est la longueur totale tracée, en pas ?',val:n*c,ex:n+' côtés de '+c+' pas : '+n+' × '+c+' = <b>'+n*c+' pas</b>'}),
+   QN({q:'Si on choisit au hasard l\'un des 4 programmes proposés, quelle est la probabilité de NE PAS choisir le bon ?',val:0.75,a:frs(3,4),hint:'Utilise la touche fraction',ex:'1 bon programme sur 4 : p(bon) = '+fr(1,4)+'.<br>p(pas le bon) = 1 − '+fr(1,4)+' = <b>'+fr(3,4)+'</b>'})]}}
+]});
 
 // ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
 var PRO=/[?&]serie=pro/.test(location.search),KP=PRO?'pro-':'',SPRO=PRO?' (pro)':'',SPH=PRO?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#6a1b9a;color:#fff;border-radius:999px;padding:3px 10px">série pro</span>':' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#1565c0;color:#fff;border-radius:999px;padding:3px 10px">série générale</span>';
