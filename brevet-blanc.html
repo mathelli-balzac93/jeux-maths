@@ -2,69 +2,7 @@
 <html lang="fr">
 <head><script>/* affiche les erreurs à l'écran (diagnostic vieux iPhone) */(function(){function show(m){try{var d=document.getElementById('jm-err');if(!d){d=document.createElement('div');d.id='jm-err';d.style.cssText='position:fixed;left:8px;right:8px;top:40px;z-index:999999;background:#fff;color:#b00020;font:14px/1.4 Arial,sans-serif;padding:12px;border-radius:10px;white-space:pre-wrap;word-break:break-word';(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+'Erreur : '+m}catch(e){}}window.addEventListener('error',function(e){show((e.message||'')+' ('+(e.filename||'').split('/').pop()+':'+(e.lineno||'')+':'+(e.colno||'')+')')});window.addEventListener('unhandledrejection',function(e){show('promesse : '+(e.reason&&(e.reason.message||e.reason)))});window.__jmShow=show})();</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f3c88">
-<title>Brevet blanc</title>
-<script src="scores.js"></script>
-<style>
-:root{--bg1:#1f3c88;--bg2:#0b1d4d;--ink:#14213d;--card:#fffaf0;--gold:#ffc93c;--ok:#2e7d32;--ko:#c62828;--muted:#5c677d}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;font-family:Fredoka,"Segoe UI",Arial,sans-serif;color:#fff;background:linear-gradient(160deg,var(--bg1),var(--bg2)) no-repeat;background-color:var(--bg2);min-height:100%}
-button,select{font:inherit}
-html{background:var(--bg2);min-height:100%}
-#app{max-width:640px;margin:0 auto;padding:max(14px,calc(env(safe-area-inset-top,0px) + 8px)) max(14px,env(safe-area-inset-right,0px)) max(40px,calc(env(safe-area-inset-bottom,0px) + 24px)) max(14px,env(safe-area-inset-left,0px))}
-h1{font-size:28px;margin:4px 0 2px}
-.sub{opacity:.8;margin:0 0 14px;font-size:15px}
-.back{background:none;border:0;color:#fff;opacity:.85;font-size:15px;padding:4px 0;cursor:pointer}
-.sec{font-weight:700;margin:16px 0 8px;font-size:15px;opacity:.85;text-transform:uppercase;letter-spacing:.04em}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chips button{border:0;border-radius:12px;padding:10px 18px;font-size:18px;font-weight:700;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
-.chips button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
-.cyc{display:block;width:100%;text-align:left;border:0;border-radius:16px;padding:12px 14px;margin:8px 0;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-.cyc b{font-size:17px}.cyc small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
-.cyc .th{font-size:14px;margin-top:4px;line-height:1.4}
-.cyc.now{outline:4px solid var(--gold)}
-.cyc.lock{opacity:.45;cursor:default}
-.tag{display:inline-block;background:var(--gold);color:var(--ink);border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
-.card{background:var(--card);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
-.big{display:block;width:100%;border:0;border-radius:16px;padding:14px;font-size:19px;font-weight:700;background:var(--gold);color:var(--ink);cursor:pointer;margin:10px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-.big.alt{background:rgba(255,255,255,.16);color:#fff}
-.big small{display:block;font-size:13px;font-weight:500;opacity:.8}
-select{padding:8px 10px;border-radius:10px;border:0;font-size:16px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-.pill{background:rgba(255,255,255,.16);border-radius:12px;padding:6px 12px;font-weight:700}
-.quit{border:0;border-radius:12px;padding:6px 12px;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
-.timer{height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin:6px 0 12px}
-.timer i{display:block;height:100%;background:var(--gold);width:100%}
-.qth{font-size:14px;color:var(--muted);margin-bottom:6px}
-.qq{font-size:26px;font-weight:600;line-height:1.35;min-height:70px;display:flex;align-items:center;justify-content:center;text-align:center}
-.ans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.ans button{border:0;border-radius:16px;padding:16px 8px;font-size:21px;font-weight:700;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25);min-height:66px}
-.ans button.ok{background:#66bb6a;color:#fff}.ans button.ko{background:#ef5350;color:#fff}
-.ans button:disabled{cursor:default}
-.fb{margin-top:12px;text-align:center;font-weight:700;font-size:18px;min-height:26px}
-.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .12em;line-height:1.05}
-.fr>span:first-child{border-bottom:.07em solid currentColor;padding:0 .12em}
-.fr>span{display:block;font-size:.85em}
-table.conv{border-collapse:collapse;margin:8px auto 0;font-size:13px;color:var(--ink)}
-table.conv th,table.conv td{border:1px solid #c9b38a;padding:3px 6px;min-width:30px;text-align:center}
-table.conv tr.sub th{font-weight:400;font-size:11px;color:var(--muted)}
-.res h2{margin:4px 0 6px}
-.score{font-size:54px;font-weight:800;color:var(--gold);line-height:1}
-.comp{display:flex;gap:10px;align-items:center;margin:12px 0;background:rgba(255,255,255,.12);border-radius:14px;padding:10px}
-.dot{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid #fff}
-.lst{list-style:none;padding:0;margin:8px 0}
-.lst li{background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;margin:6px 0;font-size:16px;line-height:1.4}
-.lst li .no{color:var(--ko);font-weight:700}.lst li .yes{color:var(--ok);font-weight:700}
-.thr{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.15);font-size:15px}
-.who{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;margin:0 0 12px;font-weight:600;font-size:15px}
-.who button{border:0;border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink);font:600 13px Fredoka,sans-serif;cursor:pointer;white-space:nowrap}
-.note{font-size:13px;opacity:.75;margin-top:14px;line-height:1.4}
-.ex{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;margin-top:10px;text-align:left;font-weight:400;font-size:17px;line-height:1.45}
-.ex b{font-weight:700}.exd>div{margin:4px 0 0 10px}.exm{margin-top:8px}.exp{margin-top:8px;color:#b45309;font-weight:600}
-details.cx{margin-top:6px}details.cx summary{cursor:pointer;font-weight:600;color:var(--ink);opacity:.8}
-
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>*{touch-action:manipulation}
 .qq{font-size:21px;font-weight:500;line-height:1.45;min-height:0;display:block;text-align:left}
 .qq small{font-size:15px;color:var(--muted)}
 .figw{text-align:center;margin-top:10px}.figw svg{max-width:100%;height:auto}.figw.sm svg{max-width:220px}
@@ -98,6 +36,7 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area
 table.tb{font-size:15px;border-collapse:collapse;margin:8px 0}
 table.tb td,table.tb th{padding:4px 7px;border:1.5px solid #14213d;background:#fff;text-align:center}
 table.tb th{background:#f3ead6;font-weight:600}
+*{touch-action:manipulation}
 .enon h2{margin:0 0 6px;font-size:22px}.enon .intro{font-size:18px;line-height:1.5}
 .sq{background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px;margin:12px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .sq.cur{outline:3px solid var(--gold)}
@@ -1119,10 +1058,10 @@ var BZ=(()=>{let d=null,t=null,css=false;
 // ===== Automatismes – série professionnelle (inspirés des sujets pro 2026 : Polynésie, Métropole, Antilles-Guyane) =====
 function svgGraphe(k,typ){ // petit repère avec une droite ou une courbe ; typ : 'prop','aff','dec','courbe'
   var o=Lg(10,60,110,60,{w:1.5})+Lg(60,10,60,110,{w:1.5}),f;
-  if(typ==='prop')f=[[15,105],[105,15]];else if(typ==='aff')f=[[15,85],[105,-5]];else if(typ==='dec')f=[[15,15],[105,105]].map(function(p){return [p[0],p[1]+20]});
+  if(typ==='prop')f=[[15,105],[105,15]];else if(typ==='aff')f=[[15,70],[105,10]];else if(typ==='dec')f=[[15,15],[105,105]].map(function(p){return [p[0],p[1]+20]});
   if(typ==='courbe'){o+='<path d="M15,100 Q60,-40 105,100" fill="none" stroke="#c2185b" stroke-width="3"/>'}
-  else{if(typ==='dec')o+=Lg(15,20,105,95,{c:'#c2185b',w:3});else o+=Lg(f[0][0],f[0][1],f[1][0],f[1][1],{c:'#c2185b',w:3})}
-  return '<g transform="translate('+(k%2)*130+','+Math.floor(k/2)*135+')"><rect x="0" y="0" width="120" height="120" rx="8" fill="#fff" stroke="#bbb"/>'+o+T(60,128,'Situation '+(k+1),{s:13,b:1})+'</g>'}
+  else{if(typ==='dec')o+=Lg(15,12,105,52,{c:'#c2185b',w:3});else o+=Lg(f[0][0],f[0][1],f[1][0],f[1][1],{c:'#c2185b',w:3})}
+  return '<g transform="translate('+(k%2)*130+','+Math.floor(k/2)*135+')"><rect x="0" y="0" width="120" height="120" rx="8" fill="#fff" stroke="#bbb"/><g clip-path="inset(0)">'+o+'</g>'+T(60,128,'Situation '+(k+1),{s:13,b:1})+'</g>'}
 var THP=[
 {id:'nb',nom:'Nombres et calculs',ic:'🔢',gens:[
  function(){ // écriture scientifique d'un petit nombre (Polynésie pro 2026)
@@ -1278,7 +1217,7 @@ var EXP=[
   var M=['Jan.','Fév.','Mars','Avril','Mai','Juin'],ctx=pick([['La récolte de coprah (en tonnes)','t'],['La collecte de déchets recyclés (en tonnes)','t'],['La production de miel (en kg)','kg']]),y1=pick([2000,2010,2015]),y2=y1+R(5,10);
   var A=M.map(function(){return R(40,250)}),B=M.map(function(){return R(60,300)});var tA=A.reduce(function(s,x){return s+x},0),tB=B.reduce(function(s,x){return s+x},0);if(tB<=tA)return null;
   var ev=100*(tB-tA)/tA,evA=arr(ev,1),vrai=Math.random()<.6,annonce=vrai?evA:arr(ev+pick([-6,-4,4,6]),1);
-  var tab='<table class="tb"><tr><th>Mois</th>'+M.map(function(m){return '<th>'+m+'</th>'}).join('')+'<th>Total</th></tr><tr><th>'+y1+'</th>'+A.map(function(x){return '<td>'+x+'</td>'}).join('')+'<td>'+tA+'</td></tr><tr><th>'+y2+'</th>'+B.map(function(x){return '<td>'+x+'</td>'}).join('')+'<td>'+tB+'</td></tr></table>';
+  var tab='<table class="tb"><tr><th>Mois</th><th>'+y1+'</th><th>'+y2+'</th></tr>'+M.map(function(m,i){return '<tr><th>'+m+'</th><td>'+A[i]+'</td><td>'+B[i]+'</td></tr>'}).join('')+'<tr><th>Total</th><td><b>'+tA+'</b></td><td><b>'+tB+'</b></td></tr></table>';
   var mx=Math.max.apply(null,A),mn=Math.min.apply(null,A),moy=tB/6;
   return {titre:'Comparer deux années',intro:ctx[0]+' sur six mois, en '+y1+' et en '+y2+' :'+tab,qs:[
    QN({q:'Calculer l\'étendue de la série pour l\'année '+y1+'.',val:mx-mn,unit:ctx[1],ex:'Étendue = plus grande valeur − plus petite valeur = '+mx+' − '+mn+' = <b>'+(mx-mn)+' '+ctx[1]+'</b>.'}),
@@ -1469,12 +1408,12 @@ EXP.push({id:'fact',nom:'Factures et tableur',ic:'🧾',gens:[
 // --- Nouveau thème : programmes (Scratch) ---
 EXP.push({id:'algo',nom:'Programmes',ic:'💻',gens:[
  function(){ // Métropole juin 2025 (surcoût bagage) et sept. 2025 (commande de panneaux)
-  var lim=pick([15,20,23]),pk=pick([10.7,12.3,8.5,15]),m=rnd(lim+pick([1.5,2,2.5,3,4])),x=rnd(m-lim),res=rnd(x*pk),lim2=lim===23?15:23,pk2=pick([9.5,10.7,11]);
-  var prog='<div class="prog">1 quand le drapeau est cliqué<br>2 demander « Masse de la valise ? »<br>3 mettre masse à réponse<br>4 mettre x à masse − '+lim+'<br>5 mettre résultat à x * '+fmt(pk)+'<br>6 dire « Surcoût : » et résultat</div>';
+  var lim=pick([15,20,23]),pk=pick([10.7,12.3,8.5,9.5]),m=rnd(lim+pick([1.5,2,2.5,3,4])),x=rnd(m-lim),res=rnd(x*pk),lim2=lim===23?15:23,pk2=pick([9.5,10.7,11]);
+  var prog='<div class="prog">1 quand le drapeau est cliqué<br>2 demander « Masse de la valise ? »<br>3 mettre masse à réponse<br>4 mettre n à masse − '+lim+'<br>5 mettre résultat à n × '+fmt(pk)+'<br>6 dire « Surcoût : » et résultat</div>';
   return {titre:'Le surcoût des bagages',intro:'Une compagnie aérienne fait payer les kilogrammes au-delà de '+lim+' kg. Voici son programme :'+prog,qs:[
    QN({q:'D\'après le programme, combien coûte un kilogramme supplémentaire ?',val:pk,unit:'€',ex:'Ligne 5 : on multiplie les kilos en trop par <b>'+fmt(pk)+'</b> : c\'est le prix d\'un kilo supplémentaire, en €.'}),
    QQ({q:'Que calcule la ligne 4 ?',opts:['La masse en trop','Le prix à payer','La masse de la valise','Le prix d\'un kilogramme'],ex:'masse − '+lim+' : c\'est ce qui dépasse '+lim+' kg, donc <b>la masse en trop</b>.'}),
-   QN({q:'Quel montant affiche le programme pour une valise de '+fmt(m)+' kg ?',val:res,tol:0.005,unit:'€',ex:'x = '+fmt(m)+' − '+lim+' = '+fmt(x)+'<br>résultat = '+fmt(x)+' × '+fmt(pk)+' = <b>'+fmt(res)+' €</b>'}),
+   QN({q:'Quel montant affiche le programme pour une valise de '+fmt(m)+' kg ?',val:res,tol:0.005,unit:'€',ex:'n = '+fmt(m)+' − '+lim+' = '+fmt(x)+'<br>résultat = '+fmt(x)+' × '+fmt(pk)+' = <b>'+fmt(res)+' €</b>'}),
    QQ({q:'Pour une autre compagnie, la limite est '+lim2+' kg et le kilo supplémentaire coûte '+fmt(pk2)+' €. Quelles lignes faut-il modifier ?',opts:['Les lignes 4 et 5','Les lignes 3 et 4','Les lignes 5 et 6','Seulement la ligne 4'],ex:'La limite est dans la ligne 4 (masse − '+lim+' → masse − '+lim2+') et le prix dans la ligne 5 (× '+fmt(pk)+' → × '+fmt(pk2)+') : <b>lignes 4 et 5</b>.'})]}},
  function(){ // Nouvelle-Calédonie 2025 (logo alvéole) et Polynésie 2025 : quel programme trace la figure ?
   var F=pick([[3,'un triangle équilatéral',120],[4,'un carré',90],[6,'un hexagone régulier',60],[5,'un pentagone régulier',72]]),n=F[0],a=F[2],c=pick([50,80,100]);
