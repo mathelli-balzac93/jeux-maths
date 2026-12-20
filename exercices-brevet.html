@@ -95,6 +95,9 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area
 .fr.fin>span.vide{min-height:1em;outline:1.5px dashed #b9ab8c;outline-offset:-2px;border-radius:4px}.fr.fin>span.vide.on{outline:0}
 .ans{grid-template-columns:repeat(2,minmax(0,1fr))}.ans button{min-width:0;overflow-wrap:anywhere}.ans.one{grid-template-columns:1fr}
 .brouil{background:#fff8e1;color:#4e342e;border-left:6px solid #ffb300;border-radius:12px;padding:10px 14px;margin:12px 0;font-size:16px;line-height:1.45}
+table.tb{font-size:15px;border-collapse:collapse;margin:8px 0}
+table.tb td,table.tb th{padding:4px 7px;border:1.5px solid #14213d;background:#fff;text-align:center}
+table.tb th{background:#f3ead6;font-weight:600}
 .enon h2{margin:0 0 6px;font-size:22px}.enon .intro{font-size:18px;line-height:1.5}
 .sq{background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px;margin:12px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .sq.cur{outline:3px solid var(--gold)}
@@ -118,6 +121,10 @@ table.tab{font-size:15px;border-collapse:collapse;margin:8px 0;display:block;ove
 .progs{display:flex;flex-wrap:wrap;gap:2px 16px}.progs>div{flex:1 1 150px}.progs b{font-size:15px}
 .ans button:has(br){text-align:left;font-weight:500;font-size:16px;line-height:1.45;padding:10px 12px}
 .sb .c-ctl>.in{border-left-color:#ffab19}.sb .c-ctl>.lf{background:#ffab19}
+table.tb{font-size:15px;border-collapse:collapse;margin:8px 0;display:block;overflow-x:auto}
+table.tb td,table.tb th{padding:4px 7px;min-width:0;font-size:15px;border:1.5px solid #14213d;background:#fff;text-align:center}
+table.tb th{background:#f3ead6;font-weight:600;white-space:nowrap}
+.novx.tf{font-family:Arial,sans-serif;font-style:normal}
 </style>
 </head>
 <body>
@@ -934,9 +941,9 @@ THX('arith').gens.push(
 // --- Tableur : quelle formule ? (Amérique du Nord, Polynésie, Antilles, Asie 2026 ; Métropole sept. 2026) ---
 THX('fct').gens.push(function(){
   var t=pick(['aff','aff','prod','car']),a=R(2,9),b=R(1,12),p=R(1,6),q=R(1,6),f,ex,fx,F,bad;
-  if(t==='aff'){fx=a+'x '+(b>0?'+ '+b:'− '+(-b));f=function(x){return a*x+b};F=function(c){return '='+a+'*'+c+'+'+b}}
-  else if(t==='prod'){fx='(x + '+p+')(x − '+q+')';f=function(x){return (x+p)*(x-q)};F=function(c){return '=('+c+'+'+p+')*('+c+'-'+q+')'}}
-  else {fx=a+'x² + '+b+'x';f=function(x){return a*x*x+b*x};F=function(c){return '='+a+'*'+c+'*'+c+'+'+b+'*'+c}}
+  if(t==='aff'){fx=a+'x '+(b>0?'+ '+b:'− '+(-b));f=function(x){return a*x+b};F=function(c){return '<span class="novx tf">='+a+'*'+c+'+'+b+'</span>'}}
+  else if(t==='prod'){fx='(x + '+p+')(x − '+q+')';f=function(x){return (x+p)*(x-q)};F=function(c){return '<span class="novx tf">=('+c+'+'+p+')*('+c+'-'+q+')</span>'}}
+  else {fx=a+'x² + '+b+'x';f=function(x){return a*x*x+b*x};F=function(c){return '<span class="novx tf">='+a+'*'+c+'*'+c+'+'+b+'*'+c+'</span>'}}
   var X=[0,1,2,3,4,5,6],col='BCDEFGH',k=R(2,6),tab='<table class="tb"><tr><th></th>'+'ABCDEFGH'.split('').map(function(c){return '<th>'+c+'</th>'}).join('')+'</tr><tr><th>1</th><td>x</td>'+X.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr><tr><th>2</th><td>f(x)</td>'+X.map(function(x,i){return '<td>'+(i===0?'':'')+'</td>'}).join('')+'</tr></table>';
   var why={x:F('x')+' : le tableur ne connaît pas « x », il faut lui donner une cellule.',z:F('0')+' : donne le bon résultat en B2, mais reste le même quand on recopie.',c:F('B2')+' : la cellule B2 utiliserait sa propre valeur (référence circulaire).',a:F('A1')+' : A1 contient le texte « x », pas un nombre.'},cod={x:F('x'),z:F('0'),c:F('B2'),a:F('A1')},ch=['x','z','c','a'].sort(function(){return Math.random()-.5}).slice(0,3);
   return {titre:'Le tableur',intro:'On considère la fonction f définie par f(x) = '+fx+'.<br>On veut calculer les images de 0 à 6 avec un tableur. On écrit une formule dans la cellule B2, puis on la recopie vers la droite.'+tab,qs:[
@@ -945,6 +952,25 @@ THX('fct').gens.push(function(){
      '<div class="exp">'+ch.map(function(c){return why[c]}).join('<br>')+'</div>'}),
    QN({q:'Quel nombre s\'affiche dans la cellule '+col[k]+'2 ?',val:f(X[k]),ex:col[k]+'1 contient '+X[k]+', donc '+col[k]+'2 affiche f('+X[k]+') = '+(t==='aff'?a+' × '+X[k]+' + '+b:t==='prod'?'('+X[k]+' + '+p+') × ('+X[k]+' − '+q+') = '+(X[k]+p)+' × '+sgn(X[k]-q):a+' × '+X[k]+'² + '+b+' × '+X[k])+' = <b>'+fmt(f(X[k]))+'</b>'}),
    QQ({q:'Quelle formule écrire en I2 pour calculer la somme des cellules B2 à H2 ?',opts:['=SOMME(B2:H2)','=SOMME(B1:H1)','=B2+H2','=MOYENNE(B2:H2)'],ex:'On additionne toute la plage de B2 à H2 : <b>=SOMME(B2:H2)</b>.<div class="exp">=B2+H2 n\'additionne que deux cellules ; B1:H1 contient les valeurs de x, pas les images.</div>'})]}});
+// ===== Question « tableur » ajoutée dans certains exercices (comme dans les sujets 2026) =====
+function exprTab(expr,cell){ // « 3x² − 2(x + 1) » -> « 3*A2^2-2*(A2+1) »
+  var s=String(expr).replace(/<sup>([^<]*)<\/sup>/g,'^$1').replace(/<[^>]+>/g,'').replace(/[fgh]\(x\)\s*=\s*/,'').replace(/\s+/g,'').replace(/−/g,'-').replace(/×/g,'*').replace(/²/g,'^2');
+  if(/[^0-9x+\-*\/(),^.]/.test(s))return null;
+  s=s.replace(/(\d|\))(?=[x(])/g,'$1*').replace(/x(?=[\d(x])/g,'x*').replace(/\)(?=\d)/g,')*');
+  return '='+s.replace(/x/g,cell)}
+function tabQ(expr){
+  var F=function(c){var r=exprTab(expr,c);return r&&'<span class="novx tf">'+r+'</span>'};if(!F('A2'))return null;
+  var why={x:[F('x'),'le tableur ne connaît pas « x » : il faut indiquer la cellule où se trouve le nombre.'],n:[F('3'),'donne le bon résultat pour une seule valeur, mais ne change pas quand on recopie la formule vers le bas.'],c:[F('B2'),'la cellule B2 utiliserait sa propre valeur (référence circulaire).'],t:[F('A1'),'A1 contient le titre de la colonne, pas un nombre.']},ch=['x','n','c','t'].sort(function(){return Math.random()-.5}).slice(0,3);
+  return QQ({q:'On veut faire ce calcul avec un tableur : les nombres de départ sont dans la colonne A, à partir de A2 (A1 contient le titre « x »). Quelle formule écrire en B2 pour la recopier ensuite vers le bas ?',
+   opts:[F('A2')].concat(ch.map(function(k){return why[k][0]})),
+   ex:'Le nombre de départ est dans la cellule <b>A2</b> : on remplace x par A2 et on écrit les multiplications avec * : <b>'+F('A2')+'</b>. Recopiée vers le bas, elle devient '+F('A3')+', '+F('A4')+'…<div class="exp">'+ch.map(function(k){return why[k][0]+' : '+why[k][1]}).join('<br>')+'</div>'})}
+function tabStat(){var c=pick([['la moyenne','=MOYENNE(B2:K2)','=MOYENNE(B2:K2)'],['l\'étendue','=MAX(B2:K2)-MIN(B2:K2)'],['l\'effectif total','=SOMME(B2:K2)']]),o=[c[1],'=SOMME(B2:K2)','=MOYENNE(B2:K2)','=MAX(B2:K2)-MIN(B2:K2)','=B2+K2','=MOYENNE(B1:K1)'].filter(function(v,i,s){return s.indexOf(v)===i&&(i===0||v!==c[1])}).slice(0,4);
+  var W={'=SOMME(B2:K2)':'additionne toutes les valeurs (le total)','=MOYENNE(B2:K2)':'calcule la moyenne','=MAX(B2:K2)-MIN(B2:K2)':'plus grande valeur moins plus petite : l\'étendue','=B2+K2':'n\'additionne que deux cellules','=MOYENNE(B1:K1)':'utilise la ligne 1 (les titres), pas les valeurs'};
+  return QQ({q:'On saisit les valeurs de cette série dans les cellules B2 à K2 d\'un tableur. Quelle formule donne '+c[0]+' ?',opts:o,ex:'<b>'+c[1]+'</b> : '+W[c[1]]+'.<div class="exp">'+o.slice(1).map(function(v){return v+' : '+W[v]}).join('<br>')+'</div>'})}
+['prog','fct','stat'].forEach(function(id){var t=THX(id);t.gens=t.gens.map(function(g){return function(){var e=g();if(!e||Math.random()<.4)return e;
+  if(e.qs.some(function(q){return /tableur|formule/.test(q.q)}))return e;
+  var add=null;if(id==='stat')add=tabStat();else{for(var i=0;i<e.qs.length;i++){var q=e.qs[i];if(q.type==='qcm'&&/expression|fonction/i.test(q.q)&&/x/.test(q.a)&&!/=\s*0/.test(q.a)){add=tabQ(q.a);if(add){e.qs.splice(i+1,0,add);return e}}}return e}
+  if(add)e.qs.push(add);return e}})});
 
 // ===== thème Scratch : blocs dessinés en HTML =====
 function sv(x){return '<span class="sv">'+x+'</span>'}
