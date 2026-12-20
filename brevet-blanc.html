@@ -1329,7 +1329,7 @@ function fin(quit){var G=B;if(!G)return;stopTick();B=null;window.scrollTo(0,0);
   var p2=s2*14/12,sur=G.p1&&G.p2?20:G.p1?6:14,tot=G.p1&&G.p2?arr05(p1+p2):G.p1?arr05(p1):arr05(p2),note=G.p1&&G.p2?tot:null;
   var pct=Math.round(100*tot/sur),COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']],comp=COMPL.filter(function(x){return pct>=x[0]})[0];
   var okT=ok1+ok2,nT=(G.p1?G.p1.L.length:0)+n2;
-  if(window.JeuxScores&&nT)try{window.JeuxScores.envoyerScore((G.p1&&G.p2?'Brevet blanc':G.p1?'Brevet blanc (partie 1)':'Brevet blanc (partie 2)')+SPRO,okT,(Date.now()-G.t0)/1000,{bonnes:okT,questions:nT,reussite:pct,niveau:String(tot).replace('.',',')+'/'+sur,abandon:0})}catch(er){}
+  if(window.JeuxScores&&nT)try{window.JeuxScores.envoyerScore((G.p1&&G.p2?'Brevet blanc':G.p1?'Brevet blanc (partie 1)':'Brevet blanc (partie 2)')+SPRO,okT,(Date.now()-G.t0)/1000,{bonnes:okT,questions:nT,reussite:pct,niveau:tot,abandon:0})}catch(er){}
   if(note!=null&&note>LS.get(KP+'bb-best',-1))LS.set(KP+'bb-best',note);
   try{BZ(pct>=50,pct>=85?'Mention très bien en vue ! 🎓':pct>=60?'Beau brevet blanc !':pct>=40?'C\'est un début, on continue !':'On va s\'entraîner ensemble 💪')}catch(er){}
   var li=function(q,i){return '<li><div class="lh">'+(q.ok?'✅':'❌')+' <b>Question '+(i+1)+'</b></div><div>'+q.q+'</div>'+(q.fig?'<div class="figw">'+q.fig+'</div>':'')+'Ta réponse : <span class="'+(q.ok?'yes':'no')+'">'+repTxt(q)+'</span>'+(q.ok?'':' · Bonne réponse : <span class="yes">'+q.a+'</span>')+'<details class="cx"><summary>Correction rédigée</summary><div class="ex">'+q.ex+'</div></details></li>'};
@@ -1343,6 +1343,15 @@ function fin(quit){var G=B;if(!G)return;stopTick();B=null;window.scrollTo(0,0);
    '<button class="big" id="re">'+(G.mode==='tout'?'Un nouveau brevet blanc':'Recommencer')+'</button><button class="big alt" id="mn">Retour</button></div>';
   $('#app').innerHTML=h;$('#re').onclick=function(){demarrer(G.mode)};$('#mn').onclick=menu}
 document.addEventListener('visibilitychange',function(){});
+
+// ===== Records récupérés depuis le Google Sheet (après réinstallation) =====
+var MENU_HTML=null;(function(){var _m=menu;menu=function(){_m.apply(this,arguments);try{MENU_HTML=document.getElementById('app').innerHTML}catch(e){}}})();
+function restoreRec(){var S=window.JeuxScores,H=S&&S.historique&&S.historique();if(!H)return false;var up=false;
+ function put(k,t,i){if(t&&t[i]>=0&&t[i]>LS.get(k,-1)){LS.set(k,t[i]);up=true}}
+ put(KP+'bb-best',H['Brevet blanc'+SPRO],3);
+ return up}
+try{restoreRec()}catch(e){}
+window.addEventListener('jm-historique',function(){try{if(restoreRec()&&MENU_HTML!==null&&document.getElementById('app').innerHTML===MENU_HTML)menu()}catch(e){}});
 menu();
 
 </script>

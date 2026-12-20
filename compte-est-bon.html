@@ -170,12 +170,21 @@ function finManche(exact){if(G.fini)return;G.fini=true;clearInterval(tick);var b
    '<button class="big" id="nx">'+(G.tour<TOURS-1?'Tirage suivant':'Voir le résultat')+'</button></div>';
   $('#nx').onclick=function(){G.tour++;if(G.tour<TOURS)manche();else finPartie(false)}}
 function finPartie(quit){clearInterval(tick);if(!G)return;var g=G;G=null;var key='ceb-best-'+g.k;var rec=!quit&&g.pts>LS.get(key,-1);if(rec)LS.set(key,g.pts);
-  if(window.JeuxScores&&g.hist.length)try{window.JeuxScores.envoyerScore('Le compte est bon ('+g.niv.nom+')',g.exacts,(Date.now()-g.t0)/1000,{bonnes:g.exacts,questions:g.hist.length,reussite:Math.round(100*g.exacts/g.hist.length),niveau:'',abandon:quit?1:0})}catch(e){}
+  if(window.JeuxScores&&g.hist.length)try{window.JeuxScores.envoyerScore('Le compte est bon ('+g.niv.nom+')',g.exacts,(Date.now()-g.t0)/1000,{bonnes:g.exacts,questions:g.hist.length,reussite:Math.round(100*g.exacts/g.hist.length),niveau:g.pts,abandon:quit?1:0})}catch(e){}
   if(!quit&&g.hist.length)setTimeout(function(){var n=g.exacts,L=rec?['Nouveau record{p} ! 🏆','Record pulvérisé !']:n>=5?['5 sur 5 ! Légendaire{p} 👑','Carton plein !']:n>=3?['Grosse partie{p} !','Tu m’as impressionné !']:n>=1?['Pas mal{p}, on vise plus haut !','Une revanche ?']:['Tirages méchants aujourd’hui 😅','Allez, une autre{p} !'];var s=L[Math.floor(Math.random()*L.length)].replace('{p}','');try{BZ(n>=1||rec,s)}catch(er){}},300);
   $('#app').innerHTML='<div class="res"><h2>'+(quit?'Partie arrêtée':'Partie terminée')+'</h2><div class="sub">Niveau '+g.niv.nom+'</div><div class="score">'+g.pts+' pts</div><div class="sub">'+g.exacts+' compte'+(g.exacts>1?'s':'')+' exact'+(g.exacts>1?'s':'')+' sur '+g.hist.length+(rec?' · 🏆 nouveau record !':'')+'</div>'+
    '<ul class="lst">'+g.hist.map(function(h,i){return '<li>'+(h.e===0?'✅':h.e<=10?'🟡':'❌')+' Tirage '+(i+1)+' : cible '+h.c+(h.e?' · trouvé '+h.b:'')+' · +'+h.p+' pts</li>'}).join('')+'</ul>'+
    '<button class="big" id="re">Rejouer</button><button class="big alt" id="mn">Changer de niveau</button></div>';
   $('#re').onclick=function(){partie(g.k)};$('#mn').onclick=menu}
+
+// ===== Records récupérés depuis le Google Sheet (après réinstallation) =====
+var MENU_HTML=null;(function(){var _m=menu;menu=function(){_m.apply(this,arguments);try{MENU_HTML=document.getElementById('app').innerHTML}catch(e){}}})();
+function restoreRec(){var S=window.JeuxScores,H=S&&S.historique&&S.historique();if(!H)return false;var up=false;
+ function put(k,t,i){if(t&&t[i]>=0&&t[i]>LS.get(k,-1)){LS.set(k,t[i]);up=true}}
+ Object.keys(NIV).forEach(function(k){put('ceb-best-'+k,H['Le compte est bon ('+NIV[k].nom+')'],3)});
+ return up}
+try{restoreRec()}catch(e){}
+window.addEventListener('jm-historique',function(){try{if(restoreRec()&&MENU_HTML!==null&&document.getElementById('app').innerHTML===MENU_HTML)menu()}catch(e){}});
 menu();
 
 </script>

@@ -93,6 +93,7 @@
           }
           const e = { prenom: r.prenom, nomFamille: r.nom, classe: classe, verifie: true };
           ecrire(CLE_ELEVE, e);
+          recupererRecords(e);
           fond.remove();
           fenetreOuverte = null;
           try { window.dispatchEvent(new Event('jm-eleve')); } catch (er) {}
@@ -116,6 +117,24 @@
       '<input name="' + nom + '" required maxlength="25" autocomplete="off" value="' +
       String(valeur || '').replace(/"/g, '&quot;') + '" style="' + styleChamp() + '"></label>';
   }
+
+  // ---------- Records : récupérés depuis le Google Sheet ----------
+  // Après une réinstallation (ou sur un nouveau téléphone), l'appli redemande les meilleurs scores
+  // de l'élève ; chaque page remet ensuite ses records à partir de cet historique.
+  const CLE_HIST = 'jm-historique';
+  async function recupererRecords(e) {
+    e = e || eleve();
+    if (!e || !navigator.onLine || URL_SCRIPT.indexOf('http') !== 0) return;
+    try {
+      const q = '?records=1&classe=' + encodeURIComponent(e.classe) + '&nom=' + encodeURIComponent(e.nomFamille) +
+        '&prenom=' + encodeURIComponent(e.prenom);
+      const r = await (await fetch(URL_SCRIPT + q)).json();
+      if (!r || !r.h) return;
+      ecrire(CLE_HIST, { t: Date.now(), h: r.h });
+      try { window.dispatchEvent(new Event('jm-historique')); } catch (er) {}
+    } catch (er) {}
+  }
+  function historique() { const x = lire(CLE_HIST, null); return x && x.h ? x.h : null; }
 
   // ---------- Envoi des scores ----------
   let envoiEnCours = false;
@@ -175,10 +194,11 @@
   function demarrer() {
     if (!eleve() && !estInvite()) demanderEleve();
     viderFile();
+    if (eleve() && !lire(CLE_HIST, null)) recupererRecords();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
   else demarrer();
   window.addEventListener('online', viderFile);
 
-  window.JeuxScores = { envoyerScore: envoyerScore, changerEleve: demanderEleve, eleve: eleve, estInvite: estInvite };
+  window.JeuxScores = { envoyerScore: envoyerScore, changerEleve: demanderEleve, eleve: eleve, estInvite: estInvite, historique: historique };
 })();

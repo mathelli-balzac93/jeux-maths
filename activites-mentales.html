@@ -556,6 +556,13 @@ function fin(quit){clearInterval(tick);const G=Q;if(!G)return;Q=null;const n=G.n
   ${G.errs.length?`<div class="sec">À revoir</div><ul class="lst">${G.errs.map(e=>`<li>${rich(e.q)}<br>Ta réponse : <span class="no">${e.v==null?'pas de réponse':rich(e.v)}</span> · Bonne réponse : <span class="yes">${rich(e.a)}</span>${(()=>{const h=EX.html(e.th,e.q,e.a);return h?`<details class="cx"><summary>Voir la correction</summary>${h}</details>`:''})()}</li>`).join('')}</ul>`:''}
   <button class="big" id="re">Rejouer</button><button class="big alt" id="mn">Autres séries</button></div>`;
   $('#re').onclick=()=>jouer(G.niv,G.i,G.k);$('#mn').onclick=()=>serieMenu(G.niv,G.i)}
+// ===== Records récupérés depuis le Google Sheet (après réinstallation) =====
+var MENU_HTML=null;(function(){var _m=menu;menu=function(){_m.apply(this,arguments);try{MENU_HTML=document.getElementById('app').innerHTML}catch(e){}}})();
+function restoreRec(){var S=window.JeuxScores,H=S&&S.historique&&S.historique();if(!H)return false;var up=false;
+ Object.keys(H).forEach(function(j){var m=/^Activité mentale (\S+) (\S+)$/.exec(j),t=H[j];if(m&&t[1]>=0){var k='am-best-'+m[1]+'-'+m[2];if(t[1]>LS.get(k,-1)){LS.set(k,t[1]);up=true}}});
+ return up}
+try{restoreRec()}catch(e){}
+window.addEventListener('jm-historique',function(){try{if(restoreRec()&&MENU_HTML!==null&&document.getElementById('app').innerHTML===MENU_HTML)menu()}catch(e){}});
 menu();
 </script>
 <!--VX--><style>.vx{font-family:"Times New Roman",Times,"Nimbus Roman",serif;font-style:italic;font-size:1.15em;line-height:1;padding:0 .03em}</style>

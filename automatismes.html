@@ -602,6 +602,15 @@ function terminer(quit,temps){clearInterval(tick);document.onkeydown=null;var G=
    '<button class="big" id="re">'+(G.mode==='sujet'?'Nouveau sujet':'Rejouer ce thème')+'</button><button class="big alt" id="mn">Menu des automatismes</button></div>';
   window.scrollTo(0,0);
   $('#re').onclick=function(){G.mode==='sujet'?lancerSujet():lancerTheme(G.ti)};$('#mn').onclick=menu}
+
+// ===== Records récupérés depuis le Google Sheet (après réinstallation) =====
+var MENU_HTML=null;(function(){var _m=menu;menu=function(){_m.apply(this,arguments);try{MENU_HTML=document.getElementById('app').innerHTML}catch(e){}}})();
+function restoreRec(){var S=window.JeuxScores,H=S&&S.historique&&S.historique();if(!H)return false;var up=false;
+ function put(k,t,i){if(t&&t[i]>=0&&t[i]>LS.get(k,-1)){LS.set(k,t[i]);up=true}}
+ put(KP+'au-best-sujet',H['Automatismes brevet'+SPRO],1);TH.forEach(function(x){put(KP+'au-best-'+x.id,H['Automatismes - '+x.nom+SPRO],1)});
+ return up}
+try{restoreRec()}catch(e){}
+window.addEventListener('jm-historique',function(){try{if(restoreRec()&&MENU_HTML!==null&&document.getElementById('app').innerHTML===MENU_HTML)menu()}catch(e){}});
 menu();
 
 </script>
