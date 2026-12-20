@@ -671,13 +671,6 @@ var EX=[
    QN({q:'Quel volume d\'eau (en L) contient l\'aquarium 2 ? Arrondir au dixième.',val:Vc,tol:0.051,a:fmt(arr(Vc,1))+' L',unit:'L',ex:'Rayon = '+d/2+' cm. V = π × '+d/2+'² × '+hc+' '+ap(Math.PI*d*d/4*hc,0)+' cm³ '+ap(Math.PI*d*d/4*hc/1000,2)+' L<br>Eau : '+fr(frac[0],frac[1])+' de ce volume ≈ <b>'+fmt(arr(Vc,1))+' L</b>'}),
    QQ({q:'Quel(s) aquarium(s) convien(nen)t ?',opts:ok1&&ok2?['Les deux','Aucun','Seulement le 1','Seulement le 2']:ok1?['Seulement le 1','Seulement le 2','Les deux','Aucun']:ok2?['Seulement le 2','Seulement le 1','Les deux','Aucun']:['Aucun','Les deux','Seulement le 1','Seulement le 2'],ex:'Il faut au moins '+need+' L : aquarium 1 '+ap(Vp,1)+' L, aquarium 2 '+ap(Vc,1)+' L.'}),
    QN({q:'Un poisson coûte '+pf+' € et l\'aquarium '+pa+' €. Le vendeur fait une remise de '+rem+' % sur le total. Combien paie-t-on ?',val:(pf+pa)*(1-rem/100),tol:0.005,unit:'€',ex:'Total : '+pf+' + '+pa+' = '+(pf+pa)+' €. Remise : '+(pf+pa)+' × '+fmt(rem/100)+' = '+fmt(rnd((pf+pa)*rem/100))+' €<br>À payer : '+(pf+pa)+' − '+fmt(rnd((pf+pa)*rem/100))+' = <b>'+fmt(rnd((pf+pa)*(1-rem/100)))+' €</b>'})]}},
- function(){ // Métropole pro 2026 : bassin cylindrique
-  var Rr=pick([5,6,7,8]),H=pick([2.5,2.8,3,2]),mg=pick([0.2,0.3,0.5]);var he=rnd(H-mg),V=Math.PI*Rr*Rr*he;var Vt=pick([300,400,500]),fr5=pick([[1,5],[1,4]]),ret=Vt*fr5[0]/fr5[1],deb=pick([4,5,8,10]);
-  return {titre:'Le bassin du zoo',intro:'Un bassin cylindrique a un rayon de '+Rr+' m et une hauteur de '+fmt(H)+' m. L\'eau arrive à '+fmt(mg)+' m du bord.<br>Rappel : V = π × R² × h.',qs:[
-   QN({q:'Quelle est la hauteur d\'eau dans le bassin ?',val:he,unit:'m',ex:fmt(H)+' − '+fmt(mg)+' = <b>'+fmt(he)+' m</b>'}),
-   QN({q:'Calculer le volume d\'eau, arrondi au m³.',val:V,tol:0.5,a:fmt(arr(V,0))+' m³',unit:'m³',ex:'V = π × '+Rr+'² × '+fmt(he)+' ≈ <b>'+fmt(arr(V,0))+' m³</b>'}),
-   QN({q:'On considère que le bassin contient '+Vt+' m³. Tous les 6 mois, on renouvelle '+fr(fr5[0],fr5[1])+' de l\'eau. Quel volume retire-t-on ?',val:ret,unit:'m³',ex:fr(fr5[0],fr5[1])+' × '+Vt+' = <b>'+fmt(ret)+' m³</b>'}),
-   QN({q:'On remplit avec un débit de '+deb+' m³ par heure. Combien d\'heures faut-il pour remettre ces '+fmt(ret)+' m³ ?',val:ret/deb,tol:0.05,unit:'h',ex:fmt(ret)+' ÷ '+deb+' = <b>'+fmt(rnd(ret/deb))+' h</b>'})]}},
  function(){ // Amérique du Nord 2025 : course
   var d=pick([13.5,12,10,15,9]),t=pick([75,80,70,60,90,54]);var v=d/(t/60);var v1=pick([12,15,10]),v2=v1-pick([2,3]);var t1=d/v1,t2=d/v2;var gap=d-v2*t1;
   return {titre:'La course',intro:'Malo court un parcours de '+fmt(d)+' km en '+t+' minutes. Louise court à '+v1+' km/h et Hillal à '+v2+' km/h sur le même parcours ; ils partent en même temps.',qs:[
@@ -999,6 +992,234 @@ var BZ=(()=>{let d=null,t=null,css=false;
     d.innerHTML=`<div class="bzb">${pick(ok?OK:KO).replace('{p}',Math.random()<.35?nomEl():'')}</div><div class="bzf">${bzSvg(ok)}</div>`;
     d.className=ok?'ok':'ko';void d.offsetWidth;d.className=(ok?'ok':'ko')+' on';
     clearTimeout(t);t=setTimeout(()=>{d.className=ok?'ok':'ko'},ok?1500:2600)}catch(e){}}})();
+// ===== Automatismes – série professionnelle (inspirés des sujets pro 2026 : Polynésie, Métropole, Antilles-Guyane) =====
+function svgGraphe(k,typ){ // petit repère avec une droite ou une courbe ; typ : 'prop','aff','dec','courbe'
+  var o=Lg(10,60,110,60,{w:1.5})+Lg(60,10,60,110,{w:1.5}),f;
+  if(typ==='prop')f=[[15,105],[105,15]];else if(typ==='aff')f=[[15,85],[105,-5]];else if(typ==='dec')f=[[15,15],[105,105]].map(function(p){return [p[0],p[1]+20]});
+  if(typ==='courbe'){o+='<path d="M15,100 Q60,-40 105,100" fill="none" stroke="#c2185b" stroke-width="3"/>'}
+  else{if(typ==='dec')o+=Lg(15,20,105,95,{c:'#c2185b',w:3});else o+=Lg(f[0][0],f[0][1],f[1][0],f[1][1],{c:'#c2185b',w:3})}
+  return '<g transform="translate('+(k%2)*130+','+Math.floor(k/2)*135+')"><rect x="0" y="0" width="120" height="120" rx="8" fill="#fff" stroke="#bbb"/>'+o+T(60,128,'Situation '+(k+1),{s:13,b:1})+'</g>'}
+var THP=[
+{id:'nb',nom:'Nombres et calculs',ic:'🔢',gens:[
+ function(){ // écriture scientifique d'un petit nombre (Polynésie pro 2026)
+  var a=R(11,99),b=R(1,9),m=String(a)+String(b),p=R(2,4),x=(+m)/Math.pow(10,p+2),mant=fmt(+m/100);
+  return QCM({q:'Quelle est l\'écriture scientifique de '+fmt(x)+' ?',opts:[mant+' × 10<sup>−'+p+'</sup>',fmt(+m/1000)+' × 10<sup>−'+(p-1)+'</sup>',mant+' × 10<sup>'+p+'</sup>',fmt(+m/10)+' × 10<sup>−'+(p+1)+'</sup>'],
+   ex:'L\'écriture scientifique est de la forme a × 10<sup>n</sup> avec <b>un seul chiffre non nul avant la virgule</b>.<br>'+fmt(x)+' = <b>'+mant+' × 10<sup>−'+p+'</sup></b> (on décale la virgule de '+p+' rangs vers la droite).'})},
+ function(){ // notation scientifique d'un grand nombre (Antilles pro 2026)
+  var a=R(11,99),p=R(4,7),x=a*Math.pow(10,p-1),mant=fmt(a/10);
+  return QCM({q:'Quelle est la notation scientifique de '+fmt(x)+' ?',opts:[mant+' × 10<sup>'+p+'</sup>',a+' × 10<sup>'+(p-1)+'</sup>',mant+' × 10<sup>'+(p-1)+'</sup>',mant+' × 10<sup>−'+p+'</sup>'],
+   ex:'On veut un seul chiffre non nul avant la virgule : '+fmt(x)+' = <b>'+mant+' × 10<sup>'+p+'</sup></b>.'})},
+ function(){ // puissance (Antilles pro 2026)
+  var a=R(2,5),b=R(2,6),n=R(3,5);if(a===b)return null;var rep=[];for(var i=0;i<n;i++)rep.push(b);
+  return QCM({q:'Quelle expression correspond à '+a+' × '+b+'<sup>'+n+'</sup> ?',opts:[a+' × '+rep.join(' × '),a+' × '+b+' × '+n,a+' × ('+rep.join(' + ')+')',a+' × '+n+' × '+n+' × '+n],
+   ex:b+'<sup>'+n+'</sup> = '+rep.join(' × ')+' ('+n+' facteurs égaux à '+b+').<br>Donc '+a+' × '+b+'<sup>'+n+'</sup> = <b>'+a+' × '+rep.join(' × ')+'</b>.'})},
+ function(){ // diviseurs (Métropole pro 2026)
+  var N=pick([12,15,18,20,21,24,28,30,35]),D=[];for(var i=2;i<N;i++)if(N%i===0)D.push(i);var d=pick(D),nd=[];for(var j=2;j<=N;j++)if(N%j&&nd.length<6)nd.push(j);var f=[];while(f.length<3){var x=pick(nd);if(f.indexOf(x)<0)f.push(x)}
+  return QCM({q:'Parmi ces nombres, lequel est un diviseur de '+N+' ?',opts:[String(d)].concat(f.map(String)),ex:N+' ÷ '+d+' = '+(N/d)+' : la division tombe juste, donc <b>'+d+'</b> est un diviseur de '+N+'.<br>Diviseurs de '+N+' : 1 ; '+D.join(' ; ')+' ; '+N+'.'})},
+ function(){ // fraction d'une quantité (Antilles pro 2026)
+  var c=pick([[2,'la moitié'],[3,'le tiers'],[4,'le quart'],[5,'le cinquième']]),N=c[0]*R(3,25);
+  return NUM({q:'Donner '+c[1]+' de '+N+'.',val:N/c[0],ex:'Prendre '+c[1]+', c\'est diviser par '+c[0]+' : '+N+' ÷ '+c[0]+' = <b>'+(N/c[0])+'</b>.'})},
+ function(){ // fraction -> pourcentage (Métropole pro 2026)
+  var c=pick([[1,2],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[1,10],[3,10],[7,10],[1,20],[3,20]]),p=100*c[0]/c[1];
+  return NUM({q:'Écrire la fraction '+fr(c[0],c[1])+' sous forme de pourcentage.',val:p,unit:'%',ex:fr(c[0],c[1])+' = '+fr(p,100)+' = <b>'+p+' %</b>'+(100%c[1]===0?'<br>(on multiplie le numérateur et le dénominateur par '+(100/c[1])+')':'')})}
+]},
+{id:'lit',nom:'Calcul littéral et équations',ic:'🔤',gens:[
+ function(){ // valeur d'une expression (Polynésie pro 2026)
+  var a=R(2,9),b=R(1,12),x=pick([1,2,3,0,-1,10]),L=pick(['A','B','E']);
+  return NUM({q:L+' = '+a+'x + '+b+'.<br>Calculer '+L+' pour x = '+fmt(x)+'.',val:a*x+b,ex:L+' = '+a+' × '+sgn(x)+' + '+b+' = '+fmt(a*x)+' + '+b+' = <b>'+fmt(a*x+b)+'</b>'})},
+ function(){ // équation (Métropole pro 2026)
+  var a=R(2,6),x=R(1,12),b=R(1,15),c=a*x+b;
+  return NUM({q:'Déterminer la solution de l\'équation : '+a+'x + '+b+' = '+c,val:x,ex:a+'x + '+b+' = '+c+'<br>'+a+'x = '+c+' − '+b+' = '+(c-b)+'<br>x = '+(c-b)+' ÷ '+a+' = <b>'+x+'</b><br>Vérification : '+a+' × '+x+' + '+b+' = '+c+'.'})},
+ function(){ // programme avec deux produits (Polynésie pro 2026, script)
+  var p=R(1,6),q=R(1,5),x=R(3,8);
+  return NUM({q:'On considère ce programme :<div class="prog">• Choisir un nombre x<br>• Produit 1 = x + '+p+'<br>• Produit 2 = x − '+q+'<br>• Résultat = Produit 1 × Produit 2</div>Quel est le résultat si on choisit '+x+' ?',val:(x+p)*(x-q),
+   ex:'<div class="prog">• Produit 1 = '+x+' + '+p+' = '+(x+p)+'<br>• Produit 2 = '+x+' − '+q+' = '+(x-q)+'<br>• Résultat = '+(x+p)+' × '+sgn(x-q)+' = <b>'+fmt((x+p)*(x-q))+'</b></div>'})},
+ function(){ // expression d'un tarif (Antilles pro 2026)
+  var ab=pick([40,50,60,80,100]),pu=pick([8,10,12,15]);
+  return QCM({q:'Un abonnement coûte '+ab+' € puis '+pu+' € par séance. Quelle expression donne le prix pour x séances ?',opts:[pu+'x + '+ab,ab+'x + '+pu,pu+' + x + '+ab,(ab+pu)+'x'],ex:'Pour x séances : '+pu+' € × x, plus l\'abonnement de '+ab+' € payé une seule fois : <b>'+pu+'x + '+ab+'</b>.'})}
+]},
+{id:'pc',nom:'Proportionnalité et pourcentages',ic:'％',gens:[
+ function(){ // x % de N (Polynésie pro 2026)
+  var p=pick([10,20,25,50,5,30]),N=pick([40,60,80,120,200,300,50]);if((p*N)%100)return null;
+  return NUM({q:'Combien valent les '+p+' % de '+N+' ?',val:p*N/100,ex:p+' % de '+N+' = '+fr(p,100)+' × '+N+' = <b>'+fmt(p*N/100)+'</b>'+(p===10?'<br>Astuce : 10 %, c\'est diviser par 10.':p===50?'<br>Astuce : 50 %, c\'est la moitié.':p===25?'<br>Astuce : 25 %, c\'est le quart.':'')})},
+ function(){ // augmentation / réduction (Antilles pro 2026)
+  var P=pick([20,30,40,50,80,120]),t=pick([10,20,25,30,40]),up=Math.random()<.6,k=fmt(1+(up?t:-t)/100);
+  return QCM({q:'Le prix d\'un article de '+P+' € '+(up?'augmente':'baisse')+' de '+t+' %. Quel calcul donne le nouveau prix ?',opts:[P+' × '+k,P+(up?' + ':' − ')+t,P+' × '+fmt(t/100),P+' × '+t],
+   ex:(up?'Augmenter':'Baisser')+' de '+t+' %, c\'est multiplier par 1 '+(up?'+':'−')+' '+fmt(t/100)+' = '+k+'.<br>Nouveau prix : <b>'+P+' × '+k+'</b> = '+fmt(P*(1+(up?t:-t)/100))+' €.'})},
+ function(){ // graphique de proportionnalité (Métropole pro 2026)
+  var T=shufP(['prop','aff','dec','courbe']),k=T.indexOf('prop'),g='';T.forEach(function(t,i){g+=svgGraphe(i,t)});
+  return QCM({q:'Quelle situation représente une situation de proportionnalité ?',fig:svg(250,270,g),opts:['Situation '+(k+1)].concat([0,1,2,3].filter(function(i){return i!==k}).map(function(i){return 'Situation '+(i+1)})),
+   ex:'Une situation de proportionnalité est représentée par une <b>droite qui passe par l\'origine</b> du repère : c\'est la <b>situation '+(k+1)+'</b>.'})},
+ function(){ // quatrième proportionnelle
+  var u=pick([1.5,2,2.5,3,4]),n1=R(2,5),n2=R(6,12),c=pick(['cahiers','stylos','croissants','tickets']);
+  return NUM({q:n1+' '+c+' coûtent '+fmt(n1*u)+' €. Combien coûtent '+n2+' '+c+' ?',val:n2*u,unit:'€',ex:'Un '+c.replace(/s$/,'')+' coûte '+fmt(n1*u)+' ÷ '+n1+' = '+fmt(u)+' €.<br>'+n2+' '+c+' coûtent '+n2+' × '+fmt(u)+' = <b>'+fmt(n2*u)+' €</b>.'})}
+]},
+{id:'gm',nom:'Grandeurs et mesures',ic:'📏',gens:[
+ function(){ // conversion (Polynésie pro 2026)
+  var c=pick([['km','m',1000],['m','cm',100],['L','mL',1000],['kg','g',1000],['m','mm',1000],['cL','mL',10]]),v=R(11,999)/10;
+  return NUM({q:'Convertir '+fmt(v)+' '+c[0]+' en '+c[1]+'.',val:v*c[2],unit:c[1],ex:'1 '+c[0]+' = '+fmt(c[2])+' '+c[1]+', donc '+fmt(v)+' '+c[0]+' = '+fmt(v)+' × '+fmt(c[2])+' = <b>'+fmt(rnd(v*c[2]))+' '+c[1]+'</b>.'})},
+ function(){ // minutes en h min (Métropole pro 2026)
+  var m=R(61,170);if(m%60===0)return null;var h=Math.floor(m/60),r=m%60;
+  return QCM({q:'Exprimer '+m+' minutes en heures et minutes.',opts:[h+' h '+r+' min',h+' h '+(m-60*h+10)+' min','0 h '+m+' min',fmt(m/100)+' h'],ex:'1 h = 60 min. '+m+' = '+(60*h)+' + '+r+', donc '+m+' min = <b>'+h+' h '+r+' min</b>.'})},
+ function(){ // vitesse moyenne (Antilles pro 2026)
+  var v=pick([40,50,60,70,80,90,100]),t=R(2,5),d=v*t;
+  return NUM({q:'Une voiture parcourt '+d+' km en '+t+' heures. Calculer sa vitesse moyenne en km/h.',val:v,unit:'km/h',ex:'Vitesse = '+fr('distance','durée')+' = '+fr(d+' km',t+' h')+' = <b>'+v+' km/h</b>.'})},
+ function(){ // différence d'unités (Antilles pro 2026)
+  var H=pick([2.4,2.5,2.6,2.7,2.8]),a=R(150,210);
+  return NUM({q:'Dans une pièce de '+fmt(H)+' m de hauteur, on place une armoire de '+a+' cm de hauteur. Calculer, en cm, la distance entre le haut de l\'armoire et le plafond.',val:Math.round(H*100)-a,unit:'cm',ex:'On convertit dans la même unité : '+fmt(H)+' m = '+Math.round(H*100)+' cm.<br>'+Math.round(H*100)+' − '+a+' = <b>'+(Math.round(H*100)-a)+' cm</b>.'})},
+ function(){ // nombre de carreaux (Antilles pro 2026)
+  var c=pick([10,20]),L=c*R(4,9),l=c*R(3,8);
+  return QCM({q:'On veut couvrir une surface rectangulaire de '+L+' cm sur '+l+' cm avec des carreaux carrés de '+c+' cm de côté. Quel calcul donne le nombre de carreaux nécessaires ?',opts:['('+L+' × '+l+') ÷ ('+c+' × '+c+')','('+L+' + '+l+') ÷ '+c,L+' × '+l+' × '+c,'('+L+' × '+l+') ÷ '+c],
+   ex:'Aire à couvrir : '+L+' × '+l+' = '+L*l+' cm². Aire d\'un carreau : '+c+' × '+c+' = '+c*c+' cm².<br>Nombre de carreaux : <b>('+L+' × '+l+') ÷ ('+c+' × '+c+')</b> = '+(L*l/(c*c))+'.'})},
+ function(){ // périmètre d'un carré (Métropole pro 2026)
+  var a=R(2,9);
+  return QCM({q:'Quel calcul permet de déterminer le périmètre d\'un carré de côté '+a+' cm ?',opts:[a+' + '+a+' + '+a+' + '+a,a+' × '+a,'4 + 4 + 4',a+' × 2'],ex:'Un carré a 4 côtés de même longueur : périmètre = <b>'+a+' + '+a+' + '+a+' + '+a+'</b> = 4 × '+a+' = '+4*a+' cm.<div class="exp">Piège : '+a+' × '+a+' donne l\'aire, pas le périmètre.</div>'})}
+]},
+{id:'geo',nom:'Géométrie',ic:'📐',gens:[
+ function(){ // cosinus dans un triangle rectangle (Polynésie pro 2026)
+  var f=svg(190,130,Pg([[30,20],[30,110],[170,110]])+'<path d="M30 98 h12 v12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(18,16,'A')+T(18,116,'B')+T(180,116,'C'));
+  return QCM({q:'Dans le triangle ABC rectangle en B, le cosinus de l\'angle <span class="ov">BCA</span> est égal à :',fig:f,opts:[fr('BC','AC'),fr('AB','AC'),fr('AC','BC'),fr('AB','BC')],ex:'cos = '+fr('côté adjacent','hypoténuse')+'. Pour l\'angle en C : côté adjacent [BC], hypoténuse [AC] (face à l\'angle droit).<br>cos(<span class="ov">BCA</span>) = <b>'+fr('BC','AC')+'</b>'})},
+ function(){ // nom d'un solide (Métropole pro 2026)
+  var S=[['un cylindre','<ellipse cx="70" cy="25" rx="40" ry="12" fill="#e3f2fd" stroke="#14213d" stroke-width="2"/><path d="M30 25 V105 A40 12 0 0 0 110 105 V25" fill="#e3f2fd" stroke="#14213d" stroke-width="2"/>'],
+   ['un cône','<path d="M70 10 L30 105 A40 12 0 0 0 110 105 Z" fill="#e3f2fd" stroke="#14213d" stroke-width="2"/><path d="M30 105 A40 12 0 0 1 110 105" fill="none" stroke="#14213d" stroke-width="1.5" stroke-dasharray="4 3"/>'],
+   ['un pavé droit','<path d="M25 45 L95 45 L95 110 L25 110 Z M25 45 L50 20 L120 20 L95 45 M95 110 L120 85 L120 20" fill="#e3f2fd" stroke="#14213d" stroke-width="2"/>'],
+   ['une pyramide','<path d="M70 10 L25 100 L85 115 Z M70 10 L85 115 L120 92 Z" fill="#e3f2fd" stroke="#14213d" stroke-width="2"/><path d="M25 100 L120 92 M70 10 L120 92" stroke="#14213d" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>'],
+   ['une boule','<circle cx="70" cy="62" r="48" fill="#e3f2fd" stroke="#14213d" stroke-width="2"/><ellipse cx="70" cy="62" rx="48" ry="12" fill="none" stroke="#14213d" stroke-width="1.5" stroke-dasharray="4 3"/>']],s=pick(S);
+  return QCM({q:'Donner le nom du solide représenté.',fig:svg(140,125,s[1]),opts:[s[0]].concat(shufP(S.filter(function(x){return x!==s}).map(function(x){return x[0]})).slice(0,3)),ex:'Ce solide est <b>'+s[0]+'</b>.'})},
+ function(){ // périmètre ou aire d'un rectangle
+  var L=R(5,15),l=R(2,L-1),aire=Math.random()<.5;
+  return NUM({q:'Calculer '+(aire?'l\'aire':'le périmètre')+' d\'un rectangle de longueur '+L+' cm et de largeur '+l+' cm.',val:aire?L*l:2*(L+l),unit:aire?'cm²':'cm',ex:aire?'Aire d\'un rectangle = longueur × largeur = '+L+' × '+l+' = <b>'+L*l+' cm²</b>.':'Périmètre d\'un rectangle = 2 × (longueur + largeur) = 2 × ('+L+' + '+l+') = <b>'+2*(L+l)+' cm</b>.'})},
+ function(){ // longueur d'un cercle (formule donnée, sans calculatrice : expression)
+  var d=R(2,12)*2;
+  return QCM({q:'Quel calcul donne la longueur d\'un cercle de diamètre '+d+' cm ?',opts:['π × '+d,'π × '+d+'²','2 × π × '+d,'π × '+(d/2)+'²'],ex:'Longueur d\'un cercle = π × diamètre = <b>π × '+d+'</b> (ou 2 × π × rayon = 2 × π × '+(d/2)+').'})}
+]},
+{id:'sp',nom:'Statistiques et probabilités',ic:'🎲',gens:[
+ function(){ // médiane (Polynésie et Métropole pro 2026)
+  var n=pick([5,7]),L=[];while(L.length<n){var x=R(5,60);if(L.indexOf(x)<0)L.push(x)}var I=medInfo(L);
+  return NUM(medChk({q:'Déterminer la médiane de la série : '+L.join(' ; ')+'.',ex:'Série rangée : '+I.s.join(' ; ')+'.<br>'+medTxt(I)},I))},
+ function(){ // calcul d'une moyenne (Antilles pro 2026)
+  var L=[];for(var i=0;i<5;i++)L.push(R(6,20));var s=L.reduce(function(a,b){return a+b},0);
+  return QCM({q:'Quel calcul permet d\'obtenir la moyenne des notes : '+L.join(' ; ')+' ?',opts:['('+L.join(' + ')+') ÷ 5',L.join(' + ')+' ÷ 5','('+L.join(' + ')+') ÷ 2','('+L.join(' + ')+') × 5'],ex:'Moyenne = '+fr('somme des valeurs','nombre de valeurs')+' : <b>('+L.join(' + ')+') ÷ 5</b> = '+fmt(s/5)+'.<div class="exp">Les parenthèses sont obligatoires : sinon on ne divise que la dernière note.</div>'})},
+ function(){ // probabilité dans une urne (Polynésie pro 2026)
+  var r=R(1,4),b=R(1,3),v=R(1,5),n=r+b+v,c=pick([['rouge',r],['blanche',b],['bleue',v]]);var g=gcd(c[1],n);
+  return QCM({q:'Une urne contient '+r+' boule'+(r>1?'s':'')+' rouge'+(r>1?'s':'')+', '+b+' boule'+(b>1?'s':'')+' blanche'+(b>1?'s':'')+' et '+v+' boule'+(v>1?'s':'')+' bleue'+(v>1?'s':'')+', indiscernables au toucher. On tire une boule au hasard. Quelle est la probabilité de tirer une boule '+c[0]+' ?',
+   opts:[fr(c[1],n),fr(c[1],n-c[1]),fr(1,n),String(c[1])],ex:'Il y a '+n+' boules en tout, dont '+c[1]+' '+c[0]+(c[1]>1?'s':'')+'.<br>p = <b>'+fr(c[1],n)+'</b>'+(g>1?' = '+frs(c[1],n):'')})},
+ function(){ // étendue (Polynésie pro 2026)
+  var L=[];for(var i=0;i<6;i++)L.push(R(40,250));var mx=Math.max.apply(null,L),mn=Math.min.apply(null,L);
+  return NUM({q:'Calculer l\'étendue de la série : '+L.join(' ; ')+'.',val:mx-mn,ex:'Étendue = plus grande valeur − plus petite valeur = '+mx+' − '+mn+' = <b>'+(mx-mn)+'</b>.'})}
+]}
+];
+function shufP(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+// ===== Exercices type brevet – série professionnelle (inspirés des sujets pro 2026) =====
+function camembert(parts,total){ // parts : [[nom,valeur,couleur]] ; diagramme circulaire avec effectifs
+  var cx=95,cy=95,r=80,a0=-Math.PI/2,o='',lg='';
+  parts.forEach(function(p,i){var a1=a0+2*Math.PI*p[1]/total,x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1),big=a1-a0>Math.PI?1:0,am=(a0+a1)/2;
+   o+='<path d="M'+cx+','+cy+' L'+x0+','+y0+' A'+r+','+r+' 0 '+big+' 1 '+x1+','+y1+' Z" fill="'+p[2]+'" stroke="#fff" stroke-width="2"/>';
+   if(p[3]!==false)o+=T(cx+r*0.62*Math.cos(am),cy+r*0.62*Math.sin(am),p[4]||fmt(p[1]),{s:13,b:1});
+   lg+='<rect x="200" y="'+(18+i*26)+'" width="16" height="16" rx="3" fill="'+p[2]+'"/>'+T(222,26+i*26,p[0],{a:'start',s:13});a0=a1});
+  return svg(330,Math.max(195,30+parts.length*26),o+lg)}
+var EXP=[
+{id:'stat',nom:'Statistiques',ic:'📊',gens:[
+ function(){ // Polynésie pro 2026 : collecte sur deux années
+  var M=['Jan.','Fév.','Mars','Avril','Mai','Juin'],ctx=pick([['La récolte de coprah (en tonnes)','t'],['La collecte de déchets recyclés (en tonnes)','t'],['La production de miel (en kg)','kg']]),y1=pick([2000,2010,2015]),y2=y1+R(5,10);
+  var A=M.map(function(){return R(40,250)}),B=M.map(function(){return R(60,300)});var tA=A.reduce(function(s,x){return s+x},0),tB=B.reduce(function(s,x){return s+x},0);if(tB<=tA)return null;
+  var ev=100*(tB-tA)/tA,evA=arr(ev,1),vrai=Math.random()<.6,annonce=vrai?evA:arr(ev+pick([-6,-4,4,6]),1);
+  var tab='<table class="tb"><tr><th>Mois</th>'+M.map(function(m){return '<th>'+m+'</th>'}).join('')+'<th>Total</th></tr><tr><th>'+y1+'</th>'+A.map(function(x){return '<td>'+x+'</td>'}).join('')+'<td>'+tA+'</td></tr><tr><th>'+y2+'</th>'+B.map(function(x){return '<td>'+x+'</td>'}).join('')+'<td>'+tB+'</td></tr></table>';
+  var mx=Math.max.apply(null,A),mn=Math.min.apply(null,A),moy=tB/6;
+  return {titre:'Comparer deux années',intro:ctx[0]+' sur six mois, en '+y1+' et en '+y2+' :'+tab,qs:[
+   QN({q:'Calculer l\'étendue de la série pour l\'année '+y1+'.',val:mx-mn,unit:ctx[1],ex:'Étendue = plus grande valeur − plus petite valeur = '+mx+' − '+mn+' = <b>'+(mx-mn)+' '+ctx[1]+'</b>.'}),
+   QN({q:'Calculer la moyenne mensuelle en '+y2+', arrondie au dixième.',val:moy,tol:0.051,a:fmt(arr(moy,1))+' '+ctx[1],unit:ctx[1],ex:'Moyenne = '+fr('total','nombre de mois')+' = '+fr(tB,6)+' ≈ <b>'+fmt(arr(moy,1))+' '+ctx[1]+'</b>.'}),
+   QN({q:'Calculer le pourcentage d\'augmentation du total entre '+y1+' et '+y2+', arrondi au dixième.',val:ev,tol:0.051,a:fmt(evA)+' %',unit:'%',ex:'Augmentation : '+tB+' − '+tA+' = '+(tB-tA)+'.<br>Pourcentage d\'augmentation = '+fr('augmentation','valeur de départ')+' × 100 = '+fr(tB-tA,tA)+' × 100 ≈ <b>'+fmt(evA)+' %</b>.'}),
+   QQ({q:'Un journal affirme : « Le total a augmenté d\'environ '+fmt(annonce)+' % ». Cette affirmation est-elle exacte ?',opts:vrai?['Oui','Non']:['Non','Oui'],ex:'On a trouvé une augmentation d\'environ '+fmt(evA)+' %, '+(vrai?'donc l\'affirmation est <b>exacte</b>.':'et non '+fmt(annonce)+' % : l\'affirmation est <b>fausse</b>.')})]}},
+ function(){ // Métropole pro 2026 (zoo) et Antilles pro 2026 (basket) : diagramme circulaire
+  var c=pick([{t:'Un parc zoologique compte',u:'animaux',noms:['Reptiles','Herbivores','Fauves','Oiseaux','Aquatiques']},{t:'Une compétition réunit',u:'joueurs',noms:['France','Europe','Amérique du Nord','Afrique','Autres']}]);
+  var N=pick([1000,1200,1500,2000]),v=[];var rest=N;for(var i=0;i<4;i++){var x=R(Math.round(N*0.06),Math.round(N*0.3));v.push(x);rest-=x}if(rest<N*0.05)return null;v.push(rest);
+  var cols=['#ffb74d','#81c784','#e57373','#64b5f6','#ba68c8'],k=R(0,4),parts=c.noms.map(function(n,i){return [n,v[i],cols[i],true]});parts[k][4]='?';
+  var p=R(0,4);if(p===k)p=(p+1)%5;var pc=100*v[p]/N;var a=R(0,4);if(a===k)a=(a+2)%5;var b=(a+1)%5;if(b===k)b=(b+1)%5;if(b===a)return null;var s=v[a]+v[b];
+  return {titre:'Le diagramme circulaire',intro:c.t+' '+fmt(N)+' '+c.u+' au total. Leur répartition est donnée dans le diagramme ci-dessous (un effectif est masqué).'+camembert(parts,N),qs:[
+   QN({q:'Quel est l\'effectif de la catégorie « '+c.noms[a]+' » ?',val:v[a],ex:'On lit sur le diagramme : <b>'+fmt(v[a])+'</b>.'}),
+   QN({q:'Calculer l\'effectif masqué de la catégorie « '+c.noms[k]+' ».',val:v[k],ex:'On retire au total les effectifs connus :<br>'+fmt(N)+' − ('+v.filter(function(x,i){return i!==k}).map(fmt).join(' + ')+') = <b>'+fmt(v[k])+'</b>.'}),
+   QN({q:'Quel pourcentage du total représente la catégorie « '+c.noms[p]+' » ? Arrondir au dixième.',val:pc,tol:0.051,a:fmt(arr(pc,1))+' %',unit:'%',ex:fr(v[p],fmt(N))+' × 100 ≈ <b>'+fmt(arr(pc,1))+' %</b>'}),
+   QQ({q:'On affirme que les catégories « '+c.noms[a]+' » et « '+c.noms[b]+' » réunies représentent plus de la moitié du total. Est-ce vrai ?',opts:s>N/2?['Oui','Non']:['Non','Oui'],ex:fmt(v[a])+' + '+fmt(v[b])+' = '+fmt(s)+' et la moitié du total vaut '+fmt(N)+' ÷ 2 = '+fmt(N/2)+'.<br>'+(s>N/2?fmt(s)+' > '+fmt(N/2)+' : l\'affirmation est <b>vraie</b>.':fmt(s)+' < '+fmt(N/2)+' : l\'affirmation est <b>fausse</b>.')})]}}
+]},
+{id:'geo',nom:'Géométrie',ic:'📐',gens:[
+ function(){ // Polynésie pro 2026 : figure papillon (soustraction, Pythagore, Thalès)
+  var t=pick([[6,8,10],[3,4,5],[9,12,15],[5,12,13]]),k=pick([1,2]);var AB=t[0]*k,AE=t[1]*k,BE=t[2]*k,ra=pick([1.5,2,2.5,3]),EC=AE*ra,AC=AE+EC,DC=AB*ra;
+  var f=svg(300,215,Pg([[30,95],[30,35],[120,95]],{f:'#e3f2fd'})+Pg([[120,95],[270,95],[270,195]],{f:'#fce4ec'})+Lg(30,35,270,195,{w:2})+Lg(30,95,270,95,{w:2})+'<path d="M30 83 h12 v12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(18,33,'B')+T(18,98,'A')+T(122,82,'E')+T(284,98,'C')+T(284,200,'D'));
+  return {titre:'La figure papillon',intro:'Sur la figure (qui n\'est pas à l\'échelle) :<br>• les points A, E, C sont alignés et les points B, E, D sont alignés ;<br>• les droites (AB) et (DC) sont parallèles ;<br>• le triangle ABE est rectangle en A ;<br>• AB = '+fmt(AB)+' cm, AC = '+fmt(AC)+' cm et EC = '+fmt(EC)+' cm.'+f,qs:[
+   QN({q:'Calculer AE.',val:AE,unit:'cm',ex:'A, E, C sont alignés, donc AE = AC − EC = '+fmt(AC)+' − '+fmt(EC)+' = <b>'+fmt(AE)+' cm</b>.'}),
+   QN({q:'Calculer BE.',val:BE,unit:'cm',ex:'Le triangle ABE est rectangle en A. D\'après le théorème de Pythagore :<br>BE² = AB² + AE² = '+fmt(AB)+'² + '+fmt(AE)+'² = '+fmt(AB*AB)+' + '+fmt(AE*AE)+' = '+fmt(BE*BE)+'<br>BE = √'+fmt(BE*BE)+' = <b>'+fmt(BE)+' cm</b>.'}),
+   QQ({q:'Quelle égalité correspond au théorème de Thalès dans cette figure ?',opts:[fr('EA','EC')+' = '+fr('EB','ED')+' = '+fr('AB','CD'),fr('EA','AB')+' = '+fr('EC','ED'),fr('EC','EA')+' = '+fr('DC','EB'),fr('EA','EC')+' = '+fr('EB','ED')+' = '+fr('CD','AB')],ex:'Les triangles EAB et ECD se correspondent : on écrit les côtés du petit triangle au numérateur et ceux du grand au dénominateur, dans le même ordre :<br><b>'+fr('EA','EC')+' = '+fr('EB','ED')+' = '+fr('AB','CD')+'</b>'}),
+   QN({q:'Calculer DC.',val:DC,unit:'cm',ex:fr(fmt(AE),fmt(EC))+' = '+fr(fmt(AB),'CD')+', donc CD = '+fmt(AB)+' × '+fmt(EC)+' ÷ '+fmt(AE)+' = <b>'+fmt(DC)+' cm</b>.'}),
+   redTh({al:'Les points A, E, C et B, E, D sont alignés',par:['AB','CD'],R:[['EA','EC'],['EB','ED'],['AB','CD']],calc:'donc '+fr(fmt(AE),fmt(EC))+' = '+fr(fmt(AB),'CD')+' et CD = '+fmt(AB)+' × '+fmt(EC)+' ÷ '+fmt(AE)+' = '+fmt(DC)+' cm.',Rf:[['EA','AC'],['EB','BD'],['AB','CD']],calcF:'donc '+fr(fmt(AE),fmt(AC))+' = '+fr(fmt(AB),'CD')+' et CD = '+fmt(AB)+' × '+fmt(AC)+' ÷ '+fmt(AE)+' = '+fmt(arr(AB*AC/AE,2))+' cm.'})]}},
+ function(){ // Métropole pro 2026 : l'enclos (Thalès, demi-cercle, grillage)
+  var LA=pick([30,40,45,50]),AP=pick([15,20,25]),LP=LA+AP,IP=pick([36,42,46,48]),NA=IP*LA/LP,IN=pick([18,20,23,25]);var LN=IN*LA/AP;
+  var demi=Math.PI*AP/2,tot=NA+IN+IP+demi,totA=arr(tot,0),rl=pick([10,12,15]),nr=Math.ceil(totA/rl),pr=pick([45,54,60]),bud=pick([600,700,800]);
+  var f=svg(300,190,Lg(250,15,60,170)+Lg(250,15,230,150)+Lg(60,170,230,150)+Lg(136,108,238,103)+'<path d="M230,150 A24,24 0 0 0 238,103" fill="none" stroke="#14213d" stroke-width="3"/>'+'<path d="M60,170 L230,150 M238,103 L136,108 L60,170" fill="none" stroke="#14213d" stroke-width="4"/>'+T(258,12,'L')+T(48,174,'I')+T(126,104,'N')+T(250,103,'A')+T(238,165,'P'));
+  return {titre:'L\'enclos',intro:'On veut changer la clôture d\'un enclos, dessiné en gras (la partie entre A et P est un demi-cercle de diamètre [AP]).<br>• A appartient au segment [LP] et N au segment [LI] ;<br>• les droites (NA) et (IP) sont parallèles ;<br>• LP = '+LP+' m, LA = '+LA+' m, IP = '+IP+' m et IN = '+IN+' m.<br>(Le schéma n\'est pas à l\'échelle.)'+f,qs:[
+   QN({q:'Calculer la longueur AP.',val:AP,unit:'m',ex:'A appartient à [LP], donc AP = LP − LA = '+LP+' − '+LA+' = <b>'+AP+' m</b>.'}),
+   QN({q:'Calculer le périmètre du demi-cercle de diamètre [AP], arrondi à l\'unité. (Rappel : périmètre d\'un cercle = π × D.)',val:demi,tol:0.5,a:fmt(arr(demi,0))+' m',unit:'m',ex:'Périmètre du cercle = π × '+AP+'. Pour un demi-cercle, on divise par 2 :<br>π × '+AP+' ÷ 2 ≈ <b>'+fmt(arr(demi,0))+' m</b>.'}),
+   QQ({q:'Le quadrilatère APIN est :',opts:['un trapèze','un losange','un parallélogramme','un rectangle'],ex:'Les côtés [NA] et [IP] sont parallèles, mais [AP] et [IN] ne le sont pas : APIN est un <b>trapèze</b>.'}),
+   QN({q:'Calculer NA en utilisant le théorème de Thalès. Arrondir à l\'unité.',val:NA,tol:0.5,a:fmt(arr(NA,0))+' m',unit:'m',ex:'Les points L, A, P et L, N, I sont alignés et (NA) // (IP). D\'après le théorème de Thalès :<br>'+fr('LA','LP')+' = '+fr('NA','IP')+', donc NA = '+IP+' × '+LA+' ÷ '+LP+' ≈ <b>'+fmt(arr(NA,0))+' m</b>.'}),
+   QN({q:'Calculer la longueur totale de grillage (NA + IN + IP + demi-cercle), arrondie à l\'unité.',val:tot,tol:0.5,a:fmt(totA)+' m',unit:'m',ex:fmt(arr(NA,2))+' + '+IN+' + '+IP+' + '+fmt(arr(demi,2))+' ≈ <b>'+fmt(totA)+' m</b>.'}),
+   QN({q:'Le grillage est vendu en rouleaux de '+rl+' m. Combien de rouleaux faut-il acheter ?',val:nr,ex:totA+' ÷ '+rl+' ≈ '+fmt(arr(totA/rl,2))+'. Il faut un nombre entier de rouleaux, et assez de grillage : on arrondit à l\'unité supérieure : <b>'+nr+' rouleaux</b>.'}),
+   QQ({q:'Chaque rouleau coûte '+pr+' €. Le budget de '+bud+' € suffit-il ?',opts:nr*pr<=bud?['Oui','Non']:['Non','Oui'],ex:nr+' × '+pr+' = '+nr*pr+' €. '+(nr*pr<=bud?nr*pr+' ≤ '+bud+' : le budget <b>suffit</b>.':nr*pr+' > '+bud+' : le budget <b>ne suffit pas</b>.')})]}},
+ function(){ // Antilles pro 2026 : l'échelle du panier de basket
+  var PE=pick([3.3,3.5,3.6,4,4.2]),PO=Math.round(PE*Math.sin(R(68,82)*Math.PI/180)*20)/20;if(PO>=PE)return null;var OE=Math.sqrt(PE*PE-PO*PO),aP=Math.asin(OE/PE)*180/Math.PI,aE=90-aP,mn=73,mx=77,ok=aE>=mn&&aE<=mx;
+  var f=svg(220,180,Pg([[40,20],[40,160],[110,160]],{f:'#fff3cd'})+'<path d="M40 148 h12 v12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(28,18,'P')+T(28,164,'O')+T(122,166,'E')+T(98,82,'échelle',{s:12,c:'#a85f00',a:'start'}));
+  return {titre:'L\'échelle du panier',intro:'Pour changer le filet d\'un panier de basket, on pose une échelle [PE] contre le poteau. Le poteau [PO] est perpendiculaire au sol.<br>PE = '+fmt(PE)+' m et PO = '+fmt(PO)+' m.'+f,qs:[
+   QQ({q:'Quelle est la nature du triangle OPE ?',opts:['Un triangle rectangle en O','Un triangle rectangle en E','Un triangle équilatéral','Un triangle isocèle en O'],ex:'Le poteau est perpendiculaire au sol : le triangle OPE est <b>rectangle en O</b>.'}),
+   QN({q:'Calculer OE, arrondi au centième.',val:OE,tol:0.0051,a:fmt(arr(OE,2))+' m',unit:'m',ex:'Le triangle OPE est rectangle en O. D\'après le théorème de Pythagore :<br>PE² = PO² + OE², donc OE² = '+fmt(PE)+'² − '+fmt(PO)+'² = '+fmt(rnd(PE*PE-PO*PO))+'<br>OE = √'+fmt(rnd(PE*PE-PO*PO))+' ≈ <b>'+fmt(arr(OE,2))+' m</b>.'}),
+   QN({q:'Calculer l\'angle <span class="ov">OEP</span> entre l\'échelle et le sol, arrondi au dixième.',val:aE,tol:0.051,a:fmt(arr(aE,1))+'°',unit:'°',ex:'Dans le triangle OPE rectangle en O : sin(<span class="ov">OEP</span>) = '+fr('PO','PE')+' = '+fr(fmt(PO),fmt(PE))+'<br><span class="ov">OEP</span> = sin<sup>−1</sup>('+fmt(PO)+' ÷ '+fmt(PE)+') ≈ <b>'+fmt(arr(aE,1))+'°</b>'}),
+   QQ({q:'Pour la sécurité, cet angle doit être compris entre '+mn+'° et '+mx+'°. La condition est-elle respectée ?',opts:ok?['Oui','Non']:['Non','Oui'],ex:'L\'angle mesure environ '+fmt(arr(aE,1))+'°, '+(ok?'qui est bien compris entre '+mn+'° et '+mx+'° : la condition est <b>respectée</b>.':'qui n\'est pas compris entre '+mn+'° et '+mx+'° : la condition n\'est <b>pas respectée</b>.')})]}}
+]},
+{id:'fct',nom:'Tarifs et fonctions',ic:'📈',gens:[
+ function(){ // Polynésie pro 2026 (cinéma) et Antilles pro 2026 (basket) : comparer deux tarifs
+  var c=pick([['Un club de basket','match','matchs'],['Un cinéma','séance','séances'],['Une piscine','entrée','entrées']]),p1=pick([15,18,20,25]),ab=pick([60,80,90,100,120]),p2=pick([8,10,12]);if(p2>=p1)return null;var n0=ab/(p1-p2);if(n0!==Math.round(n0)||n0>14||n0<3)return null;
+  var W=300,H=215,xm=n0*2,ym=p1*xm,X=function(x){return 35+x*(W-50)/xm},Y=function(y){return H-25-y*(H-40)/ym};
+  var g=Lg(35,H-25,W-10,H-25)+Lg(35,H-25,35,8);for(var x=0;x<=xm;x+=Math.max(1,Math.round(xm/8)))g+=T(X(x),H-12,x,{s:11});
+  g+=Lg(X(0),Y(0),X(xm),Y(p1*xm),{c:'#c2185b',w:3})+Lg(X(0),Y(ab),X(xm),Y(ab+p2*xm),{c:'#1565c0',w:3})+T(X(xm*0.55),Y(p1*xm*0.55)-14,'Tarif 1',{s:12,c:'#c2185b',b:1})+T(X(xm*0.85),Y(ab+p2*xm*0.85)+16,'Tarif 2',{s:12,c:'#1565c0',b:1})+Lg(X(n0),Y(p1*n0),X(n0),H-25,{d:1,w:1.5})+Lg(35,Y(p1*n0),X(n0),Y(p1*n0),{d:1,w:1.5})+T(30,Y(p1*n0),fmt(p1*n0),{s:11,a:'end'})+T((W+35)/2,H+2,'Nombre de '+c[2],{s:12,b:1})+T(40,6,'Prix (€)',{s:12,b:1,a:'start'});
+  var five=5;
+  return {titre:'Quel tarif choisir ?',intro:c[0]+' propose deux tarifs :<br>• <b>Tarif 1</b> : '+p1+' € par '+c[1]+' ;<br>• <b>Tarif 2</b> : un abonnement de '+ab+' €, puis '+p2+' € par '+c[1]+'.'+svg(W,H+10,g),qs:[
+   QN({q:'Calculer le prix de '+five+' '+c[2]+' avec le tarif 1.',val:five*p1,unit:'€',ex:five+' × '+p1+' = <b>'+five*p1+' €</b>'}),
+   QN({q:'Calculer le prix de '+five+' '+c[2]+' avec le tarif 2.',val:ab+five*p2,unit:'€',ex:ab+' + '+five+' × '+p2+' = '+ab+' + '+five*p2+' = <b>'+(ab+five*p2)+' €</b>'}),
+   QQ({q:'On note x le nombre de '+c[2]+'. Quelle expression donne le prix avec le tarif 2 ?',opts:[p2+'x + '+ab,ab+'x + '+p2,p2+' + x + '+ab,(ab+p2)+'x'],ex:'Abonnement payé une fois ('+ab+' €), plus '+p2+' € pour chacune des x '+c[2]+' : <b>'+p2+'x + '+ab+'</b>.'}),
+   QN({q:'Résoudre l\'équation '+p1+'x = '+p2+'x + '+ab+'.',val:n0,ex:p1+'x − '+p2+'x = '+ab+'<br>'+(p1-p2)+'x = '+ab+'<br>x = '+ab+' ÷ '+(p1-p2)+' = <b>'+n0+'</b>'}),
+   QQ({q:'Pour combien de '+c[2]+' les deux tarifs sont-ils égaux, et pour quel prix ?',opts:[n0+' '+c[2]+', pour '+p1*n0+' €',(n0+1)+' '+c[2]+', pour '+p1*(n0+1)+' €',n0+' '+c[2]+', pour '+ab+' €',p1*n0+' '+c[2]+', pour '+n0+' €'],ex:'Les droites se coupent au point de coordonnées ('+n0+' ; '+p1*n0+') : pour <b>'+n0+' '+c[2]+'</b>, les deux tarifs coûtent <b>'+p1*n0+' €</b>.'}),
+   QQ({q:'À partir de combien de '+c[2]+' le tarif 2 devient-il plus avantageux ?',opts:['À partir de '+(n0+1)+' '+c[2],'À partir de '+n0+' '+c[2],'Dès la première '+c[1],'Jamais'],ex:'Après le point d\'intersection, la droite du tarif 2 est en dessous de celle du tarif 1 : le tarif 2 est moins cher <b>à partir de '+(n0+1)+' '+c[2]+'</b> (pour '+n0+', les deux tarifs sont égaux).'})]}}
+]},
+{id:'vol',nom:'Volumes et débits',ic:'🧊',gens:[
+ function(){ // Métropole pro 2026 : bassin cylindrique
+  var Rr=pick([5,6,7,8]),H=pick([2.5,2.8,3,2]),mg=pick([0.2,0.3,0.5]);var he=rnd(H-mg),V=Math.PI*Rr*Rr*he;var Vt=pick([300,400,500]),fr5=pick([[1,5],[1,4]]),ret=Vt*fr5[0]/fr5[1],deb=pick([4,5,8,10]);
+  return {titre:'Le bassin du zoo',intro:'Un bassin cylindrique a un rayon de '+Rr+' m et une hauteur de '+fmt(H)+' m. L\'eau arrive à '+fmt(mg)+' m du bord.<br>Rappel : volume d\'un cylindre V = π × R² × h.',qs:[
+   QN({q:'Quelle est la hauteur d\'eau dans le bassin ?',val:he,unit:'m',ex:fmt(H)+' − '+fmt(mg)+' = <b>'+fmt(he)+' m</b>'}),
+   QN({q:'Calculer le volume d\'eau, arrondi au m³.',val:V,tol:0.5,a:fmt(arr(V,0))+' m³',unit:'m³',ex:'V = π × R² × h = π × '+Rr+'² × '+fmt(he)+' ≈ <b>'+fmt(arr(V,0))+' m³</b>'}),
+   QN({q:'On considère que le bassin contient '+Vt+' m³. Tous les 6 mois, on renouvelle '+fr(fr5[0],fr5[1])+' de l\'eau. Quel volume retire-t-on ?',val:ret,unit:'m³',ex:fr(fr5[0],fr5[1])+' × '+Vt+' = '+Vt+' ÷ '+fr5[1]+' = <b>'+fmt(ret)+' m³</b>'}),
+   QQ({q:'On remplit le bassin avec un débit de '+deb+' m³ par heure. On note x le temps (en h). Quelle fonction donne le volume d\'eau versé ?',opts:['f(x) = '+deb+'x','f(x) = '+deb+'x + '+fmt(ret),'f(x) = '+fmt(ret)+'x + '+deb,'f(x) = x + '+deb],ex:'Chaque heure, on verse '+deb+' m³ : au bout de x heures, on a versé <b>'+deb+'x</b> m³. C\'est une fonction linéaire (proportionnalité).'}),
+   QN({q:'Combien d\'heures faut-il pour remettre les '+fmt(ret)+' m³ ?',val:ret/deb,tol:0.05,unit:'h',ex:deb+'x = '+fmt(ret)+', donc x = '+fmt(ret)+' ÷ '+deb+' = <b>'+fmt(rnd(ret/deb))+' h</b>'})]}}
+]},
+{id:'proba',nom:'Probabilités',ic:'🎲',gens:[
+ function(){ // Métropole pro 2026 : la volière
+  var a=R(8,15),b=R(10,18),c=R(3,8),d=R(4,10),n=a+b+c+d,add=R(2,6),na=a/n;if(String(rnd(na)).length>6)return null;var g=gcd(c+add,n+add);
+  return {titre:'La volière',intro:'Une volière contient '+a+' aras, '+b+' perruches, '+c+' cacatoès et '+d+' ibis. Le vétérinaire prélève un oiseau au hasard.',qs:[
+   QN({q:'Combien y a-t-il d\'oiseaux dans la volière ?',val:n,ex:a+' + '+b+' + '+c+' + '+d+' = <b>'+n+'</b>'}),
+   QN({q:'Calculer la probabilité que l\'oiseau prélevé soit un ara (sous forme décimale).',val:na,ex:'p = '+fr(a,n)+' = <b>'+fmt(na)+'</b>'}),
+   QN({q:'La volière reçoit '+add+' cacatoès de plus. Quelle est maintenant la probabilité de prélever un cacatoès ? (fraction irréductible)',val:(c+add)/(n+add),a:frs(c+add,n+add),hint:'Utilise la touche fraction',ex:'Il y a maintenant '+(c+add)+' cacatoès sur '+(n+add)+' oiseaux : p = '+fr(c+add,n+add)+(g>1?' = <b>'+frs(c+add,n+add)+'</b>':'')})]}},
+ function(){ // Antilles pro 2026 : la tombola
+  var T=pick([400,500,600]),px=pick([2,3,4,5]),L=[[1,pick([150,200,250])],[R(2,5),pick([60,80])],[R(5,10),pick([20,25,30])],[R(10,15),pick([10,15,20])]],nl=L.reduce(function(s,x){return s+x[0]},0),cout=L.reduce(function(s,x){return s+x[0]*x[1]},0),rec=T*px,ben=rec-cout,obj=pick([800,1000,1200]);var g=gcd(nl,T);
+  return {titre:'La tombola',intro:'Un club organise une tombola : '+T+' tickets à '+px+' € chacun. Les lots sont :<br>• '+L[0][0]+' week-end d\'une valeur de '+L[0][1]+' € ;<br>• '+L[1][0]+' cartes d\'abonnement de '+L[1][1]+' € chacune ;<br>• '+L[2][0]+' maillots de '+L[2][1]+' € chacun ;<br>• '+L[3][0]+' places de match de '+L[3][1]+' € chacune.<br>Chaque lot correspond à un ticket gagnant ; les autres tickets sont perdants.',qs:[
+   QN({q:'Combien y a-t-il de tickets gagnants ?',val:nl,ex:L.map(function(x){return x[0]}).join(' + ')+' = <b>'+nl+'</b>'}),
+   QN({q:'On achète un ticket. Quelle est la probabilité de gagner un lot ? (fraction irréductible)',val:nl/T,a:frs(nl,T),hint:'Utilise la touche fraction',ex:'p = '+fr(nl,T)+(g>1?' = <b>'+frs(nl,T)+'</b>':'')}),
+   QN({q:'Tous les tickets sont vendus. Calculer le bénéfice du club (recette − valeur des lots).',val:ben,unit:'€',ex:'Recette : '+T+' × '+px+' = '+rec+' €<br>Valeur des lots : '+L.map(function(x){return x[0]+' × '+x[1]}).join(' + ')+' = '+cout+' €<br>Bénéfice : '+rec+' − '+cout+' = <b>'+ben+' €</b>'}),
+   QQ({q:'Le club espère un bénéfice d\'au moins '+obj+' €. L\'objectif est-il atteint ?',opts:ben>=obj?['Oui','Non']:['Non','Oui'],ex:ben+(ben>=obj?' ≥ ':' < ')+obj+' : l\'objectif '+(ben>=obj?'est <b>atteint</b>.':'n\'est <b>pas atteint</b>.')})]}}
+]}
+];
+
+// ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
+var PRO=/[?&]serie=pro/.test(location.search),KP=PRO?'pro-':'',SPRO=PRO?' (pro)':'',SPH=PRO?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#6a1b9a;color:#fff;border-radius:999px;padding:3px 10px">série pro</span>':' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#1565c0;color:#fff;border-radius:999px;padding:3px 10px">série générale</span>';
+if(PRO){if(typeof THP!=='undefined')TH=THP;if(typeof EXP!=='undefined')EX=EXP}
+
 // ===== saisie au pavé avec touche fraction =====
 var FKEY='<span class="fr fk"><span>▢</span><span>▢</span></span>';
 function repHtml(s,fp,live){s=s||'';if(!s&&!fp)return live?'<i>ta réponse</i>':'';var neg='';if(s.charAt(0)==='−'){neg='−';s=s.slice(1)}var i=s.indexOf('/');
@@ -1016,7 +1237,7 @@ var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var LS={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var shuf=function(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a};
-var X=null,ACCUEIL=(window.__AU_HOME||'./')+'#brevet';
+var X=null,ACCUEIL=(window.__AU_HOME||'./')+(PRO?'#brevet-pro':'#brevet-gen');
 function nw(s){return String(s).split(/(<[^>]*>)/).map(function(p,k){return k%2?p:nw1(p)}).join('')}
 function nw1(s){return s.replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/(\d) h (\d)/g,'$1\u00a0h\u00a0$2').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
 function whoBar(){var S=window.JeuxScores;if(!S)return '';var e=S.eleve();var inv=S.estInvite&&S.estInvite();
@@ -1024,9 +1245,9 @@ function whoBar(){var S=window.JeuxScores;if(!S)return '';var e=S.eleve();var in
 function wireWho(){var b=$('#who');if(b)b.onclick=function(){window.JeuxScores.changerEleve().then(menu)}}
 window.addEventListener('jm-eleve',function(){if(!X)menu()});
 function menu(){X=null;document.onkeydown=null;try{JMCALC.hide()}catch(e){}
-  $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🏆 Exercices type brevet</h1><p class="sub">Comme la 2<sup>e</sup> partie du brevet : des exercices en plusieurs questions, calculatrice autorisée. Les nombres changent à chaque fois.</p>'+whoBar()+'<div class="brouil">✏️ <b>Conseil :</b> garde un <b>brouillon</b> et un crayon à côté de toi pendant ces activités. C\'est vraiment conseillé : pose tes calculs, fais des schémas, comme le jour du brevet.</div>'+
+  $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🏆 Exercices type brevet'+SPH+'</h1><p class="sub">Comme la 2<sup>e</sup> partie du brevet : des exercices en plusieurs questions, calculatrice autorisée. Les nombres changent à chaque fois.</p>'+whoBar()+'<div class="brouil">✏️ <b>Conseil :</b> garde un <b>brouillon</b> et un crayon à côté de toi pendant ces activités. C\'est vraiment conseillé : pose tes calculs, fais des schémas, comme le jour du brevet.</div>'+
   '<button class="big" id="sur">🎲 Exercice surprise<small>un thème au hasard</small></button><div class="sec">Choisis un thème</div>'+
-  EX.map(function(t,i){var b=LS.get('eb-best-'+t.id,null);return '<button class="cyc" data-i="'+i+'"><b>'+t.ic+' '+esc(t.nom)+'</b><small>'+t.gens.length+' types d\'exercices'+(b!=null?' · meilleur : '+b+' %':'')+'</small></button>'}).join('')+
+  EX.map(function(t,i){var b=LS.get(KP+'eb-best-'+t.id,null);return '<button class="cyc" data-i="'+i+'"><b>'+t.ic+' '+esc(t.nom)+'</b><small>'+t.gens.length+' types d\'exercices'+(b!=null?' · meilleur : '+b+' %':'')+'</small></button>'}).join('')+
   '<p class="note">Inspirés des sujets du brevet 2024, 2025 et 2026 (Amérique du Nord et du Sud, Asie, Métropole, Polynésie, Antilles, centres étrangers, Nouvelle-Calédonie).</p>';
   wireWho();$('#sur').onclick=function(){lancer(Math.floor(Math.random()*EX.length))};
   document.querySelectorAll('.cyc').forEach(function(b){b.onclick=function(){lancer(+b.dataset.i)}})}
@@ -1054,8 +1275,8 @@ function voir(scroll){var G=X,e=G.e,n=e.qs.length;
 var COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']];
 function fin(quit){var G=X;if(!G)return;X=null;document.onkeydown=null;try{JMCALC.hide()}catch(e){}var e=G.e,L=e.qs.filter(function(q){return q.ok!=null});var ok=L.filter(function(q){return q.ok}).length,n=L.length,pct=n?Math.round(100*ok/n):0;
   var comp=COMPL.filter(function(x){return pct>=x[0]})[0];if(quit&&n<e.qs.length)comp=[0,'Non évalué','#9e9e9e'];
-  if(n>0&&window.JeuxScores)try{window.JeuxScores.envoyerScore('Exercice brevet - '+EX[G.ti].nom,ok,(Date.now()-G.t0)/1000,{bonnes:ok,questions:n,reussite:pct,niveau:'',abandon:quit?1:0})}catch(er){}
-  if(!quit){var key='eb-best-'+EX[G.ti].id;if(pct>LS.get(key,-1))LS.set(key,pct)}
+  if(n>0&&window.JeuxScores)try{window.JeuxScores.envoyerScore('Exercice brevet - '+EX[G.ti].nom+SPRO,ok,(Date.now()-G.t0)/1000,{bonnes:ok,questions:n,reussite:pct,niveau:'',abandon:quit?1:0})}catch(er){}
+  if(!quit){var key=KP+'eb-best-'+EX[G.ti].id;if(pct>LS.get(key,-1))LS.set(key,pct)}
   $('#app').innerHTML='<div class="res"><h2>'+(quit?'Exercice arrêté':'Exercice terminé !')+'</h2><div class="sub">'+esc(EX[G.ti].nom)+' · '+esc(e.titre)+'</div><div class="score">'+ok+' / '+n+'</div>'+
    '<div class="comp"><span class="dot" style="background:'+comp[2]+'"></span><div><b>'+comp[1]+'</b><br><small>'+pct+' % de réussite · '+Math.max(1,Math.round((Date.now()-G.t0)/60000))+' min</small></div></div>'+
    '<div class="sec">Correction complète</div><ul class="lst">'+L.map(function(q,i){return '<li><div class="lh">'+(q.ok?'✅':'❌')+' <b>Question '+(i+1)+'</b></div><div>'+q.q+'</div>Ta réponse : <span class="'+(q.ok?'yes':'no')+'">'+repTxt(q)+'</span>'+(q.ok?'':' · Bonne réponse : <span class="yes">'+q.a+'</span>')+'<details class="cx"><summary>Correction rédigée</summary><div class="ex">'+q.ex+'</div></details></li>'}).join('')+'</ul>'+
