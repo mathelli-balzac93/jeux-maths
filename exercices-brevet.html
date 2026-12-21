@@ -100,6 +100,10 @@ table.tb{font-size:15px;border-collapse:collapse;margin:8px 0}
 table.tb td,table.tb th{padding:4px 7px;border:1.5px solid #14213d;background:#fff;text-align:center}
 table.tb th{background:#f3ead6;font-weight:600}
 *{touch-action:manipulation}
+.uch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.uch .ul{font-weight:700;color:#14213d;margin-right:2px}
+.uch button{font:700 18px Arial,sans-serif;padding:8px 14px;border-radius:12px;border:2px solid #c9bfa6;background:#fff;color:#14213d;min-width:54px}
+.uch button.on{background:#ffc93c;border-color:#e0a800}.uch.shake{animation:ush .4s}@keyframes ush{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#udisp{color:#c2185b;font-weight:800}
 .enon h2{margin:0 0 6px;font-size:22px}.enon .intro{font-size:18px;line-height:1.5}
 .sq{background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px;margin:12px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .sq.cur{outline:3px solid var(--gold)}
@@ -375,11 +379,11 @@ var TH=[
  function(){var a=pick([2,3,4,4.5,5,2.5]),b=pick([2,4,5,6]),c=pick([10,5,3,4]);var v=a*b*c;
   return NUM({q:'Un pavé droit a pour dimensions '+fmt(a)+' cm, '+b+' cm et '+c+' cm.<br>Quel est son volume ?',val:v,unit:'cm<sup>3</sup>',
    ex:'V = longueur × largeur × hauteur = '+fmt(a)+' × '+b+' × '+c+' = <b>'+fmt(v)+' cm³</b>'})},
- function(){var L=pick([10,12,8,15]),l=pick([5,4,3,6]),t=pick(['périmètre','aire']);
-  var f=svg(260,140,'<rect x="70" y="30" width="'+(L*10)+'" height="'+(l*12)+'" fill="#fff3cd" stroke="#14213d" stroke-width="2"/>'+T(70+L*5,18,L+' mm')+T(62,30+l*6,l+' mm',{a:'end'}));
+ function(){var u=pick(['mm','cm','m']),L=R(5,19),l=R(2,L-2),t=pick(['périmètre','aire']);if(L===2*l)return null;
+  var W=Math.min(170,L*9),H=Math.max(28,Math.min(90,W*l/L)),f=svg(260,140,'<rect x="70" y="30" width="'+W+'" height="'+H+'" fill="#fff3cd" stroke="#14213d" stroke-width="2"/>'+T(70+W/2,18,L+' '+u)+T(62,30+H/2,l+' '+u,{a:'end'}));
   var P=2*(L+l),A=L*l;
-  return QCM({q:(t==='aire'?'Quelle est l\'aire':'Quel est le périmètre')+' de ce rectangle ?',fig:f,opts:t==='périmètre'?[P+' mm',P+' mm<sup>2</sup>',A+' mm',(L+l)+' mm']:[A+' mm<sup>2</sup>',A+' mm',P+' mm<sup>2</sup>',P+' mm'],
-   ex:t==='périmètre'?'Périmètre = tour de la figure : 2 × ('+L+' + '+l+') = <b>'+P+' mm</b> (une longueur, en mm).':'Aire = '+L+' × '+l+' = <b>'+A+' mm²</b> (une aire s\'exprime en unités carrées).'})},
+  return QCM({q:(t==='aire'?'Quelle est l\'aire':'Quel est le périmètre')+' de ce rectangle ?',fig:f,opts:t==='périmètre'?[P+' '+u,P+' '+u+'<sup>2</sup>',A+' '+u,(L+l)+' '+u]:[A+' '+u+'<sup>2</sup>',A+' '+u,P+' '+u+'<sup>2</sup>',(L+l)+' '+u+'<sup>2</sup>'],
+   ex:t==='périmètre'?'Périmètre = tour de la figure : 2 × ('+L+' + '+l+') = <b>'+P+' '+u+'</b> (une longueur, en '+u+').':'Aire = '+L+' × '+l+' = <b>'+A+' '+u+'²</b> (une aire s\'exprime en unités carrées).'})},
  function(){var d=pick([4,6,8,10,12]),r=d/2;
   return QCM({q:'Quel calcul donne l\'aire d\'un disque de diamètre '+d+' cm ?',opts:['π × '+r+'<sup>2</sup>','π × '+d+'<sup>2</sup>','2 × π × '+r,'π × '+d],
    ex:'Aire d\'un disque = π × rayon². Le rayon vaut '+d+' ÷ 2 = '+r+' cm.<br>Aire = <b>π × '+r+'²</b><div class="exp">2 × π × '+r+', c\'est le périmètre du cercle.</div>'})},
@@ -1474,6 +1478,26 @@ EXP.push({id:'algo',nom:'Programmes',ic:'💻',gens:[
    QN({q:'Si on choisit au hasard l\'un des 4 programmes proposés, quelle est la probabilité de NE PAS choisir le bon ?',val:0.75,a:frs(3,4),hint:'Utilise la touche fraction',ex:'1 bon programme sur 4 : p(bon) = '+fr(1,4)+'.<br>p(pas le bon) = 1 − '+fr(1,4)+' = <b>'+fr(3,4)+'</b>'})]}}
 ]});
 
+// ===== Choix de l'unité par l'élève (au lieu d'une unité écrite d'office) =====
+var UQ=null;
+function uN(u){return String(u==null?'':u).replace(/<sup>2<\/sup>/g,'²').replace(/<sup>3<\/sup>/g,'³').replace(/\s+/g,'')}
+function uChoix(u){u=uN(u);var o=null,m=/^(mm|cm|dm|m|km)([²³]?)$/.exec(u);
+  if(m){var b=m[1],p=m[2],nb={mm:'cm',cm:'m',dm:'m',m:'cm',km:'m'}[b];o=p===''?[u,b+'²',b+'³',nb]:p==='²'?[u,b,b+'³',nb+'²']:[u,b,b+'²',nb+'³']}
+  else if(/^(mg|g|kg|t)$/.test(u))o=[u].concat(['g','kg','t','mg'].filter(function(x){return x!==u}));
+  else if(/^(mL|cL|dL|L)$/.test(u))o=[u].concat(['mL','cL','L','m³'].filter(function(x){return x!==u}));
+  else if(u==='km/h')o=['km/h','km','h','m/s'];else if(u==='m/s')o=['m/s','km/h','m','s'];
+  else if(/^(h|min|s)$/.test(u))o=[u].concat(['h','min','s','km/h'].filter(function(x){return x!==u}));
+  if(!o)return null;var v={};o=o.filter(function(x){if(v[x])return false;v[x]=1;return true}).slice(0,4);
+  for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t}return o}
+function UN(q){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc)return '<span class="un">'+q.unit+'</span>';UQ=q;return '<span class="un" id="udisp">'+(q.ru||'?')+'</span>'}
+function UCH(q,lock){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc||lock)return '';
+  return '<div class="uch"><span class="ul">Unité :</span>'+q.uc.map(function(u){return '<button type="button" data-u="'+u+'"'+(q.ru===u?' class="on"':'')+'>'+u+'</button>'}).join('')+'</div>'}
+function UOK(q){return !q.uc||uN(q.ru)===uN(q.unit)}
+function UNEED(q){if(!q.uc||q.ru)return true;var c=document.querySelector('.uch');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}return false}
+function URT(q){if(!q.uc)return q.unit;var t=q.ru||'(sans unité)';try{if(!UOK(q)&&q.rep&&q.chk(q.rep))t+=' <small style="color:#b26a00">(le nombre est juste, mais pas l\'unité)</small>'}catch(e){}return t}
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('.uch button');if(!b||!UQ)return;e.stopPropagation();UQ.ru=b.dataset.u;
+  var d=document.getElementById('udisp');if(d)d.textContent=UQ.ru;document.querySelectorAll('.uch button').forEach(function(x){x.classList.toggle('on',x===b)});try{if(typeof maj==='function')maj()}catch(er){}},true);
+
 // ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
 var PRO=/[?&]serie=pro/.test(location.search),KP=PRO?'pro-':'',SPRO=PRO?' (pro)':'',SPH=PRO?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#6a1b9a;color:#fff;border-radius:999px;padding:3px 10px">série pro</span>':' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#1565c0;color:#fff;border-radius:999px;padding:3px 10px">série générale</span>';
 if(PRO){if(typeof THP!=='undefined')TH=THP;if(typeof EXP!=='undefined')EX=EXP}
@@ -1511,14 +1535,14 @@ function menu(){X=null;document.onkeydown=null;try{JMCALC.hide()}catch(e){}
   document.querySelectorAll('.cyc').forEach(function(b){b.onclick=function(){lancer(+b.dataset.i)}})}
 function lancer(i){var e=exo(i);e.qs.forEach(function(q){q.q=nw(q.q);q.ex=nw(q.ex);q.a=nw(q.a);if(q.opts){q.opts=q.opts.map(nw);q.a=q.opts[0];q.sh=shuf(q.opts.slice())}q.rep=null;q.ok=null});e.intro=nw(e.intro);
   X={ti:i,e:e,k:0,t0:Date.now()};voir();window.scrollTo(0,0)}
-function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.rep)+(q.unit?(q.unit==='°'?'':' ')+q.unit:'')}
+function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.rep)+(q.unit?(q.unit==='°'?'':' ')+URT(q):'')}
 function voir(scroll){var G=X,e=G.e,n=e.qs.length;
   var h='<div class="top"><div class="pill">'+EX[G.ti].ic+' '+esc(EX[G.ti].nom)+'</div><button class="quit" id="qt">Quitter</button></div>'+
    '<div class="card enon"><h2>'+esc(e.titre)+'</h2><div class="intro">'+e.intro+'</div>'+(e.fig?'<div class="figw">'+e.fig+'</div>':'')+'</div>'+(window.JMCALC?JMCALC.btn('brevet'):'');
   e.qs.forEach(function(q,j){if(j>G.k)return;var cur=j===G.k&&q.ok==null;
     h+='<div class="sq'+(cur?' cur':'')+'" id="sq'+j+'"><div class="sqh"><span class="num">'+(j+1)+'</span>'+(q.ok==null?'':q.ok?'✅':'❌')+'</div><div class="sqq">'+q.q+'</div>';
     if(cur){if(q.type==='qcm')h+='<div class="ans one">'+q.sh.map(function(o,i){return '<button data-i="'+i+'">'+o+'</button>'}).join('')+'</div>';
-      else h+='<div class="saisie"><span id="disp">'+(q.rep?esc(q.rep):'<i>ta réponse</i>')+'</span>'+(q.unit?'<span class="un">'+q.unit+'</span>':'')+'</div>'+(q.hint?'<div class="hint">'+q.hint+'</div>':'')+'<div class="pad">'+['7','8','9','⌫','4','5','6','/','1','2','3','−','0',',','','Valider'].map(function(k){return k?'<button data-k="'+k+'"'+(k==='Valider'?' class="go"':k==='⌫'?' class="del"':'')+'>'+(k==='/'?fkLabel(q):k)+'</button>':'<span></span>'}).join('')+'</div>'}
+      else h+='<div class="saisie"><span id="disp">'+(q.rep?esc(q.rep):'<i>ta réponse</i>')+'</span>'+UN(q)+'</div>'+UCH(q)+(q.hint?'<div class="hint">'+q.hint+'</div>':'')+'<div class="pad">'+['7','8','9','⌫','4','5','6','/','1','2','3','−','0',',','','Valider'].map(function(k){return k?'<button data-k="'+k+'"'+(k==='Valider'?' class="go"':k==='⌫'?' class="del"':'')+'>'+(k==='/'?fkLabel(q):k)+'</button>':'<span></span>'}).join('')+'</div>'}
     else h+='<div class="sqr">Ta réponse : <span class="'+(q.ok?'yes':'no')+'">'+repTxt(q)+'</span>'+(q.ok?'':' · Bonne réponse : <span class="yes">'+q.a+'</span>')+'</div><details class="cx"'+(j===G.k?' open':'')+'><summary>Correction rédigée</summary><div class="ex">'+q.ex+'</div></details>';
     h+='</div>'});
   var q=e.qs[G.k];if(q.ok!=null)h+='<button class="big" id="nx">'+(G.k<n-1?'Question suivante':'Voir le bilan')+'</button>';
@@ -1527,8 +1551,8 @@ function voir(scroll){var G=X,e=G.e,n=e.qs.length;
   else if(q.type==='qcm')$('#sq'+G.k+' .ans').onclick=function(ev){var b=ev.target.closest('button');if(!b)return;q.rep=+b.dataset.i;valider()};
   else{$('#sq'+G.k+' .pad').onclick=function(ev){var b=ev.target.closest('button');if(b)touche(b.dataset.k)};
     document.onkeydown=function(ev){if(X!==G||ev.ctrlKey||ev.metaKey)return;if(ev.target&&ev.target.closest&&ev.target.closest('#jcalc'))return;var k=ev.key;if(/^[0-9]$/.test(k))touche(k);else if(k===','||k==='.')touche(',');else if(k==='-')touche('−');else if(k==='/')touche('/');else if(k==='Backspace')touche('⌫');else if(k==='Enter')touche('Valider');else return;ev.preventDefault()}}
-  function touche(k){if(k==='Valider'){if(q.rep)valider();return}kpEdit(q,k);kpShow(q)}
-  function valider(){document.onkeydown=null;q.ok=q.type==='qcm'?q.sh[q.rep]===q.a:!!q.chk(q.rep);try{BZ(q.ok)}catch(er){}voir(true)}
+  function touche(k){if(k==='Valider'){if(q.rep&&UNEED(q))valider();return}kpEdit(q,k);kpShow(q)}
+  function valider(){document.onkeydown=null;q.ok=q.type==='qcm'?q.sh[q.rep]===q.a:(!!q.chk(q.rep)&&UOK(q));try{BZ(q.ok)}catch(er){}voir(true)}
   if(scroll){var t=$('#sq'+G.k);try{t.scrollIntoView({behavior:'smooth',block:'start'})}catch(er){}}}
 var COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']];
 function fin(quit){var G=X;if(!G)return;X=null;document.onkeydown=null;try{JMCALC.hide()}catch(e){}var e=G.e,L=e.qs.filter(function(q){return q.ok!=null});var ok=L.filter(function(q){return q.ok}).length,n=L.length,pct=n?Math.round(100*ok/n):0;

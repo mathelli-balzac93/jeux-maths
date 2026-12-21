@@ -100,6 +100,10 @@ table.tb{font-size:15px;border-collapse:collapse;margin:8px 0}
 table.tb td,table.tb th{padding:4px 7px;border:1.5px solid #14213d;background:#fff;text-align:center}
 table.tb th{background:#f3ead6;font-weight:600}
 *{touch-action:manipulation}
+.uch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.uch .ul{font-weight:700;color:#14213d;margin-right:2px}
+.uch button{font:700 18px Arial,sans-serif;padding:8px 14px;border-radius:12px;border:2px solid #c9bfa6;background:#fff;color:#14213d;min-width:54px}
+.uch button.on{background:#ffc93c;border-color:#e0a800}.uch.shake{animation:ush .4s}@keyframes ush{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#udisp{color:#c2185b;font-weight:800}
 </style>
 </head>
 <body>
@@ -452,11 +456,11 @@ var TH=[
  function(){var a=pick([2,3,4,4.5,5,2.5]),b=pick([2,4,5,6]),c=pick([10,5,3,4]);var v=a*b*c;
   return NUM({q:'Un pavé droit a pour dimensions '+fmt(a)+' cm, '+b+' cm et '+c+' cm.<br>Quel est son volume ?',val:v,unit:'cm<sup>3</sup>',
    ex:'V = longueur × largeur × hauteur = '+fmt(a)+' × '+b+' × '+c+' = <b>'+fmt(v)+' cm³</b>'})},
- function(){var L=pick([10,12,8,15]),l=pick([5,4,3,6]),t=pick(['périmètre','aire']);
-  var f=svg(260,140,'<rect x="70" y="30" width="'+(L*10)+'" height="'+(l*12)+'" fill="#fff3cd" stroke="#14213d" stroke-width="2"/>'+T(70+L*5,18,L+' mm')+T(62,30+l*6,l+' mm',{a:'end'}));
+ function(){var u=pick(['mm','cm','m']),L=R(5,19),l=R(2,L-2),t=pick(['périmètre','aire']);if(L===2*l)return null;
+  var W=Math.min(170,L*9),H=Math.max(28,Math.min(90,W*l/L)),f=svg(260,140,'<rect x="70" y="30" width="'+W+'" height="'+H+'" fill="#fff3cd" stroke="#14213d" stroke-width="2"/>'+T(70+W/2,18,L+' '+u)+T(62,30+H/2,l+' '+u,{a:'end'}));
   var P=2*(L+l),A=L*l;
-  return QCM({q:(t==='aire'?'Quelle est l\'aire':'Quel est le périmètre')+' de ce rectangle ?',fig:f,opts:t==='périmètre'?[P+' mm',P+' mm<sup>2</sup>',A+' mm',(L+l)+' mm']:[A+' mm<sup>2</sup>',A+' mm',P+' mm<sup>2</sup>',P+' mm'],
-   ex:t==='périmètre'?'Périmètre = tour de la figure : 2 × ('+L+' + '+l+') = <b>'+P+' mm</b> (une longueur, en mm).':'Aire = '+L+' × '+l+' = <b>'+A+' mm²</b> (une aire s\'exprime en unités carrées).'})},
+  return QCM({q:(t==='aire'?'Quelle est l\'aire':'Quel est le périmètre')+' de ce rectangle ?',fig:f,opts:t==='périmètre'?[P+' '+u,P+' '+u+'<sup>2</sup>',A+' '+u,(L+l)+' '+u]:[A+' '+u+'<sup>2</sup>',A+' '+u,P+' '+u+'<sup>2</sup>',(L+l)+' '+u+'<sup>2</sup>'],
+   ex:t==='périmètre'?'Périmètre = tour de la figure : 2 × ('+L+' + '+l+') = <b>'+P+' '+u+'</b> (une longueur, en '+u+').':'Aire = '+L+' × '+l+' = <b>'+A+' '+u+'²</b> (une aire s\'exprime en unités carrées).'})},
  function(){var d=pick([4,6,8,10,12]),r=d/2;
   return QCM({q:'Quel calcul donne l\'aire d\'un disque de diamètre '+d+' cm ?',opts:['π × '+r+'<sup>2</sup>','π × '+d+'<sup>2</sup>','2 × π × '+r,'π × '+d],
    ex:'Aire d\'un disque = π × rayon². Le rayon vaut '+d+' ÷ 2 = '+r+' cm.<br>Aire = <b>π × '+r+'²</b><div class="exp">2 × π × '+r+', c\'est le périmètre du cercle.</div>'})},
@@ -567,6 +571,26 @@ function gen(t,deja){var g=TH[t].gens,tries=0;while(tries++<200){var k=Math.floo
 function sujet(){var T6=[0,1,2,3,4,5];var extra=[];while(extra.length<3){var x=R(0,5);if(extra.indexOf(x)<0)extra.push(x)}var L=T6.concat(extra),d=[],out=[];L.forEach(function(t){out.push(gen(t,d))});for(var i=out.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var tmp=out[i];out[i]=out[j];out[j]=tmp}return out}
 
 
+// ===== Choix de l'unité par l'élève (au lieu d'une unité écrite d'office) =====
+var UQ=null;
+function uN(u){return String(u==null?'':u).replace(/<sup>2<\/sup>/g,'²').replace(/<sup>3<\/sup>/g,'³').replace(/\s+/g,'')}
+function uChoix(u){u=uN(u);var o=null,m=/^(mm|cm|dm|m|km)([²³]?)$/.exec(u);
+  if(m){var b=m[1],p=m[2],nb={mm:'cm',cm:'m',dm:'m',m:'cm',km:'m'}[b];o=p===''?[u,b+'²',b+'³',nb]:p==='²'?[u,b,b+'³',nb+'²']:[u,b,b+'²',nb+'³']}
+  else if(/^(mg|g|kg|t)$/.test(u))o=[u].concat(['g','kg','t','mg'].filter(function(x){return x!==u}));
+  else if(/^(mL|cL|dL|L)$/.test(u))o=[u].concat(['mL','cL','L','m³'].filter(function(x){return x!==u}));
+  else if(u==='km/h')o=['km/h','km','h','m/s'];else if(u==='m/s')o=['m/s','km/h','m','s'];
+  else if(/^(h|min|s)$/.test(u))o=[u].concat(['h','min','s','km/h'].filter(function(x){return x!==u}));
+  if(!o)return null;var v={};o=o.filter(function(x){if(v[x])return false;v[x]=1;return true}).slice(0,4);
+  for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t}return o}
+function UN(q){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc)return '<span class="un">'+q.unit+'</span>';UQ=q;return '<span class="un" id="udisp">'+(q.ru||'?')+'</span>'}
+function UCH(q,lock){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc||lock)return '';
+  return '<div class="uch"><span class="ul">Unité :</span>'+q.uc.map(function(u){return '<button type="button" data-u="'+u+'"'+(q.ru===u?' class="on"':'')+'>'+u+'</button>'}).join('')+'</div>'}
+function UOK(q){return !q.uc||uN(q.ru)===uN(q.unit)}
+function UNEED(q){if(!q.uc||q.ru)return true;var c=document.querySelector('.uch');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}return false}
+function URT(q){if(!q.uc)return q.unit;var t=q.ru||'(sans unité)';try{if(!UOK(q)&&q.rep&&q.chk(q.rep))t+=' <small style="color:#b26a00">(le nombre est juste, mais pas l\'unité)</small>'}catch(e){}return t}
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('.uch button');if(!b||!UQ)return;e.stopPropagation();UQ.ru=b.dataset.u;
+  var d=document.getElementById('udisp');if(d)d.textContent=UQ.ru;document.querySelectorAll('.uch button').forEach(function(x){x.classList.toggle('on',x===b)});try{if(typeof maj==='function')maj()}catch(er){}},true);
+
 // ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
 var PRO=/[?&]serie=pro/.test(location.search),KP=PRO?'pro-':'',SPRO=PRO?' (pro)':'',SPH=PRO?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#6a1b9a;color:#fff;border-radius:999px;padding:3px 10px">série pro</span>':' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#1565c0;color:#fff;border-radius:999px;padding:3px 10px">série générale</span>';
 if(PRO){if(typeof THP!=='undefined')TH=THP;if(typeof EXP!=='undefined')EX=EXP}
@@ -631,7 +655,7 @@ function lancerSujet(){window.scrollTo(0,0);X={mode:'sujet',L:sujet().map(prep),
 function lancerTheme(i){var d=[],L=[];for(var k=0;k<10;k++)L.push(prep(gen(i,d)));X={mode:'theme',ti:i,L:L,n:0,ok:0,t0:Date.now()};voir();window.scrollTo(0,0)}
 
 function zone(q,lock){if(q.type==='qcm')return '<div class="ans'+(q.sh.some(function(o){return o.replace(/<[^>]+>/g,'').length>16})?' one':'')+'">'+q.sh.map(function(o,i){var c='';if(lock){if(o===q.a)c='ok';else if(q.rep===i)c='ko'}else if(q.rep===i)c='sel';return '<button data-i="'+i+'" class="'+c+'"'+(lock?' disabled':'')+'>'+o+'</button>'}).join('')+'</div>';
-  return '<div class="saisie'+(lock?' lock':'')+'"><span id="disp">'+(q.rep?esc(q.rep):'<i>ta réponse</i>')+'</span>'+(q.unit?'<span class="un">'+q.unit+'</span>':'')+'</div>'+(q.hint&&!lock?'<div class="hint">'+q.hint+'</div>':'')+
+  return '<div class="saisie'+(lock?' lock':'')+'"><span id="disp">'+(q.rep?esc(q.rep):'<i>ta réponse</i>')+'</span>'+UN(q)+'</div>'+UCH(q,lock)+(q.hint&&!lock?'<div class="hint">'+q.hint+'</div>':'')+
    (lock?'':'<div class="pad">'+['7','8','9','⌫','4','5','6','/','1','2','3','−','0',',','',X.mode==='sujet'?'OK':'Valider'].map(function(k){return k?'<button data-k="'+k+'"'+(k==='Valider'||k==='OK'?' class="go"':k==='⌫'?' class="del"':'')+'>'+(k==='/'?fkLabel(q):k)+'</button>':'<span></span>'}).join('')+'</div>')}
 
 function voir(){var G=X;if(!G)return;var q=G.L[G.n];
@@ -648,7 +672,7 @@ function voir(){var G=X;if(!G)return;var q=G.L[G.n];
      if(G.mode==='sujet'){document.querySelectorAll('.ans button').forEach(function(x){x.classList.toggle('sel',x===b)});majDots()}else corriger()};
   else{var pad=$('.pad');pad.onclick=function(e){var b=e.target.closest('button');if(b)touche(b.dataset.k)};
     document.onkeydown=function(e){if(!X||X!==G||G.L[G.n]!==q||e.ctrlKey||e.metaKey)return;var k=e.key;if(/^[0-9]$/.test(k))touche(k);else if(k===','||k==='.')touche(',');else if(k==='-')touche('−');else if(k==='/')touche('/');else if(k==='Backspace')touche('⌫');else if(k==='Enter')touche(G.mode==='sujet'?'OK':'Valider');else return;e.preventDefault()}}
-  function touche(k){if(G._lock)return;if(k==='OK'){if(G.n<G.L.length-1)return aller(G.n+1);return demandeFin()}if(k==='Valider'){if(!q.rep)return;return corriger()}kpEdit(q,k);kpShow(q);if(G.mode==='sujet')majDots()}
+  function touche(k){if(G._lock)return;if(k==='OK'){if(G.n<G.L.length-1)return aller(G.n+1);return demandeFin()}if(k==='Valider'){if(!q.rep||!UNEED(q))return;return corriger()}kpEdit(q,k);kpShow(q);if(G.mode==='sujet')majDots()}
   function corriger(){if(G._lock)return;G._lock=true;var good=juste(q);if(good)G.ok++;
     if(q.type==='qcm')document.querySelectorAll('.ans button').forEach(function(b){b.disabled=true;var o=q.sh[+b.dataset.i];if(o===q.a)b.classList.add('ok');else if(+b.dataset.i===q.rep)b.classList.add('ko')});
     else{var p=$('.pad');if(p)p.remove();$('#disp').innerHTML=repHtml(q.rep,q.fp,false);$('.saisie').classList.add(good?'bon':'faux')}
@@ -662,8 +686,8 @@ function aller(j){if(!X||j<0||j>=X.L.length)return;X.n=j;voir();window.scrollTo(
 function demandeFin(){var G=X;var vides=G.L.filter(function(x){return x.rep==null||x.rep===''}).length;
   $('#cf').innerHTML='<div class="card conf">'+(vides?'Il reste <b>'+vides+'</b> question'+(vides>1?'s':'')+' sans réponse.<br>':'')+'Terminer et voir la correction ?<div class="row"><button class="big" id="ok1">Oui, terminer</button><button class="big alt" id="no1">Continuer</button></div></div>';
   $('#ok1').onclick=function(){terminer(false)};$('#no1').onclick=function(){$('#cf').innerHTML=''};try{$('#cf').scrollIntoView({behavior:'smooth',block:'end'})}catch(e){}}
-function juste(q){if(q.rep==null||q.rep==='')return false;if(q.type==='qcm')return q.sh[q.rep]===q.a;return !!q.chk(q.rep)}
-function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.rep)+(q.unit?(q.unit==='°'?'':' ')+q.unit:'')}
+function juste(q){if(q.rep==null||q.rep==='')return false;if(q.type==='qcm')return q.sh[q.rep]===q.a;return !!q.chk(q.rep)&&UOK(q)}
+function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.rep)+(q.unit?(q.unit==='°'?'':' ')+URT(q):'')}
 var COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']];
 function terminer(quit,temps){clearInterval(tick);document.onkeydown=null;var G=X;if(!G)return;X=null;
   var L=G.mode==='sujet'?G.L:G.L.slice(0,G.n);var ok=L.filter(juste).length,n=L.length;var pct=n?Math.round(100*ok/n):0;
