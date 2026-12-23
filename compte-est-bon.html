@@ -106,7 +106,7 @@ var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var LS={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var R=function(a,b){return a+Math.floor(Math.random()*(b-a+1))};
-var ACCUEIL=window.__AU_HOME||'./';
+var ACCUEIL=(window.__AU_HOME||'./')+'#mini-jeux';
 var NIV={facile:{nom:'Facile',n:5,min:20,max:99,big:false,t:150},classique:{nom:'Classique',n:6,min:101,max:999,big:true,t:120}};
 var TOURS=5;
 var OPS={'+':function(a,b){return a+b},'−':function(a,b){return a>b?a-b:null},'×':function(a,b){return a*b},'÷':function(a,b){return b>1&&a%b===0?a/b:null}};
@@ -124,7 +124,7 @@ function tirage(niv){var P=[1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10],G=[25,50,
 function elague(steps,c){var need=[c],keep=[];for(var i=steps.length-1;i>=0;i--){var m=steps[i].match(/^(\d+) (.) (\d+) = (\d+)$/);var k=need.indexOf(+m[4]);if(k>=0){need.splice(k,1);need.push(+m[1],+m[3]);keep.unshift(steps[i])}}return keep}
 var G=null,tick=null;
 function menu(){clearInterval(tick);G=null;var bf=LS.get('ceb-best-facile',null),bc=LS.get('ceb-best-classique',null);
-  $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🎯 Le compte est bon</h1><p class="sub">Atteins le nombre cible en combinant les nombres avec + − × ÷. Chaque nombre ne sert qu\'une fois.</p>'+
+  $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Mini-jeux</button><h1>🎯 Le compte est bon</h1><p class="sub">Atteins le nombre cible en combinant les nombres avec + − × ÷. Chaque nombre ne sert qu\'une fois.</p>'+
    '<button class="big" data-n="facile">🙂 Facile<small>5 nombres · cible entre 20 et 99 · 2 min 30 par tirage'+(bf!=null?' · record '+bf+' pts':'')+'</small></button>'+
    '<button class="big alt2" data-n="classique">🔥 Classique<small>6 nombres · cible entre 101 et 999 · 2 min par tirage'+(bc!=null?' · record '+bc+' pts':'')+'</small></button>'+
    '<div class="regles"><b>Règles</b><br>• Touche un nombre, une opération, puis un autre nombre : le résultat remplace les deux.<br>• Pas de nombres négatifs ni de divisions qui ne tombent pas juste.<br>• Compte exact : <b>10 points</b> ; à 5 près : <b>5 points</b> ; à 10 près : <b>2 points</b>.<br>• '+TOURS+' tirages par partie.</div>';
