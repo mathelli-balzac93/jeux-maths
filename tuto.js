@@ -5,7 +5,6 @@
  * - Ne s'impose pas aux élèves déjà inscrits : ils ont le bouton « Comment ça marche ? ».
  * - Une visite interrompue (appli fermée) reprend au lancement suivant ; « Passer » l'arrête pour de bon.
  * - La visite du brevet démarre la première fois qu'on ouvre cette tuile.
- * - N'envoie rien : la question d'essai ne compte pas dans les scores.
  */
 (function () {
   // repere : élément présent seulement sur l'écran où la visite commence ; cle : absent → 'encours' → 'vu'
@@ -23,22 +22,18 @@
     '#jm-tuto .tu-fond{position:fixed;top:0;right:0;bottom:0;left:0;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}' +
     '#jm-tuto .tu-haut{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0b1740}' +
     '#jm-tuto .tu-trou{position:absolute;box-sizing:border-box;border-radius:22px;border:4px solid #ffc93c;box-shadow:0 0 0 3000px rgba(8,16,48,.78)}' +
-    '#jm-tuto.tu-plein .tu-fond{background:rgba(8,16,48,.78)}#jm-tuto.tu-plein .tu-trou{display:none}#jm-tuto.tu-plein .tu-carte{position:fixed}' +
+    // l'ombre prolonge le voile : dans l'appli installée, l'iPhone arrête les éléments fixes avant le bas de l'écran
+    '#jm-tuto.tu-plein .tu-fond{background:rgba(8,16,48,.78);box-shadow:0 0 0 3000px rgba(8,16,48,.78)}#jm-tuto.tu-plein .tu-trou{display:none}#jm-tuto.tu-plein .tu-carte{position:fixed}' +
     '#jm-tuto .tu-carte{position:absolute;box-sizing:border-box;overflow:auto;-webkit-text-size-adjust:100%;text-size-adjust:100%;' +
     'background:#fff8e7;color:#2b1a12;border-radius:22px;padding:16px 16px 0;font:500 17px/1.5 Nunito,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4)}' +
     '#jm-tuto .tu-carte:focus{outline:none}' +
     '#jm-tuto h2{font:700 23px/1.2 Fredoka,sans-serif;margin:0 0 6px}#jm-tuto p{margin:0 0 8px;font-size:17px}' +
-    '#jm-tuto .tu-pied{display:flex;align-items:center;gap:8px;margin:0 -16px;padding:10px 16px 8px;position:sticky;bottom:0;background:#fff8e7}' +
+    '#jm-tuto .tu-pied{display:flex;align-items:center;gap:8px;margin:0 -16px;padding:10px 16px 12px;position:sticky;bottom:0;background:#fff8e7}' +
     '#jm-tuto .tu-n{flex:1;font:700 15px Nunito,sans-serif;color:#6d4c33;white-space:nowrap}' +
     '#jm-tuto button{font-family:Fredoka,sans-serif;cursor:pointer;color:#2b1a12}' +
     '#jm-tuto .tu-b{border:0;border-radius:14px;min-height:46px;padding:0 16px;font-size:17px;font-weight:600;background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}' +
     '#jm-tuto .tu-inst{width:100%;background:#1f7a43;color:#fff}#jm-tuto .tu-suiv{background:#ffc93c}' +
     '#jm-tuto .tu-passer{display:block;margin:0 auto 6px;border:0;background:none;text-decoration:underline;font:700 15px Nunito,sans-serif;min-height:40px;padding:0 14px;color:#6d4c33}' +
-    '#jm-tuto .tu-q{text-align:center;font:700 28px/1.2 Fredoka,sans-serif;margin:8px 0}' +
-    '#jm-tuto .tu-r{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
-    '#jm-tuto .tu-r button{border:0;border-radius:14px;background:#fff;min-height:54px;font-size:23px;font-weight:600;box-shadow:0 3px 0 rgba(0,0,0,.18)}' +
-    '#jm-tuto .tu-r button.ok{background:#1f7a43;color:#fff}#jm-tuto .tu-r button.ko{background:#c62828;color:#fff}' +
-    '#jm-tuto .tu-fx{margin-top:12px}#jm-tuto .tu-corr{background:#fff3d6;border-radius:12px;padding:8px 10px;font:600 17px/1.5 Fredoka,sans-serif;text-align:center}' +
     '#jm-tuto ol{margin:0 0 8px;padding-left:24px}#jm-tuto li{margin-bottom:4px}#jm-tuto svg{vertical-align:-4px}' +
     '@media(max-width:340px){#jm-tuto .tu-b{padding:0 12px;font-size:16px}}' +
     '.tu-aide{align-self:center;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:999px;padding:8px 18px;font:700 16px Nunito,sans-serif;min-height:44px;cursor:pointer}';
@@ -70,7 +65,6 @@
     L.push({ c: '#goJX', t: 'Révision', h: '<p>Un quiz par chapitre, de la 6e à la 3e. Réponds avec le chrono ou <b>sans chrono</b>, à ton rythme.</p>' });
     L.push({ c: '#goBR', t: 'Je veux réussir mon brevet', h: '<p>Pour les 3e : automatismes, exercices et brevet blanc. Une visite t\'attend à l\'intérieur.</p>' });
     L.push({ c: '#goMJ', t: 'Mini-jeux', h: '<p><b>Tables éclair</b> pour savoir tes tables par cœur, et <b>Le compte est bon</b> pour jouer avec les quatre opérations.</p>' });
-    L.push({ t: 'À toi d\'essayer !', essai: 1, h: '<p>Touche la bonne réponse. Ici, ça ne compte pas.</p>' });
     if (!installee() && (IOS || ANDROID)) L.push({ t: 'Garde l\'appli sur ton téléphone', installer: 1,
       h: IOS
         ? '<ol><li>Ouvre cette page dans <b>Safari</b>.</li><li>Touche <b>Partager</b> ' + PARTAGER + ' (parfois caché derrière <b>•••</b>).</li><li>Choisis <b>Sur l\'écran d\'accueil</b>.</li></ol>' +
@@ -152,34 +146,16 @@
     window.scrollTo(0, S);
   }
 
-  function essai(zone) {
-    zone.innerHTML = '<div class="tu-q">6 × 7 = ?</div><div class="tu-r">' + [36, 42, 48, 13].map(function (n) {
-      return '<button type="button" data-n="' + n + '">' + n + '</button>'; }).join('') + '</div><div class="tu-fx" aria-live="polite"></div>';
-    zone.querySelector('.tu-r').onclick = function (ev) {
-      var b = ev.target.closest('button'); if (!b || b.disabled) return;
-      var bon = b.dataset.n === '42';
-      zone.querySelectorAll('.tu-r button').forEach(function (x) { x.disabled = true; if (x.dataset.n === '42') x.classList.add('ok'); });
-      if (!bon) b.classList.add('ko');
-      zone.querySelector('.tu-fx').innerHTML = bon
-        ? '<p><b>Bravo !</b> Dans les quiz de révision, enchaîne les bonnes réponses : tes points sont multipliés.</p>'
-        : '<div class="tu-corr">6 × 7 = 5 × 7 + 7 = 35 + 7 = 42</div><p style="margin-top:8px"><b>Ce n\'est pas grave !</b> Quand tu te trompes, la correction s\'affiche. Lis-la avant de continuer.</p>';
-      placer();
-      // téléphone couché : la carte défile, on amène l'explication à l'écran
-      var c = boite.querySelector('.tu-carte'); c.scrollTop = c.scrollHeight;
-    };
-  }
-
   function montrer(n) {
     num = n;
     allerEcran(liste[n]);
     var et = liste[n], fin = n === liste.length - 1, carte = boite.querySelector('.tu-carte');
     carte.innerHTML = '<h2 id="tu-t">' + et.t + '</h2>' +
-      (et.installer && invite ? '<p>Elle s\'ouvrira comme une vraie appli, même sans internet.</p><p><button type="button" class="tu-b tu-inst">📲 Installer l\'appli</button></p>' : et.h) + (et.essai ? '<div class="tu-essai"></div>' : '') +
+      (et.installer && invite ? '<p>Elle s\'ouvrira comme une vraie appli, même sans internet.</p><p><button type="button" class="tu-b tu-inst">📲 Installer l\'appli</button></p>' : et.h) +
       '<div class="tu-pied"><span class="tu-n">' + (n + 1) + ' / ' + liste.length + '</span>' +
       (n ? '<button type="button" class="tu-b tu-prec">Retour</button>' : '') +
       '<button type="button" class="tu-b tu-suiv">' + (fin ? 'Commencer' : n ? 'Suivant' : 'C\'est parti') + '</button></div>' +
       (fin ? '' : '<button type="button" class="tu-passer">Passer la visite</button>');
-    if (et.essai) essai(carte.querySelector('.tu-essai'));
     carte.querySelector('.tu-suiv').onclick = function () { if (fin) fermer(); else montrer(n + 1); };
     var inst = carte.querySelector('.tu-inst');
     if (inst) inst.onclick = function () {
