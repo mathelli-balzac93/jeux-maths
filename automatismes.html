@@ -59,8 +59,6 @@ table.conv tr.sub th{font-weight:400;font-size:11px;color:var(--muted)}
 .lst li{background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;margin:6px 0;font-size:16px;line-height:1.4}
 .lst li .no{color:var(--ko);font-weight:700}.lst li .yes{color:var(--ok);font-weight:700}
 .thr{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.15);font-size:15px}
-.who{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;margin:0 0 12px;font-weight:600;font-size:15px}
-.who button{border:0;border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink);font:600 13px Fredoka,sans-serif;cursor:pointer;white-space:nowrap}
 .note{font-size:13px;opacity:.75;margin-top:14px;line-height:1.4}
 .ex{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;margin-top:10px;text-align:left;font-weight:400;font-size:17px;line-height:1.45}
 .ex b{font-weight:700}.exd>div{margin:4px 0 0 10px}.exm{margin-top:8px}.exp{margin-top:8px;color:#b45309;font-weight:600}
@@ -630,19 +628,16 @@ var shuf=function(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random(
 var tick=null,X=null;
 var ACCUEIL=(window.__AU_HOME||'./')+(PRO?'#brevet-pro':'#brevet-gen');
 var DUREE=20*60;
-function whoBar(){var S=window.JeuxScores;if(!S)return '';var e=S.eleve();var inv=S.estInvite&&S.estInvite();
-  return '<div class="who">'+(e?'👤 '+esc(e.prenom)+' '+esc(e.nomFamille)+' · '+esc(e.classe):inv?'👤 Invité · scores non envoyés':'👤 Élève non renseigné')+'<button id="who">'+(e?'Ce n\'est pas moi':inv?'M\'inscrire':'Me présenter')+'</button></div>'}
-function wireWho(){var b=$('#who');if(b)b.onclick=function(){window.JeuxScores.changerEleve().then(menu)}}
 window.addEventListener('jm-eleve',function(){if(!X)menu()});
 
 function menu(){clearInterval(tick);X=null;document.onkeydown=null;
   var bs=LS.get(KP+'au-best-sujet',null);
-  var h='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🎯 Automatismes'+SPH+'</h1><p class="sub">Entraîne-toi sur les automatismes du brevet, thème par thème, sans calculatrice : 10 questions, correction expliquée après chaque réponse.</p>'+whoBar()+
+  var h='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🎯 Automatismes'+SPH+'</h1><p class="sub">Entraîne-toi sur les automatismes du brevet, thème par thème, sans calculatrice : 10 questions, correction expliquée après chaque réponse.</p>'+
   '<div class="brouil">✏️ <b>Conseil :</b> garde un <b>brouillon</b> et un crayon à côté de toi pendant ces activités. C\'est vraiment conseillé : pose tes calculs, fais des schémas, comme le jour du brevet.</div>'+
   '<div class="sec">Choisis un thème</div>'+
   TH.map(function(t,i){var b=LS.get(KP+'au-best-'+t.id,null);return '<button class="cyc" data-i="'+i+'"><b>'+t.ic+' '+esc(t.nom)+'</b>'+(b!=null?'<small>record '+b+'/10</small>':'')+'</button>'}).join('')+
   '<p class="note">Pour un sujet complet en conditions d\'examen (9 questions en 20 minutes), va dans <b>Brevet blanc → Faire seulement la partie 1</b>.</p><p class="note">'+(PRO?'Questions inspirées des sujets du brevet professionnel 2026 (Métropole, Polynésie, Antilles-Guyane).':'Questions inspirées des sujets du brevet 2026 (Métropole, Asie, Amérique, Polynésie, Antilles, centres étrangers).')+' Les nombres changent à chaque fois.</p>';
-  $('#app').innerHTML=h;wireWho();
+  $('#app').innerHTML=h;
   
   document.querySelectorAll('.cyc').forEach(function(b){b.onclick=function(){lancerTheme(+b.dataset.i)}})}
 
