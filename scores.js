@@ -42,13 +42,13 @@
     fenetreOuverte = new Promise(function (resolve) {
       const actuel = eleve() || {};
       const fond = document.createElement('div');
-      fond.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;' +
-        'display:flex;align-items:center;justify-content:center;padding:16px;font-family:Arial,sans-serif';
+      fond.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.6);z-index:99999;overflow:auto;' +
+        'display:flex;padding:16px;font-family:Arial,sans-serif';
       const optionsClasses = CLASSES.map(function (c) {
         return '<option value="' + c + '"' + (c === actuel.classe ? ' selected' : '') + '>' + (LIBELLES[c] || c) + '</option>';
       }).join('');
       fond.innerHTML =
-        '<form style="background:#fff;color:#222;border-radius:14px;padding:22px;width:100%;max-width:360px;' +
+        '<form style="margin:auto;box-sizing:border-box;background:#fff;color:#222;border-radius:14px;padding:22px;width:100%;max-width:360px;' +
         'box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:17px">' +
         '<h2 style="margin:0 0 6px;font-size:21px">Qui joue ?</h2>' +
         '<p style="margin:0 0 16px;font-size:14px;color:#555">Tu es en ' + CLASSES.filter(function (c) { return !LIBELLES[c]; }).join(', ') + ' ? Écris ton vrai prénom et ton nom : tes scores sont envoyés à ton professeur. Les pseudos ne sont pas acceptés.</p>' +
