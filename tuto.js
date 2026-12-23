@@ -67,7 +67,7 @@
       ? { c: '.who', t: 'C\'est bien toi ?', h: '<p>Tes scores sont envoyés à ton professeur sous ce nom. Si ce n\'est pas le tien, touche <b>Ce n\'est pas moi</b> après la visite.</p>' }
       : { c: '.who', t: 'Tu joues en invité', h: '<p>Tu as accès à tout, mais tes scores ne sont pas envoyés. Tu es élève de la classe ? Touche <b>M\'inscrire</b> après la visite.</p>' });
     L.push({ c: '#goAM', t: 'Activités mentales', h: '<p>Les mêmes questions qu\'en classe, pour les refaire à la maison.</p>' });
-    L.push({ c: '#goJX', t: 'Révision', h: '<p>Choisis ton niveau, puis ton chapitre. Tu peux jouer avec le chrono ou <b>sans chrono</b>, à ton rythme.</p>' });
+    L.push({ c: '#goJX', t: 'Révision', h: '<p>Un quiz par chapitre, de la 6e à la 3e. Réponds avec le chrono ou <b>sans chrono</b>, à ton rythme.</p>' });
     L.push({ c: '#goBR', t: 'Je veux réussir mon brevet', h: '<p>Pour les 3e : automatismes, exercices et brevet blanc. Une visite t\'attend à l\'intérieur.</p>' });
     L.push({ c: '#goMJ', t: 'Mini-jeux', h: '<p><b>Tables éclair</b> pour savoir tes tables par cœur, et <b>Le compte est bon</b> pour jouer avec les quatre opérations.</p>' });
     L.push({ t: 'À toi d\'essayer !', essai: 1, h: '<p>Touche la bonne réponse. Ici, ça ne compte pas.</p>' });
@@ -161,7 +161,7 @@
       zone.querySelectorAll('.tu-r button').forEach(function (x) { x.disabled = true; if (x.dataset.n === '42') x.classList.add('ok'); });
       if (!bon) b.classList.add('ko');
       zone.querySelector('.tu-fx').innerHTML = bon
-        ? '<p><b>Bravo !</b> Dans les jeux de révision, enchaîne les bonnes réponses : tes points sont multipliés.</p>'
+        ? '<p><b>Bravo !</b> Dans les quiz de révision, enchaîne les bonnes réponses : tes points sont multipliés.</p>'
         : '<div class="tu-corr">6 × 7 = 5 × 7 + 7 = 35 + 7 = 42</div><p style="margin-top:8px"><b>Ce n\'est pas grave !</b> Quand tu te trompes, la correction s\'affiche. Lis-la avant de continuer.</p>';
       placer();
       // téléphone couché : la carte défile, on amène l'explication à l'écran
