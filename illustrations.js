@@ -67,7 +67,7 @@
   }
   [window.EX, window.EXP].forEach(function (X) {
     (X || []).forEach(function (t) {
-      t.gens = t.gens.map(function (g) { return function () { var e = g.apply(this, arguments), f = e && e.qs ? dessin(e) : ''; if (f) e.fig = f; return e; }; });
+      t.gens = t.gens.map(function (g) { var h = function () { var e = g.apply(this, arguments), f = e && e.qs ? dessin(e) : ''; if (f) e.fig = f; return e; }; h.tg = g.tg; return h; });
     });
   });
 })();

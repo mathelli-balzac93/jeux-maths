@@ -28,7 +28,7 @@
   // tirages peu lisibles sur papier : 8,333333333 ou 0,142857142 (mais pas 0,0000201)
   function laid(x) { return (x.qs || [x]).some(function (q) { return /,\d*([1-9])\1{4,}|,[1-9]\d{6,}/.test([q.q, q.a, q.ex].concat(q.opts || []).join(' ').replace(/<svg[\s\S]*?<\/svg>/g, '')); }); }
   // Thèmes que l'élève peut retirer (pas encore vus en classe) : [nom, automatismes, exercices], repérés par « identifiant du thème + rang du modèle »
-  var NOT = PRO ? {
+  var NOT = NOT4 ? NOT4 : PRO ? {
     frac: ['Fractions', 'nb6 nb7', ''], puis: ['Puissances', 'nb0 nb1 nb2 nb8', ''], arith: ['Diviseurs', 'nb3', ''],
     litt: ['Calcul littéral', 'lit0 lit3 lit4', 'fct0 fct1'], equa: ['Équations', 'lit1 lit5', 'fct0'], fonc: ['Fonctions et tarifs', '', 'fct0 fct1 vol0 fact1'],
     prop: ['Proportionnalité', 'pc2 pc3 pc4', 'fact1'], pct: ['Pourcentages', 'nb5 pc0 pc1 pc5', 'stat0 stat1 stat3 stat4 geo4 fct1 fact0'], vit: ['Vitesses', 'gm2', ''],
@@ -45,6 +45,7 @@
     tab: ['Tableur', '', 'fct3 stat4'], scr: ['Scratch', '', 'scratch0 scratch1 scratch2 scratch3 scratch4 scratch5 scratch6']
   };
   S.sans = (S.sans || []).filter(function (k) { return NOT[k]; });
+  var SER = C4 ? 'Niveau quatrième' : PRO ? 'Série professionnelle' : 'Série générale', TITRE = C4 ? 'Devoir commun' : 'Brevet blanc';
   function sans(k) { return S.sans.indexOf(k) >= 0; }
   // rangs des modèles du thème t encore permis
   function permis(L, t) {
@@ -70,7 +71,9 @@
   }
   // n modèles, tous différents, en variant les thèmes : d'abord chaque thème une fois, puis au plus « max » fois si possible
   function choisir(L, n, max) {
-    var T = themes(L), nb = {}, out = [], tour = shuf(T.slice()).slice(0, n);
+    var T = themes(L), nb = {}, out = [], tour = shuf(T.slice());
+    if (C4 && L === EX) D4.obl.forEach(function (id) { var t = tour.filter(function (t) { return L[t].id === id; })[0]; if (t != null) { tour.splice(tour.indexOf(t), 1); tour.unshift(t); } }); // géométrie et calcul littéral toujours présents
+    tour = tour.slice(0, n);
     tour.forEach(function (t) { nb[t] = 1; });
     while (tour.length < n) {
       var lib = T.filter(function (t) { return (nb[t] || 0) < permis(L, t).length; }), peu = lib.filter(function (t) { return (nb[t] || 0) < max; });
@@ -256,12 +259,12 @@
   }
 
   function composer() { // → [{nom, lib, pages:[html]}]
-    var v = ETAT.V, av1 = S.quoi !== 'p2', av2 = S.quoi !== 'p1', tout = av1 && av2, serie = PRO ? 'professionnelle' : 'générale';
+    var v = ETAT.V, av1 = S.quoi !== 'p2', av2 = S.quoi !== 'p1', tout = av1 && av2;
     var lig = function (n) { return n === 1 ? '<tr><td><b>' + (tout ? 'Partie 1 – ' : '') + 'Automatismes</b><br>20 min (calculatrice interdite)</td><td class="p"><b>6 points</b></td></tr>' : '<tr><td><b>' + (tout ? 'Partie 2 – ' : '') + 'Raisonnement et résolution de problèmes</b><br>1 h 40 (calculatrice autorisée)</td><td class="p"><b>14 points</b></td></tr>'; };
-    var tete = '<div class="gt"><div class="ti">Brevet blanc de mathématiques</div><div class="st">Série ' + serie + '<br>Sujet d\'entraînement n° ' + ETAT.num + '</div></div><table class="bar">' + (av1 ? lig(1) : '') + (av2 ? lig(2) : '') + '</table>' ;
+    var tete = '<div class="gt"><div class="ti">' + TITRE + ' de mathématiques</div><div class="st">' + SER + '<br>Sujet d\'entraînement n° ' + ETAT.num + '</div></div><table class="bar">' + (av1 ? lig(1) : '') + (av2 ? lig(2) : '') + '</table>' ;
     // page de garde, comme sur un vrai sujet (nb : nombre de pages, garde comprise)
     var garde = function (nb) {
-      return '<div class="gar"><div class="g1">BREVET BLANC<br>Sujet d\'entraînement n° ' + ETAT.num + '</div><div class="g2"><div class="g3">MATHÉMATIQUES</div><div class="g4">Série ' + serie + '</div><div class="g5"><span>Durée : 2 h 00</span><span>Noté sur 20 points</span></div></div>' +
+      return '<div class="gar"><div class="g1">' + TITRE.toUpperCase() + '<br>Sujet d\'entraînement n° ' + ETAT.num + '</div><div class="g2"><div class="g3">MATHÉMATIQUES</div><div class="g4">' + SER + '</div><div class="g5"><span>Durée : 2 h 00</span><span>Noté sur 20 points</span></div></div>' +
         '<p>Avant de commencer, vérifier que le sujet est complet.<br>Ce sujet comporte ' + nb + ' pages numérotées de la page 1/' + nb + ' à la page ' + nb + '/' + nb + '.</p><table class="bar">' + lig(1) + lig(2) + '</table>' +
         '<p><b>À l\'issue de la partie 1, la copie est ramassée.</b></p><p>L\'usage de la calculatrice avec mode examen actif ou sans mémoire « type collège »<br>est <b>interdit pour la partie 1</b> et autorisé pour la partie 2.</p><p>L\'utilisation du dictionnaire est interdite.</p></div>';
     };
@@ -292,17 +295,17 @@
       return P;
     }
     function corrPages() {
-      var B = [{ html: '<div class="gt"><div class="ti">Corrigé</div><div class="st">Série ' + serie + ' – sujet n° ' + ETAT.num + '</div></div>', lie: true }];
+      var B = [{ html: '<div class="gt"><div class="ti">Corrigé</div><div class="st">' + SER + ' – sujet n° ' + ETAT.num + '</div></div>', lie: true }];
       if (av1) { B.push({ html: '<div class="ti2">' + (tout ? 'Première partie : a' : 'A') + 'utomatismes</div>', lie: true }); v.p1.forEach(function (q, i) { B.push({ html: corrQ(q, i + 1) }); }); }
       if (av2) ordre.forEach(function (i, k) { B.push({ html: '<div class="ti2">' + 'Exercice ' + (k + 1) + '</div>', lie: true }); v.p2[i].qs.forEach(function (q, j) { B.push({ html: corrQ(q, j + 1) }); }); });
       return pages(B);
     }
     function habille(P, nom) {
       return P.map(function (h, i) {
-        return '<div class="pg' + (/^<div class="gar"/.test(h) ? ' ga' : '') + '"><div class="ht"><span>' + nom + '</span><b>Maths en main</b></div><div class="z' + (/^<!--serre/.test(h) ? ' sr' : '') + '">' + h + '</div><div class="bs"><span>Série ' + serie + '</span><span>' + (i + 1) + '/' + P.length + '</span><span>Sujet n° ' + ETAT.num + '</span></div></div>';
+        return '<div class="pg' + (/^<div class="gar"/.test(h) ? ' ga' : '') + '"><div class="ht"><span>' + nom + '</span><b>Maths en main</b></div><div class="z' + (/^<!--serre/.test(h) ? ' sr' : '') + '">' + h + '</div><div class="bs"><span>' + SER + '</span><span>' + (i + 1) + '/' + P.length + '</span><span>Sujet n° ' + ETAT.num + '</span></div></div>';
       });
     }
-    var suj = habille(sujetPages(), 'Sujet'), cor = habille(corrPages(), 'Corrigé'), base = (tout ? 'Brevet blanc' : av1 ? 'Automatismes' : 'Problèmes') + (PRO ? ' pro ' : ' ') + ETAT.num;
+    var suj = habille(sujetPages(), 'Sujet'), cor = habille(corrPages(), 'Corrigé'), base = (tout ? TITRE : av1 ? 'Automatismes' : 'Problèmes') + (C4 ? ' 4e ' : PRO ? ' pro ' : ' ') + ETAT.num;
     if (av2) ETAT.ordre = ordre;
     if (S.cor === 'fin') return [{ nom: base + ' avec corrigé.pdf', lib: 'le sujet et le corrigé', pages: suj.concat(cor) }];
     return [{ nom: base + '.pdf', lib: 'le sujet', pages: suj }, { nom: base + ' - corrigé.pdf', lib: 'le corrigé', pages: cor, cache: true }];
@@ -510,7 +513,7 @@
   function brancherPuces(id, f) { $('#' + id).onclick = function (e) { var b = e.target.closest('button'); if (!b) return; this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); f(b.dataset.v); LS.set(KP + 'spdf', S); }; }
   function reglages() {
     ETAT = null; TOUR++;
-    $('#app').innerHTML = '<button class="back" id="bk">← Retour</button><h1>📄 Sujet en PDF' + SPH + '</h1><p class="sub">Imprime un sujet présenté comme au vrai brevet, fais-le sur une copie, puis compare avec le corrigé. Il change à chaque fois.</p>' +
+    $('#app').innerHTML = '<button class="back" id="bk">← Retour</button><h1>📄 Sujet en PDF' + SPH + '</h1><p class="sub">Imprime un sujet présenté comme ' + (C4 ? 'un devoir commun' : 'au vrai brevet') + ', fais-le sur une copie, puis compare avec le corrigé. Il change à chaque fois.</p>' +
       '<div class="sec">Contenu</div>' + puces('c1', [['tout', 'Sujet complet'], ['p1', 'Automatismes'], ['p2', 'Problèmes']], S.quoi) +
       '<div class="sec">Corrigé</div>' + puces('c3', [['part', 'Dans un autre PDF'], ['fin', 'À la fin du sujet']], S.cor) +
       '<details id="sth"><summary class="spsum"></summary><p class="sub">Touche les thèmes que tu n\'as pas encore vus en classe : ils ne seront pas dans le sujet.</p><div class="chips" id="cth">' + Object.keys(NOT).map(function (k) { return '<button data-k="' + k + '"></button>'; }).join('') + '</div></details><div class="spmsg" id="trop" role="status"></div>' +

@@ -64,6 +64,7 @@
     L.push({ c: '#goAM', t: 'Activités mentales', h: '<p>Les mêmes questions qu\'en classe, pour les refaire à la maison.</p>' });
     L.push({ c: '#goJX', t: 'Révision', h: '<p>Un quiz par chapitre, de la 6e à la 3e. Réponds avec le chrono ou <b>sans chrono</b>, à ton rythme.</p>' });
     L.push({ c: '#goBR', t: 'Je veux réussir mon brevet', h: '<p>Pour les 3e : automatismes, exercices et brevet blanc. Une visite t\'attend à l\'intérieur.</p>' });
+    L.push({ c: '#goDC', t: 'Devoir commun 4e', h: '<p>Pour les 4e : automatismes, exercices et un sujet complet comme au brevet, avec seulement le programme de 4e. Tu peux retirer les notions pas encore vues.</p>' });
     L.push({ c: '#goMJ', t: 'Mini-jeux', h: '<p><b>Tables éclair</b> pour savoir tes tables par cœur, et <b>Le compte est bon</b> pour jouer avec les quatre opérations.</p>' });
     if (!installee() && (IOS || ANDROID)) L.push({ t: 'Garde l\'appli sur ton téléphone', installer: 1,
       h: IOS
