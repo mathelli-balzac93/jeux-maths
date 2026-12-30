@@ -289,6 +289,10 @@ function QCM(o){o.type='qcm';var seen={},L=[];o.opts.forEach(function(x){if(!see
 function svg(w,h,body){return '<svg class="fig" viewBox="0 0 '+w+' '+h+'" width="'+w+'" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif" font-size="15">'+body+'</svg>'}
 function T(x,y,t,o){o=o||{};return '<text x="'+x+'" y="'+y+'" text-anchor="'+(o.a||'middle')+'" dominant-baseline="middle"'+(o.b?' font-weight="700"':'')+(o.c?' fill="'+o.c+'"':'')+(o.s?' font-size="'+o.s+'"':'')+'>'+t+'</text>'}
 function Lg(x1,y1,x2,y2,o){o=o||{};return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(o.c||'#14213d')+'" stroke-width="'+(o.w||2)+'"'+(o.d?' stroke-dasharray="5 4"':'')+'/>'}
+function arcA(V,A,B,l,o){ // arc de l'angle de sommet V entre [VA) et [VB), et sa mesure l sur la bissectrice, à distance des côtés
+  o=o||{};var a=Math.atan2(A[1]-V[1],A[0]-V[0]),d=Math.atan2(B[1]-V[1],B[0]-V[0])-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+  var r=o.r||24,m=a+d/2,L=Math.max(r+(o.g||16),(o.k||12)/Math.sin(Math.abs(d)/2)),p=function(t,k){return [V[0]+k*Math.cos(t),V[1]+k*Math.sin(t)].map(function(z){return Math.round(z*10)/10})};
+  return '<path d="M'+p(a,r).join(' ')+' A'+r+' '+r+' 0 0 '+(d>0?1:0)+' '+p(a+d,r).join(' ')+'" fill="none" stroke="#14213d" stroke-width="1.5"/>'+(l?T(p(m,L)[0],p(m,L)[1],l,{s:o.s||13,b:o.b,c:o.c}):'')}
 function Pg(pts,o){o=o||{};return '<polygon points="'+pts.map(function(p){return p.join(',')}).join(' ')+'" fill="'+(o.f||'#fff3cd')+'" stroke="#14213d" stroke-width="2"/>'}
 function lettres(n){var L='ABCDEFGHIJKLMNOPRSTUV'.split(''),out=[],st=R(0,L.length-n);for(var i=0;i<n;i++)out.push(L[st+i]);return out}
 function ang(a,b,c){return a+'̂'.length?'<span class="ang">'+a+b+c+'</span>':''}
@@ -486,14 +490,14 @@ var TH=[
  function(){ // volume d'une boule (Métropole, Centres étrangers 2026)
   var r=R(2,9);return QCM({q:'Quel calcul donne le volume d\'une boule de rayon '+r+' cm ?',opts:['4/3 × π × '+r+'³','π × '+r+'²','4 × π × '+r+'²','4/3 × π × '+r+'²'],ex:'Volume d\'une boule = '+fr(4,3)+' × π × r³ : <b>'+fr(4,3)+' × π × '+r+'³</b>.<div class="exp">4 × π × r² est l\'aire de la sphère, pas le volume.</div>'})},
  function(){var a=R(25,80),b=R(25,80);if(a+b>160)return null;var c=180-a-b;
-  var f=svg(280,180,Pg([[30,150],[250,150],[110,30]])+T(68,138,a+'°',{s:14})+T(214,138,b+'°',{s:14})+T(112,62,'?',{b:1,s:17})+T(18,158,'A')+T(262,158,'B')+T(110,18,'C'));
+  var f=svg(280,180,Pg([[30,150],[250,150],[110,30]])+arcA([30,150],[250,150],[110,30],a+'°',{s:14})+arcA([250,150],[30,150],[110,30],b+'°',{s:14})+arcA([110,30],[30,150],[250,150],'?',{b:1,s:17,r:20})+T(18,158,'A')+T(262,158,'B')+T(110,18,'C'));
   return NUM({q:'Quelle est la mesure de l\'angle '+'<span class="ov">ACB</span> ?<br><small>La figure n\'est pas en vraie grandeur.</small>',fig:f,val:c,unit:'°',
    ex:'La somme des angles d\'un triangle vaut <b>180°</b>.<br>180 − '+a+' − '+b+' = <b>'+c+'°</b>'})},
  function(){var t=pick([0,1]),x=pick([30,40,50,70,20,80,36,44]);
-  var f=svg(260,180,Pg([[40,150],[220,150],[130,30]])+Lg(80,85,92,95)+Lg(168,95,180,85));
+  var s=pick([120,100,40,80,140,20]);
+  var f=svg(260,180,Pg([[40,150],[220,150],[130,30]])+Lg(80,85,92,95)+Lg(168,95,180,85)+arcA([130,30],[40,150],[220,150],t?s+'°':'?',{b:!t,r:20})+arcA([40,150],[220,150],[130,30],t?'?':x+'°',{b:t}));
   if(t===0)return NUM({q:'Le triangle est isocèle (les deux côtés codés sont égaux). Un angle à la base mesure '+x+'°.<br>Quelle est la mesure de l\'angle au sommet ?',fig:f+'',val:180-2*x,unit:'°',
    ex:'Dans un triangle isocèle, les deux angles à la base sont égaux : '+x+'° et '+x+'°.<br>Angle au sommet : 180 − 2 × '+x+' = <b>'+(180-2*x)+'°</b>'});
-  var s=pick([120,100,40,80,140,20]);
   return NUM({q:'Le triangle est isocèle (les deux côtés codés sont égaux). L\'angle au sommet mesure '+s+'°.<br>Combien mesure chaque angle à la base ?',fig:f,val:(180-s)/2,unit:'°',
    ex:'Les deux angles à la base sont égaux : (180 − '+s+') ÷ 2 = '+(180-s)+' ÷ 2 = <b>'+(180-s)/2+'°</b>'})},
  function(){var tr=pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15]]),L=lettres(3);var R0=L[0],P=L[1],Q=L[2];var vert=pick([0,1]);
@@ -507,7 +511,7 @@ var TH=[
   return QCM({q:'Le triangle '+A+B+C+' est rectangle en '+B+'.<br>Le cosinus de l\'angle <span class="ov">'+B+A+C+'</span> est égal à :',fig:f,opts:[fr(A+B,A+C),fr(B+C,A+C),fr(A+C,A+B),fr(A+B,B+C)],
    ex:'cos = '+fr('côté adjacent','hypoténuse')+'. L\'hypoténuse est le côté en face de l\'angle droit : '+A+C+'.<br>Le côté adjacent à l\'angle en '+A+' (autre que l\'hypoténuse) est '+A+B+'.<br>cos = <b>'+fr(A+B,A+C)+'</b>'})},
  function(){var h=pick([5,8,10,6]),a=pick([60,30,40,35,50]),t=pick(['adj','opp']);
-  var f=svg(270,180,Pg([[50,150],[230,150],[50,35]])+'<rect x="50" y="138" width="12" height="12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(38,158,'A')+T(244,158,'B')+T(40,28,'C')+T(196,140,a+'°',{s:13})+T(152,84,h+' cm',{a:'start'}));
+  var f=svg(270,180,Pg([[50,150],[230,150],[50,35]])+'<rect x="50" y="138" width="12" height="12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(38,158,'A')+T(244,158,'B')+T(40,28,'C')+arcA([230,150],[50,150],[50,35],a+'°',{r:28,k:15,g:20})+T(152,84,h+' cm',{a:'start'}));
   var trg=t==='adj'?'cos':'sin',side=t==='adj'?'AB':'AC';
   return QCM({q:'Le triangle ABC est rectangle en A, BC = '+h+' cm et l\'angle <span class="ov">ABC</span> mesure '+a+'°.<br>Quelle formule permet d\'obtenir la longueur '+side+' ?',fig:f,opts:[h+' × '+trg+'('+a+')',h+' × '+(trg==='cos'?'sin':'cos')+'('+a+')',h+' ÷ '+trg+'('+a+')',h+' ÷ '+(trg==='cos'?'sin':'cos')+'('+a+')'],
    ex:'Par rapport à l\'angle en B, '+side+' est le côté '+(t==='adj'?'adjacent':'opposé')+' et BC l\'hypoténuse.<br>'+trg+'('+a+') = '+fr(side,'BC')+' donc <b>'+side+' = '+h+' × '+trg+'('+a+')</b>'})},
