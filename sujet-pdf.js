@@ -1,5 +1,5 @@
 /**
- * sujet-pdf.js — générateur de sujets type brevet au format PDF (sujet A, sujet B, corrigé).
+ * sujet-pdf.js — générateur de sujets type brevet au format PDF et de leur corrigé, présentés comme un vrai sujet.
  *
  * Chargé par brevet-blanc.html quand l'adresse contient « pdf=1 » : il réutilise les questions
  * de cette page (TH = automatismes, EX = exercices de la partie 2, série générale ou pro).
@@ -9,81 +9,126 @@
 (function () {
   'use strict';
   var POL = window.SPDF_POLICES, PW = 794, PH = 1123, PT = 72 / 96; // page A4 en pixels CSS
-  var S = LS.get(KP + 'spdf', null) || { quoi: 'tout', ab: false, cor: 'fin' }; // réglages
-  S.ab = false; // un seul sujet
-  var ETAT = null; // { num, p1:[clés], p2:[clés], V:[{p1,p2}] }
+  var S = LS.get(KP + 'spdf', null) || {}; // réglages
+  S = { quoi: S.quoi || 'tout', cor: S.cor2 || 'part', cor2: S.cor2, sans: S.sans };
+  var ETAT = null; // { num, p1:[clés], p2:[clés], V:{p1,p2} : les questions tirées }
   var FICH = [], TOUR = 0;
 
   // ================= 1. Choix des questions =================
   function txt(h) { var d = document.createElement('div'); d.innerHTML = String(h); return d.textContent; }
-  function essai(f, avant) { // tire une version, différente de « avant » si possible
+  function essai(f) { // un tirage valable, si possible sans décimales interminables
     var x = null;
     for (var n = 0; n < 300; n++) {
       var y = null; try { y = f(); } catch (e) { y = null; }
       if (!y) continue; x = x || y;
-      if (laid(y)) continue;
-      if (!avant || sig(y) !== sig(avant)) return y;
+      if (!laid(y)) return y;
     }
     return x;
   }
   // tirages peu lisibles sur papier : 8,333333333 ou 0,142857142 (mais pas 0,0000201)
   function laid(x) { return (x.qs || [x]).some(function (q) { return /,\d*([1-9])\1{4,}|,[1-9]\d{6,}/.test([q.q, q.a, q.ex].concat(q.opts || []).join(' ').replace(/<svg[\s\S]*?<\/svg>/g, '')); }); }
-  function sig(x) { return x.qs ? x.intro + '|' + x.qs.map(function (q) { return q.q + q.a; }).join('|') : x.q + '|' + x.a + '|' + (x.fig || ''); }
-  function auto(cle, avant) {
-    var q = essai(TH[cle[0]].gens[cle[1]], avant); q.th = TH[cle[0]].nom; return q;
+  // Thèmes que l'élève peut retirer (pas encore vus en classe) : [nom, automatismes, exercices], repérés par « identifiant du thème + rang du modèle »
+  var NOT = PRO ? {
+    frac: ['Fractions', 'nb6 nb7', ''], puis: ['Puissances', 'nb0 nb1 nb2 nb8', ''], arith: ['Diviseurs', 'nb3', ''],
+    litt: ['Calcul littéral', 'lit0 lit3 lit4', 'fct0 fct1'], equa: ['Équations', 'lit1 lit5', 'fct0'], fonc: ['Fonctions et tarifs', '', 'fct0 fct1 vol0 fact1'],
+    prop: ['Proportionnalité', 'pc2 pc3 pc4', 'fact1'], pct: ['Pourcentages', 'nb5 pc0 pc1 pc5', 'stat0 stat1 stat3 stat4 geo4 fct1 fact0'], vit: ['Vitesses', 'gm2', ''],
+    pyth: ['Pythagore', '', 'geo0 geo2 geo3 geo4'], thal: ['Thalès', '', 'geo0 geo1'], trig: ['Trigonométrie', 'geo0', 'geo2 geo4'], angl: ['Angles', 'geo4', ''],
+    vol: ['Solides et volumes', 'gm6 geo1', 'vol0 vol1'], stat: ['Statistiques', 'sp0 sp1 sp3 sp5', 'stat0 stat1 stat2 stat3 stat4'], prob: ['Probabilités', 'sp2 sp4', 'stat3 proba0 proba1 algo1'],
+    tab: ['Tableur', '', 'fact0 fact1'], scr: ['Programmes (Scratch)', '', 'algo0 algo1']
+  } : {
+    frac: ['Fractions', 'nb0 nb1', ''], puis: ['Puissances', 'nb4 nb5', ''], arith: ['Arithmétique (diviseurs, nombres premiers)', 'nb6 nb7', 'arith0 arith1 arith2 arith3 arith4 proba0 proba1'],
+    litt: ['Calcul littéral', 'lit0 lit1 lit2 lit3 lit4 lit8', 'prog0 prog1 prog2 prog3 prog4 scratch2'], equa: ['Équations', 'lit5', 'prog0 prog1 prog2 prog4 fct0 fct1 fct2 fct4 vol3 scratch2'], fonc: ['Fonctions', 'lit6', 'fct0 fct1 fct2 fct3 fct4 vol3'],
+    prop: ['Proportionnalité', 'pc3', 'fct2 fct4 geo4'], pct: ['Pourcentages', 'pc0 pc1 pc2 pc4 pc5 pc7', 'ratio2 stat0 stat1 stat2 stat3 trigo2 vol0 vol4'], rat: ['Ratios', '', 'ratio0 ratio1'], vit: ['Vitesses', 'gm0 gm1 gm2', 'vol1 vol5'],
+    pyth: ['Pythagore', 'geo12', 'geo0 geo1 geo2 geo3 geo4 geo5 geo6 trigo1 trigo2 trigo3 vol4'], thal: ['Thalès', '', 'geo0 geo1 geo2 geo4 trigo4'], trig: ['Trigonométrie', 'geo6 geo7 geo8', 'geo0 geo2 geo5 trigo0 trigo1 trigo2 trigo3 trigo4'],
+    angl: ['Angles, triangles, quadrilatères', 'geo1 geo4 geo5 geo11', ''], tran: ['Symétries, translation, rotation', 'geo0', ''], agr: ['Agrandissement et réduction', 'geo2', 'vol2 vol4'],
+    vol: ['Volumes', 'gm6 geo3', 'geo5 vol0 vol2 vol3 vol4'], stat: ['Statistiques', 'sp0 sp1 sp2 sp3 sp7', 'stat0 stat1 stat2 stat3 stat4'], prob: ['Probabilités', 'sp4 sp5 sp6 sp8', 'stat4 proba0 proba1 proba2 proba3'],
+    tab: ['Tableur', '', 'fct3 stat4'], scr: ['Scratch', '', 'scratch0 scratch1 scratch2 scratch3 scratch4 scratch5 scratch6']
+  };
+  S.sans = (S.sans || []).filter(function (k) { return NOT[k]; });
+  function sans(k) { return S.sans.indexOf(k) >= 0; }
+  // rangs des modèles du thème t encore permis
+  function permis(L, t) {
+    var c = L === TH ? 1 : 2, non = ' ' + S.sans.map(function (k) { return NOT[k][c]; }).join(' ') + ' ';
+    return L[t].gens.map(function (_, i) { return i; }).filter(function (i) { return non.indexOf(' ' + L[t].id + i + ' ') < 0; });
   }
-  function exer(cle, avant) {
+  function reste(L) { return L.reduce(function (s, _, t) { return s + permis(L, t).length; }, 0); }
+  function themes(L) { return L.map(function (_, i) { return i; }).filter(function (t) { return permis(L, t).length; }); }
+  function auto(cle) {
+    var q = essai(TH[cle[0]].gens[cle[1]]); q.th = TH[cle[0]].nom; return q;
+  }
+  function exer(cle) {
     var e = essai(function () {
       var e = EX[cle[0]].gens[cle[1]]();
       return e && e.qs.every(function (q) { return q && (q.type !== 'qcm' || q.opts.length >= 2); }) ? e : null;
-    }, avant);
+    });
     e.th = EX[cle[0]].nom; return e;
   }
   // choisit un modèle du thème t, en évitant ceux déjà pris
   function cle(L, t, pris) {
-    var n = L[t].gens.length, K = [], i;
-    for (i = 0; i < n; i++) if (!pris.some(function (p) { return p[0] === t && p[1] === i; })) K.push(i);
-    return [t, K.length ? pick(K) : R(0, n - 1)];
+    var P = permis(L, t), K = P.filter(function (i) { return !pris.some(function (p) { return p[0] === t && p[1] === i; }); });
+    return [t, pick(K.length ? K : P)];
+  }
+  // n modèles, tous différents, en variant les thèmes : d'abord chaque thème une fois, puis au plus « max » fois si possible
+  function choisir(L, n, max) {
+    var T = themes(L), nb = {}, out = [], tour = shuf(T.slice()).slice(0, n);
+    tour.forEach(function (t) { nb[t] = 1; });
+    while (tour.length < n) {
+      var lib = T.filter(function (t) { return (nb[t] || 0) < permis(L, t).length; }), peu = lib.filter(function (t) { return (nb[t] || 0) < max; });
+      if (!lib.length) break; if (!peu.length) { max++; continue; }
+      var x = pick(peu); nb[x] = (nb[x] || 0) + 1; tour.push(x);
+    }
+    shuf(tour).forEach(function (t) { out.push(cle(L, t, out)); });
+    return out;
   }
   function tirer() {
-    var p1 = [], p2 = [], T = TH.map(function (_, i) { return i; }), L = T.slice(0, 9);
-    while (L.length < 9) { var x = pick(T); if (L.filter(function (y) { return y === x; }).length < 2) L.push(x); }
-    shuf(L).forEach(function (t) { p1.push(cle(TH, t, p1)); });
-    shuf(EX.map(function (_, i) { return i; })).slice(0, 4).forEach(function (t) { p2.push(cle(EX, t, p2)); });
-    ETAT = { num: R(10000, 99999), p1: p1, p2: p2, V: [{}, {}] };
+    var p1 = choisir(TH, 9, 2), p2 = choisir(EX, 4, 1);
+    ETAT = { num: R(10000, 99999), p1: p1, p2: p2, V: {} };
     remplir();
   }
-  function remplir() { // fabrique les questions manquantes des sujets A et B
-    ETAT.V.forEach(function (v, k) {
-      var a = ETAT.V[0];
-      v.p1 = ETAT.p1.map(function (c, i) { return v.p1 && v.p1[i] || papierQ(auto(c, k ? a.p1[i]._src : null), false); });
-      v.p2 = ETAT.p2.map(function (c, i) { return v.p2 && v.p2[i] || papierE(exer(c, k ? a.p2[i]._src : null)); });
-    });
+  function remplir() { // fabrique les questions manquantes
+    var v = ETAT.V;
+    v.p1 = ETAT.p1.map(function (c, i) { return v.p1 && v.p1[i] || papierQ(auto(c), false); });
+    v.p2 = ETAT.p2.map(function (c, i) { return v.p2 && v.p2[i] || papierE(exer(c)); });
     // barème : comme dans l'appli, l'exercice le plus long vaut le plus de points
-    var o = ETAT.p2.map(function (_, i) { return i; }).sort(function (x, y) { return ETAT.V[0].p2[x].nq - ETAT.V[0].p2[y].nq; });
+    var o = ETAT.p2.map(function (_, i) { return i; }).sort(function (x, y) { return ETAT.V.p2[x].nq - ETAT.V.p2[y].nq; });
     ETAT.pts = []; o.forEach(function (i, r) { ETAT.pts[i] = PTS[r]; });
   }
 
   // ================= 2. De l'écran au papier =================
-  function net(h) { return colle(String(h).replace(/\bde entrées/g, 'd\'entrées').replace(/<span class="fl">[^<]*<\/span>/g, 'le drapeau')); }
-  function colle(h) { return nw(h).replace(/(\d)\u00a0: (?=\d)/g, '$1\u00a0:\u00a0').replace(/ (?=€)/g, '\u00a0'); }
+  function net(h) { return ital(colle(String(h).replace(/le rang de : ([^?<]*?) ?\?/g, 'le rang du pays suivant : $1 ?').replace(/\bde entrées/g, 'd\'entrées').replace(/<span class="fl">[^<]*<\/span>/g, 'le drapeau'))); }
+  function colle(h) { return nw(h).replace(/(\d)\u00a0: (?=\d)/g, '$1\u00a0:\u00a0').replace(/ (?=€)/g, '\u00a0').replace(/≈ /g, '≈\u00a0'); }
+  // lettres de calcul littéral en italique, comme en LaTeX (x l'est déjà) ; ni unités, ni noms de points, ni formules de tableur
+  function ital(h) {
+    var saut = 0;
+    return String(h).split(/(<[^>]*>)/).map(function (p, k) {
+      if (k % 2) { if (/^<(svg|span class="novx)/.test(p)) saut++; else if (saut && /^<\/(svg|span)/.test(p)) saut--; return p; }
+      if (saut) return p;
+      var I = function (l) { return '<i class="ma">' + l + '</i>'; };
+      return p.replace(/(\d)([abnty])(?![A-Za-zÀ-ÿ0-9])/g, function (_, d, l) { return d + I(l); })
+        .replace(/(^|[^A-Za-zÀ-ÿ'’])([fgV])(?=\([^)]{1,4}\)|\s(?:définie|par|modélise|donne)|\s?[.?])/g, function (_, d, l, pos, tout) { return /\ben$/.test(tout.slice(0, pos)) ? _ : d + I(l); })
+        .replace(/(V\()t(?=\))/g, function (_, d) { return d + I('t'); }).replace(/^([dvt])$|(^|\s)([v])(?=\s=)/g, function (_, l, d, m) { return (d || '') + I(l || m); })
+        .replace(/(^|[\s(×+−])([nky])(?=$|[\s,.)²?])|(^|[\s×+−])(t)(?=$|[\s,.)²?])/g, function (_, d, l, e, m, pos, tout) { return (l === 'y' && /^\s?y[\s\u00a0-]a(?:ura)?\b/.test(tout.slice(pos))) || (m && /^\s/.test(e) && /\d$/.test(tout.slice(0, pos))) ? _ : (d || e || '') + I(l || m); })
+        .replace(/(pour |vaut |et |^)([ab])(?=\u00a0=|\s\?|$)/g, function (_, d, l) { return p === 'b' ? _ : d + I(l); });
+    }).join('');
+  }
+  function trait(f) { return f.replace(/#(14213d|1a237e)/gi, '#111111').replace(/fill="#([0-9a-f]{6})"/gi, function (t, c) { return [0, 2, 4].every(function (i) { return parseInt(c.substr(i, 2), 16) >= 0xcc; }) ? 'fill="#ffffff"' : t; }); }
   function sansPiege(h) { // enlève les remarques qui parlent des réponses proposées à l'écran
     var d = document.createElement('div'); d.innerHTML = h;
     d.querySelectorAll('.exp').forEach(function (x) { x.remove(); }); return d.innerHTML;
   }
   function papierQ(q, ouvrable) {
-    var r = { q: net(q.q), a: net(q.a), ex: net(q.ex || ''), fig: q.fig || '', th: q.th, _src: q };
+    var r = { q: net(q.q), a: net(q.a), ex: net(q.ex || ''), fig: trait(q.fig || ''), th: q.th };
     if (q.type === 'qcm') {
       var ON = /^(oui|non|vrai|faux)\b/i, plein = txt(q.q).trim(), garder = !ouvrable || /:$|formule|convient \?|égalité|quel rapport/i.test(plein);
       if (ouvrable && /aquarium/i.test(plein)) garder = false;
       if (ouvrable && ON.test(txt(q.opts[0]))) { garder = false; r.just = true; }
-      if (garder) { r.opts = shuf(q.opts.slice()).map(net); }
+      if (garder) { r.opts = shuf(q.opts.slice()).map(net); r.let = 'ABCD'[r.opts.indexOf(r.a)]; }
       else { r.ex = sansPiege(r.ex); if (/^pourquoi/i.test(plein)) r.just = false; }
     }
     return r;
   }
   function papierE(e) {
-    var o = { titre: net(e.titre), intro: net(e.intro), fig: e.fig || '', th: e.th, qs: [], nq: e.qs.length, _src: e };
+    var o = { titre: net(e.titre), intro: /jaune/.test(e.intro) ? net(e.intro) : trait(net(e.intro)), fig: /jaune/.test(e.intro) ? e.fig : trait(e.fig || ''), th: e.th, qs: [], nq: e.qs.length };
     var fin = !o.fig && /^([\s\S]*?)(?:<br>)?(<svg[\s\S]*<\/svg>)\s*$/.exec(o.intro);
     if (fin && fin[2].split('<svg').length === 2 && txt(fin[1]).trim()) { o.intro = fin[1]; o.fig = fin[2]; }
     e.qs.forEach(function (q) {
@@ -91,72 +136,90 @@
       // « Choisis la rédaction » : sur papier, l'élève rédige ; la bonne rédaction passe dans le corrigé
       if (/^Choisis la rédaction/.test(t)) { var p = o.qs[o.qs.length - 1]; if (p) { p.just = true; p.red = net(q.opts[0]); } return; }
       if (/^On saisit les valeurs de cette série/.test(t)) return; // plage de cellules fixe, inadaptée au papier
+      if (sans('tab') && /tableur|cellule/i.test(t)) return; // question de tableur dans un exercice qui n'en dépend pas
       o.qs.push(papierQ(q, true));
     });
     return o;
   }
 
   // ================= 3. Composition des pages =================
-  var CSS = '.pg{position:relative;width:794px;height:1123px;background:#fff;color:#111;font:17.4px/1.42 "MEM Sans",Arial,sans-serif;overflow:hidden;text-align:left;font-kerning:none;font-variant-ligatures:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}' +
+  var CSS = '.pg{position:relative;width:794px;height:1123px;background:#fff;color:#111;font:17.4px/1.4 "MEM Texte",Utopia,serif;overflow:hidden;text-align:left;font-kerning:none;font-variant-ligatures:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}' +
     '.pg *{box-sizing:border-box;box-shadow:none!important}.pg b,.pg strong,.pg th{font-weight:700}' +
     '.pg .z{position:absolute;left:45px;right:45px;top:62px;bottom:58px}.pg .z>div{margin-bottom:14px}.pg .z.sr>div{margin-bottom:7px}' +
-    '.pg .ht,.pg .bs{position:absolute;left:45px;right:45px;display:flex;justify-content:space-between;font-size:13px;color:#555}.pg .ht{top:30px}.pg .bs{bottom:26px}' +
-    '.pg .ti{text-align:center;color:#1f4e79;font-weight:700;font-size:28px;line-height:1.25}.pg .st{text-align:center;font-size:18px;margin-top:3px}' +
-    '.pg .el{display:flex;gap:18px;font-size:17.4px}.pg .el span{border-bottom:1px solid #777;padding-bottom:4px;height:32px}.pg .el .e1{flex:3}.pg .el .e2{flex:3}.pg .el .e3{flex:1.4}' +
-    '.pg .pa{background:#e8f0f8;border-left:6px solid #1f4e79;padding:9px 14px}.pg .pa .pt{font-weight:700;font-size:20px;color:#1f4e79}' +
-    '.pg .q1{display:flex;border:1.5px solid #1f4e79}.pg .q1 .n{flex:none;width:42px;background:#1f4e79;color:#fff;font-weight:700;text-align:center;padding-top:9px}' +
-    '.pg .q1 .c{flex:1;min-width:0;padding:9px 12px;display:flex;align-items:center;gap:12px}.pg .q1 .c>.tx{flex:1;min-width:0}.pg .q1 .r{flex:none;width:140px;border-left:1.5px solid #1f4e79;padding:7px 10px;font-size:15px;color:#444;min-height:62px}' +
-    '.pg .bx{border:1.5px solid #1f4e79}.pg .bx>.bd{background:#1f4e79;color:#fff;font-weight:700;padding:5px 12px;display:flex;justify-content:space-between;gap:12px}.pg .bx>.bd span{white-space:nowrap}.pg .bx>.cp{padding:9px 12px 10px}' +
-    '.pg .duo{display:flex;gap:14px;align-items:center}.pg .duo>.tx{flex:1;min-width:0}.pg .duo>.fg{flex:none}.pg .fg svg{display:block;height:auto}.pg .fg.ct{display:flex;justify-content:center;margin:6px 0}' +
-    '.pg .li{display:flex;margin-top:7px}.pg .li>.no{flex:none;width:28px;font-weight:700;color:#1f4e79}.pg .li>.tx{flex:1;min-width:0}' +
-    '.pg .op{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:5px}.pg .op.un{grid-template-columns:1fr}.pg .op.qu{grid-template-columns:repeat(4,auto);justify-content:space-between}.pg .op>div{display:flex;align-items:center;gap:8px}.pg .op .cs{flex:none;width:14px;height:14px;border:1.5px solid #111}.pg .op .ot{min-width:0}' +
-    '.pg .rp{color:#1b5e20;font-weight:700}.pg .rr{margin-top:2px}.pg .ti2{font-weight:700;font-size:19px;color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:3px}' +
-    '.pg table.bar{border-collapse:collapse;width:100%;font-size:16px}.pg table.bar td,.pg table.bar th{border:1px solid #1f4e79;padding:4px 6px;text-align:center}.pg table.bar th{background:#e8f0f8}' +
-    '.pg .fr{margin:0 .12em}.pg .fr>span{font-size:.9em}.pg .fr>span:first-child{border-bottom:1.2px solid #111}.pg .rp .fr>span:first-child{border-bottom-color:#1b5e20}' +
+    '.pg .ht,.pg .bs{position:absolute;left:45px;right:45px;display:flex;justify-content:space-between;font-size:14px;color:#111}.pg .ht{top:30px}.pg .bs{bottom:26px}' +
+    '.pg .ht{border-bottom:1px solid #111;padding-bottom:4px;top:26px}' +
+    '.pg .gt{text-align:center;padding:10px 0 4px}.pg .ti{font-weight:700;font-size:23px;line-height:1.3}.pg .st{font-weight:700;font-size:20px;line-height:1.5;margin-top:4px}' +
+    '.pg .avis{text-align:center;font-weight:700;padding:4px 0}.pg table.bar{margin:6px auto 0}' +
+    '.pg .pt{font-weight:700;font-size:20.5px;text-align:center;margin:4px 0 9px}.pg .cs1{border:1px solid #111;padding:7px 12px}.pg .cs1,.pg .sj{font-family:"MEM Italique",Utopia,serif}.pg .sj{margin-top:2px}.pg .cs1.ce{text-align:center}' +
+    '.pg .tq{font-weight:700;font-size:18.5px;margin-bottom:4px}.pg .te{display:flex;justify-content:space-between;font-size:20.5px;margin-bottom:6px}' +
+    '.pg .duo{display:flex;gap:14px;align-items:center}.pg .duo>.tx{flex:1;min-width:0}.pg .duo .tx{text-align:left!important}.pg .tx,.pg .cp,.pg .cs1{text-align:justify}.pg .cp table,.pg .cp svg,.pg .op,.pg .sb,.pg .prog,.pg .progs{text-align:left}.pg .duo>.fg{flex:none}.pg .fg svg{display:block;height:auto}.pg .fg.ct{display:flex;justify-content:center;margin:6px 0}' +
+    '.pg .li{display:flex;margin-top:7px}.pg .li>.no{flex:none;width:28px;font-weight:700}.pg .li>.tx{flex:1;min-width:0}' +
+    '.pg .op{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;margin:7px 0 2px;padding-left:40px}.pg .op.un{grid-template-columns:1fr}.pg .op.qu{grid-template-columns:repeat(4,1fr);padding-left:0}.pg .op>div{display:flex;align-items:center;gap:8px}.pg .op .cs{flex:none;width:24px}.pg .op .ot{min-width:0}' +
+    '.pg table.qo{border-collapse:collapse;width:100%;margin:8px 0 2px;font-size:17.4px;table-layout:fixed}.pg table.qo.un{table-layout:auto}.pg table.qo th,.pg table.qo td{border:1px solid #111;padding:4px 6px;text-align:center;background:#fff}.pg table.qo.un td{text-align:left}.pg table.qo.un th{width:110px}.pg table td.gr,.pg table th.gr{background:#e6e6e6!important}' +
+    '.pg.ga .ht{display:none}.pg .gar{text-align:center;padding-top:36px}.pg .gar p{margin:26px 0}.pg .gar .g1{font-weight:700;font-size:25px;line-height:1.5}.pg .gar .g2{border:1.4px solid #111;padding:26px 20px 20px;margin:42px 0}.pg .gar .g3{font-weight:700;font-size:30px;line-height:1.3}.pg .gar .g4{font-size:22px;margin:12px 0 30px}.pg .gar .g5{display:flex;justify-content:space-between;padding:0 60px;font-size:19px}.pg .gar table.bar{margin:30px auto;text-align:left}' +
+    '.pg .mini .sb{font-size:13.5px;line-height:1.08;margin:4px 0}.pg .mini .li{margin-top:4px}' +
+    '.pg .rp{font-weight:700}.pg .rr{margin-top:2px}.pg .ti2{font-weight:700;font-size:19px;border-bottom:1.5px solid #111;padding-bottom:3px}' +
+    '.pg table.bar{border-collapse:collapse;width:640px}.pg table.bar td{border:1px solid #111;padding:4px 10px}.pg table.bar td.p{width:130px}' +
+    '.pg .fr{margin:0 .12em}.pg .fr>span{font-size:.95em;padding:.08em .15em}.pg .fr>span:first-child{border-bottom:1.2px solid #111}' +
     '.pg .ov::before{display:none}.pg .ov{padding-top:.3em}' +
     '.pg .hat0{position:absolute;left:0;top:0;width:100%;height:.3em;overflow:visible}' +
-    '.pg .prog{background:#f3f6fa;border:1px solid #c5d3e2;border-radius:6px;font-size:17.4px;padding:6px 12px;margin:6px 0;line-height:1.42}' +
-    '.pg table.tb,.pg table.tab,.pg table.tp{display:table;border-collapse:collapse;font-size:16px;margin:7px auto;max-width:100%}.pg table.tb td,.pg table.tb th,.pg table.tab td,.pg table.tab th,.pg table.tp td{border:1.5px solid #14213d;padding:4px 8px;font-size:16px;min-width:0;background:#fff;text-align:center}.pg table.tb th,.pg table.tab th{background:#e8f0f8;font-weight:700;white-space:normal}' +
-    '.pg .sb{font:700 15px/1.25 "MEM Sans",Arial,sans-serif;margin:7px 0}.pg .sb .sv{font-weight:700}.pg .exp{color:#8a3b00;font-weight:400;margin-top:3px}.pg .ex b,.pg .rr b{font-weight:700}' +
-    '.pg .cp svg:not(.hat0){display:block;margin-left:auto;margin-right:auto}.pg svg text,.pg .novx.tf{font-family:"MEM Sans",Arial,sans-serif}.pg .vx,.pg svg text .vx{font-family:"MEM Serif","Times New Roman",serif;font-style:normal;font-weight:400;font-size:1.12em}.pg .tfigs{gap:20px}.pg sup{font-size:.68em;line-height:0;vertical-align:.45em}.pg small{font-size:.92em;color:inherit}.pg i{font-style:normal}' +
+    '.pg .prog{background:#fff;border:1.2px solid #111;border-radius:0;font-size:17.4px;padding:6px 12px;margin:6px 0;line-height:1.42}' +
+    '.pg table.tb,.pg table.tab,.pg table.tp{display:table;border-collapse:collapse;font-size:16px;margin:7px auto;max-width:100%}.pg table.tb td,.pg table.tb th,.pg table.tab td,.pg table.tab th,.pg table.tp td{border:1px solid #111;padding:4px 12px;font-size:16.5px;min-width:0;background:#fff;text-align:center}.pg table.tb th,.pg table.tab th{background:#fff;font-weight:400;white-space:normal}' +
+    '.pg .sb,.pg .sb *{font-family:"MEM Blocs",Arial,sans-serif}.pg .sb{font-weight:700;font-size:15px;line-height:1.25;margin:7px 0}.pg .sb .sv{font-weight:700}.pg .exp{color:#111;margin-top:2px}.pg .ex b,.pg .rr b{font-weight:700}' +
+    '.pg .cp svg:not(.hat0){display:block;margin-left:auto;margin-right:auto}.pg svg text,.pg .novx.tf{font-family:"MEM Texte",Utopia,serif}.pg .vx,.pg svg text .vx,.pg .ma,.pg .exp{font-family:"MEM Italique",Utopia,serif;font-style:normal;font-weight:400;font-size:1em}.pg .exp b{font-weight:400}.pg .vx,.pg .ma{padding:0 .03em}.pg .tfigs{gap:20px}.pg sup{font-size:.68em;line-height:0;vertical-align:.45em}.pg small{font-size:.92em;color:inherit}.pg i{font-style:normal}' +
     '#spm{position:absolute;left:-9000px;top:0;visibility:hidden}' +
     '.spv{position:relative;overflow:hidden;margin:10px auto;border-radius:6px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.4)}.spv .pg{transform-origin:0 0;position:absolute;left:0;top:0}' +
     '.sprow{display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:15px;line-height:1.3}.sprow .t{flex:1;min-width:0}.sprow small{display:block;color:var(--muted)}.sprow button{flex:none;border:0;border-radius:10px;background:#e8eaf6;color:#1a237e;font-weight:700;font-size:15px;padding:10px 12px;min-height:44px;cursor:pointer}.sprow select{width:100%;margin-top:4px;font-size:16px;border:1px solid #c9bfa6;background:#fff;color:#14213d}' +
+    '#cth button.non{background:#b3261e;color:#fff}#cth button.non span{text-decoration:line-through}#cth button{font-size:15px;padding:9px 13px;min-height:44px}#sth .sub{margin:0 0 8px}#go:disabled{opacity:.45;cursor:default}#trop{color:#ffe082;margin-top:8px}' +
     '.spsum{cursor:pointer;font-weight:700;padding:10px 0;font-size:16px}a.big{text-decoration:none;text-align:center}.spmsg{min-height:22px;font-size:14px;opacity:.9;text-align:center}';
 
   function virg(x) { return String(x).replace('.', ','); }
+  // Réponses proposées : tableau « Réponse A | Réponse B… » en série générale, « A. … B. … » en ligne en série pro, comme dans les sujets
   function choix(q) {
     if (!q.opts) return '';
-    var m = Math.max.apply(null, q.opts.map(function (o) { return txt(o).length; }));
-    return '<div class="op' + (m > 34 ? ' un' : m <= 7 && q.opts.length === 4 ? ' qu' : '') + '">' + q.opts.map(function (o) { return '<div><span class="cs"></span><span class="ot">' + o + '</span></div>'; }).join('') + '</div>';
+    var T = q.opts.map(txt), m = Math.max.apply(null, T.map(function (o) { return o.length; })), mot = Math.max.apply(null, T.join(' ').split(' ').map(function (o) { return o.length; }));
+    if (PRO) return '<div class="op' + (m > 38 ? ' un' : m <= 16 && q.opts.length > 2 ? ' qu' : '') + '">' + q.opts.map(function (o, i) { return '<div><b class="cs">' + 'ABCD'[i] + '.</b><span class="ot">' + o + '</span></div>'; }).join('') + '</div>';
+    var c = m > 60 ? 1 : m > 44 || mot > 14 ? 2 : q.opts.length, L = '';
+    if (c === 1) return '<table class="qo un">' + q.opts.map(function (o, i) { return '<tr><th>Réponse ' + 'ABCD'[i] + '</th><td>' + o + '</td></tr>'; }).join('') + '</table>';
+    for (var k = 0; k < q.opts.length; k += c) {
+      var g = q.opts.slice(k, k + c);
+      L += '<tr>' + g.map(function (_, i) { return '<th style="width:' + 100 / c + '%">Réponse ' + 'ABCD'[k + i] + '</th>'; }).join('') + '</tr><tr>' + g.map(function (o) { return '<td>' + o + '</td>'; }).join('') + '</tr>';
+    }
+    return '<table class="qo">' + L + '</table>';
   }
   function figure(f, max) { // figures ramenées à une largeur raisonnable
     if (!f) return '';
+    if (/Amérique du Nord<\/text>/.test(f)) f = f.replace('viewBox="0 0 330 ', 'viewBox="0 0 350 '); // légende longue
     return f.replace(/<svg([^>]*?) width="([\d.]+)"/, function (_, a, w) { return '<svg' + a + ' width="' + Math.min(+w, max) + '"'; });
   }
   function duo(t, f, max) { return f ? '<div class="duo"><div class="tx">' + t + '</div><div class="fg">' + figure(f, max) + '</div></div>' : t; }
   function blocQ1(q, n) {
-    return '<div class="q1"><div class="n">' + n + '</div><div class="c"><div class="tx">' + q.q + choix(q) + '</div>' + (q.fig ? '<div class="fg">' + figure(q.fig, q.opts ? 300 : 280) + '</div>' : '') + '</div>' + (q.opts ? '' : '<div class="r">Réponse :</div>') + '</div>';
+    return '<div class="q1"><div class="tq">Question ' + n + '</div>' + duo('<div class="tx">' + q.q + '</div>', q.fig, 300) + choix(q) + '</div>';
   }
   function ligneQ(q, n) {
     var j = q.just && !/justifi|expliqu/i.test(txt(q.q)) ? ' Justifier la réponse.' : '';
-    return '<div class="li"><div class="no">' + n + '.</div><div class="tx">' + q.q + j + (q.fig ? '<div class="fg ct">' + figure(q.fig, 300) + '</div>' : '') + choix(q) + '</div></div>';
+    return '<div class="li"><div class="no">' + n + '.</div><div class="tx">' + q.q + j + (q.fig ? '<div class="fg ct">' + figure(q.fig, 300) + '</div>' : '') + (q.opts ? '<div class="sj">Aucune justification n\'est demandée.</div>' : '') + choix(q) + '</div></div>';
   }
   function cadreEx(e, n, pts, de, a, max) { // questions de..a (exercice trop long : coupé entre deux questions)
     var h = de ? '' : (e.fig ? (txt(e.intro).length > 60 && !/<svg|<table|class="progs"/.test(e.intro) ? duo(e.intro.replace('ci-dessous', 'ci-contre'), e.fig, max) : e.intro + '<div class="fg ct">' + figure(e.fig, max) + '</div>') : e.intro);
     for (var i = de; i < a; i++) h += ligneQ(e.qs[i], i + 1);
-    return '<div class="bx"><div class="bd"><div>Exercice ' + n + ' – ' + e.titre + (de ? ' (suite)' : '') + '</div><span>' + (de ? '' : virg(pts) + ' points') + '</span></div><div class="cp">' + h + '</div></div>';
+    return '<div class="bx"><div class="tq te"><span>Exercice ' + n + (de ? ' (suite)</span>' : '</span><span>' + virg(pts) + ' points</span>') + '</div><div class="cp">' + h + '</div></div>';
   }
   function corrQ(q, n) {
     var memo = q.red || q.ex;
-    return '<div class="li"><div class="no">' + n + '.</div><div class="tx"><div class="rp">Réponse : ' + q.a + '</div>' + (memo ? '<div class="rr">' + memo + '</div>' : '') + '</div></div>';
+    return '<div class="li"><div class="no">' + n + '.</div><div class="tx"><div class="rp">Réponse ' + (q.let ? q.let + ' ' : '') + ': ' + q.a + '</div>' + (memo ? '<div class="rr">' + memo + '</div>' : '') + '</div></div>';
   }
 
   var M = null; // page de mesure, hors écran
   function mesure(h) { M.innerHTML = h; hats(M); var r = 0, i; for (i = 0; i < M.children.length; i++) r += M.children[i].getBoundingClientRect().height + 14; return r; }
   var SERRE = 7; // espace gagné par bloc quand on resserre une page
-  var HAUT = PH - 62 - 58 + 8;
-  function hats(z) { // chapeau des angles : un petit tracé, identique à l'écran et dans le PDF
+  var HAUT = PH - 62 - 58 + 2;
+  function hats(z) {
+    z.querySelectorAll('table.tb,table.tab').forEach(function (t) { // tableur : lettres et numéros sur fond gris
+      var c = t.rows[0].cells, k, ok = c.length > 2 && /^[AB]$/.test(c[1].textContent.trim()) && /^[BC]$/.test(c[2].textContent.trim());
+      if (ok) { for (k = 0; k < c.length; k++) c[k].classList.add('gr'); for (k = 1; k < t.rows.length; k++) t.rows[k].cells[0].classList.add('gr'); }
+    });
+    // // chapeau des angles : un petit tracé, identique à l'écran et dans le PDF
     z.querySelectorAll('.ov').forEach(function (o) { if (!o.querySelector('.hat0')) o.insertAdjacentHTML('afterbegin', '<svg class="hat0" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M2 9 L50 2 L98 9" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>'); });
   }
   // Remplit des pages avec des blocs insécables ; un bloc { lie:true } reste avec le suivant
@@ -179,66 +242,69 @@
   function exBlocs(e, n, pts) { // un exercice = un bloc ; s'il dépasse une page, figure réduite puis coupure entre deux questions
     var N = e.qs.length, T = [320, 270, 230], k, h;
     for (k = 0; k < T.length; k++) { h = cadreEx(e, n, pts, 0, N, T[k]); if (mesure(h) <= HAUT) return [{ html: h }]; }
+    h = cadreEx(e, n, pts, 0, N, 230).replace('class="bx"', 'class="bx mini"'); if (mesure(h) <= HAUT) return [{ html: h }]; // blocs Scratch resserrés
     var out = [], de = 0;
     while (de < N) { var a = N; while (a > de + 1 && mesure(cadreEx(e, n, pts, de, a, 230)) > HAUT) a--; out.push({ html: cadreEx(e, n, pts, de, a, 230) }); de = a; }
     return out;
   }
   function permut(n) { if (!n) return [[]]; var r = []; permut(n - 1).forEach(function (p) { for (var i = 0; i <= p.length; i++) r.push(p.slice(0, i).concat([n - 1], p.slice(i))); }); return r; }
-  var CONS2 = '<div class="pa"><div class="pt">' + (S.quoi === 'p2' ? '' : 'Partie 2 – ') + 'Raisonnement et résolution de problèmes (14 points)</div>Durée : 1 h 40. Calculatrice autorisée. Toutes les réponses doivent être justifiées, sauf indication contraire. 2 points sont réservés à la rédaction.</div>';
+  function consignes(n) {
+    var tout = S.quoi === 'tout';
+    return n === 1 ? '<div class="pa"><div class="pt">' + (tout ? 'Partie 1 – ' : '') + 'Automatismes – 6 points – 20 minutes</div><div class="cs1 ce">Pour chaque question, recopier sur la copie son numéro et la réponse correspondante.<br>Pour cette partie, aucune justification n\'est demandée.<br>Pour les questions à choix multiple, une seule réponse est exacte.</div></div>'
+      : '<div class="pa"><div class="pt">' + (tout ? 'Partie 2 – ' : '') + 'Raisonnement et résolution de problèmes – 14 points – 1 h 40</div><div class="cs1">Dans cette partie, toutes les réponses doivent être justifiées, sauf si une indication contraire est donnée.<br>La clarté et la précision des raisonnements ainsi que la rédaction sont évaluées sur 2 points.<br>Pour chaque question, si le travail n\'est pas terminé, laisser tout de même une trace de la recherche ; elle sera prise en compte dans la notation.</div></div>';
+  }
 
-  function composer() { // → [{nom, pages:[html]}]
-    var D = [], n = S.ab ? 2 : 1, av1 = S.quoi !== 'p2', av2 = S.quoi !== 'p1', serie = PRO ? 'professionnelle' : 'générale';
+  function composer() { // → [{nom, lib, pages:[html]}]
+    var v = ETAT.V, av1 = S.quoi !== 'p2', av2 = S.quoi !== 'p1', tout = av1 && av2, serie = PRO ? 'professionnelle' : 'générale';
+    var lig = function (n) { return n === 1 ? '<tr><td><b>' + (tout ? 'Partie 1 – ' : '') + 'Automatismes</b><br>20 min (calculatrice interdite)</td><td class="p"><b>6 points</b></td></tr>' : '<tr><td><b>' + (tout ? 'Partie 2 – ' : '') + 'Raisonnement et résolution de problèmes</b><br>1 h 40 (calculatrice autorisée)</td><td class="p"><b>14 points</b></td></tr>'; };
+    var tete = '<div class="gt"><div class="ti">Brevet blanc de mathématiques</div><div class="st">Série ' + serie + '<br>Sujet d\'entraînement n° ' + ETAT.num + '</div></div><table class="bar">' + (av1 ? lig(1) : '') + (av2 ? lig(2) : '') + '</table>' ;
+    // page de garde, comme sur un vrai sujet (nb : nombre de pages, garde comprise)
+    var garde = function (nb) {
+      return '<div class="gar"><div class="g1">BREVET BLANC<br>Sujet d\'entraînement n° ' + ETAT.num + '</div><div class="g2"><div class="g3">MATHÉMATIQUES</div><div class="g4">Série ' + serie + '</div><div class="g5"><span>Durée : 2 h 00</span><span>Noté sur 20 points</span></div></div>' +
+        '<p>Avant de commencer, vérifier que le sujet est complet.<br>Ce sujet comporte ' + nb + ' pages numérotées de la page 1/' + nb + ' à la page ' + nb + '/' + nb + '.</p><table class="bar">' + lig(1) + lig(2) + '</table>' +
+        '<p><b>À l\'issue de la partie 1, la copie est ramassée.</b></p><p>L\'usage de la calculatrice avec mode examen actif ou sans mémoire « type collège »<br>est <b>interdit pour la partie 1</b> et autorisé pour la partie 2.</p><p>L\'utilisation du dictionnaire est interdite.</p></div>';
+    };
     var ordre = ETAT.ordre || [0, 1, 2, 3]; // gardé quand on change un exercice
     if (av2 && !ETAT.ordre) { // ordre des exercices qui laisse le moins de vide
-      var tete = av1 ? CONS2 : entete('A') + CONS2, h0 = mesure(tete), H = ETAT.V[0].p2.map(function (e, i) { return exBlocs(e, i + 1, ETAT.pts[i]).map(function (b) { return mesure(b.html); }); }), mieux = 99;
+      var h0 = mesure((av1 ? '' : tete) + consignes(2)), H = v.p2.map(function (e, i) { return exBlocs(e, i + 1, ETAT.pts[i]).map(function (b) { return mesure(b.html); }); }), mieux = 99;
       permut(4).forEach(function (p) {
         var c = h0, k = 1; p.forEach(function (i) { H[i].forEach(function (x) { if (c + x > HAUT) { k++; c = 0; } c += x; }); });
         var s = k + c / 1e4; if (s < mieux - 1e-9) { mieux = s; ordre = p; }
       });
     }
-    function entete(l) {
-      var duree = S.quoi === 'tout' ? '2 heures · 20 points' : S.quoi === 'p1' ? '20 minutes · 6 points' : '1 h 40 · 14 points';
-      return '<div class="el"><span class="e1">Nom :</span><span class="e2">Prénom :</span><span class="e3">Classe :</span></div>' +
-        '<div><div class="ti">' + (S.quoi === 'p1' ? 'Automatismes – type brevet' : S.quoi === 'p2' ? 'Problèmes – type brevet' : 'Brevet blanc de mathématiques') + '</div><div class="st">Série ' + serie + (S.ab ? ' · <b>Sujet ' + l + '</b>' : '') + ' · ' + duree + '</div></div>';
-    }
-    function sujetPages(v, l) {
-      var P = [], B, tete = entete(l);
+    function sujetPages() {
+      var P = [], B;
       if (av1) {
-        B = [{ html: tete, lie: true }, { html: '<div class="pa"><div class="pt">' + (av2 ? 'Partie 1 – ' : '') + 'Automatismes (6 points)</div>Durée : 20 minutes. <b>Calculatrice interdite.</b> Répondre directement sur le sujet. Aucune justification n\'est demandée.</div>', lie: true }];
+        B = [{ html: (tout ? '' : tete) + consignes(1), lie: true }];
         v.p1.forEach(function (q, i) { B.push({ html: blocQ1(q, i + 1) }); });
-        P = pages(B);
-      }
-      if (av2) {
-        B = av1 ? [{ html: CONS2, lie: true }] : [{ html: tete, lie: true }, { html: CONS2, lie: true }];
-        ordre.forEach(function (i, k) { B = B.concat(exBlocs(v.p2[i], k + 1, ETAT.pts[i])); });
-        // l'en-tête ne doit pas forcer un premier exercice trop grand sur une page déjà entamée
-        if (B.length && mesure(B[0].html) + (av1 ? 0 : mesure(B[1].html)) + mesure(B[av1 ? 1 : 2].html) > HAUT) B[av1 ? 0 : 1].lie = false;
+        if (tout) B.push({ html: '<div class="avis">Restitution de la copie à l\'issue de la partie 1</div>' });
         P = P.concat(pages(B));
       }
+      if (av2) {
+        B = [{ html: (av1 ? '' : tete) + consignes(2), lie: true }];
+        ordre.forEach(function (i, k) { B = B.concat(exBlocs(v.p2[i], k + 1, ETAT.pts[i])); });
+        // l'en-tête ne doit pas forcer un premier exercice trop grand sur une page déjà entamée
+        if (mesure(B[0].html) + mesure(B[1].html) > HAUT) B[0].lie = false;
+        P = P.concat(pages(B));
+      }
+      if (tout) P.unshift(garde(P.length + 1));
       return P;
     }
-    function corrPages(v, l) {
-      var B = [{ html: '<div><div class="ti">Corrigé' + (S.ab ? ' du sujet ' + l : '') + '</div><div class="st">Série ' + serie + ' · sujet n° ' + ETAT.num + '</div></div>', lie: true }];
-      if (av1) { B.push({ html: '<div class="ti2">Automatismes</div>', lie: true }); v.p1.forEach(function (q, i) { B.push({ html: corrQ(q, i + 1) }); }); }
-      if (av2) ordre.forEach(function (i, k) { B.push({ html: '<div class="ti2">Exercice ' + (k + 1) + ' – ' + v.p2[i].titre + '</div>', lie: true }); v.p2[i].qs.forEach(function (q, j) { B.push({ html: corrQ(q, j + 1) }); }); });
+    function corrPages() {
+      var B = [{ html: '<div class="gt"><div class="ti">Corrigé</div><div class="st">Série ' + serie + ' – sujet n° ' + ETAT.num + '</div></div>', lie: true }];
+      if (av1) { B.push({ html: '<div class="ti2">' + (tout ? 'Première partie : a' : 'A') + 'utomatismes</div>', lie: true }); v.p1.forEach(function (q, i) { B.push({ html: corrQ(q, i + 1) }); }); }
+      if (av2) ordre.forEach(function (i, k) { B.push({ html: '<div class="ti2">' + 'Exercice ' + (k + 1) + '</div>', lie: true }); v.p2[i].qs.forEach(function (q, j) { B.push({ html: corrQ(q, j + 1) }); }); });
       return pages(B);
-    }
-    var suj = [], cor = [], k, l;
-    for (k = 0; k < n; k++) {
-      l = 'AB'[k];
-      suj.push(habille(sujetPages(ETAT.V[k], l), (S.ab ? 'Sujet ' + l + ' · ' : '')));
-      if (S.cor !== 'non') cor.push(habille(corrPages(ETAT.V[k], l), 'Corrigé' + (S.ab ? ' ' + l : '') + ' · '));
     }
     function habille(P, nom) {
       return P.map(function (h, i) {
-        return '<div class="pg"><div class="ht"><span>Brevet · série ' + serie + '</span><span>' + nom + 'n° ' + ETAT.num + '</span></div><div class="z' + (/^<!--serre/.test(h) ? ' sr' : '') + '">' + h + '</div><div class="bs"><span>Maths en main</span><span>' + (i + 1) + ' / ' + P.length + '</span></div></div>';
+        return '<div class="pg' + (/^<div class="gar"/.test(h) ? ' ga' : '') + '"><div class="ht"><span>' + nom + '</span><b>Maths en main</b></div><div class="z' + (/^<!--serre/.test(h) ? ' sr' : '') + '">' + h + '</div><div class="bs"><span>Série ' + serie + '</span><span>' + (i + 1) + '/' + P.length + '</span><span>Sujet n° ' + ETAT.num + '</span></div></div>';
       });
     }
-    var plat = function (L) { return [].concat.apply([], L); }, base = (S.quoi === 'p1' ? 'Automatismes' : S.quoi === 'p2' ? 'Problèmes' : 'Brevet blanc') + (PRO ? ' pro ' : ' ') + ETAT.num;
+    var suj = habille(sujetPages(), 'Sujet'), cor = habille(corrPages(), 'Corrigé'), base = (tout ? 'Brevet blanc' : av1 ? 'Automatismes' : 'Problèmes') + (PRO ? ' pro ' : ' ') + ETAT.num;
     if (av2) ETAT.ordre = ordre;
-    if (S.cor === 'fin') D.push({ nom: base + ' avec corrigé.pdf', lib: 'le PDF (sujet' + (S.ab ? 's A et B' : '') + ' + corrigé)', pages: plat(suj).concat(plat(cor)) });
-    else { D.push({ nom: base + '.pdf', lib: 'le sujet' + (S.ab ? ' A et B' : ''), pages: plat(suj) }); if (cor.length) D.push({ nom: base + ' - corrigé.pdf', lib: 'le corrigé', pages: plat(cor) }); }
-    return D;
+    if (S.cor === 'fin') return [{ nom: base + ' avec corrigé.pdf', lib: 'le sujet et le corrigé', pages: suj.concat(cor) }];
+    return [{ nom: base + '.pdf', lib: 'le sujet', pages: suj }, { nom: base + ' - corrigé.pdf', lib: 'le corrigé', pages: cor, cache: true }];
   }
 
   // ================= 4. Écriture du PDF =================
@@ -252,8 +318,8 @@
     return [0, 1, 2].map(function (i) { return (r[i] / 255) * a + 1 - a; });
   }
   function rgb(c, op) { return c.map(nb).join(' ') + ' ' + op; }
-  var FN = { 'MEM Sans': 'F1', 'MEM Sans Gras': 'F2', 'MEM Serif': 'F3' };
-  function police(fam, gras) { return /Serif/.test(fam) ? 'MEM Serif' : gras ? 'MEM Sans Gras' : 'MEM Sans'; }
+  var FN = { 'MEM Texte': 'F1', 'MEM Texte Gras': 'F2', 'MEM Italique': 'F3', 'MEM Blocs': 'F4' };
+  function police(fam, gras) { return /Italique/.test(fam) ? 'MEM Italique' : /Blocs/.test(fam) ? 'MEM Blocs' : gras ? 'MEM Texte Gras' : 'MEM Texte'; }
   var MANQ = {}; // caractères absents des polices (contrôle)
   function glyphes(t, p) { return Array.from(t).map(function (c) { var g = POL[p].g[c.codePointAt(0)]; if (!g) MANQ[c] = 1; return g || POL[p].g[63]; }); }
   function large(t, p, s) { return glyphes(t, p).reduce(function (a, g) { return a + g[1]; }, 0) * s / POL[p].upm; }
@@ -363,7 +429,7 @@
         if (c.nodeType === 3) { if (c.nodeValue) L.push({ t: c.nodeValue.replace(/\s/g, function (z) { return z === '\u00a0' ? z : ' '; }), p: s.p, s: s.s, c: s.c }); return; }
         if (c.nodeType !== 1) return;
         var vx = c.classList.contains('vx');
-        lit(c, { p: vx ? 'MEM Serif' : police('', gr(c.getAttribute('font-weight') || (s.p === 'MEM Sans Gras' ? 700 : 400))), s: vx ? s.s * 1.12 : parseFloat(c.getAttribute('font-size')) || s.s, c: c.getAttribute('fill') ? coul(c.getAttribute('fill')) : s.c });
+        lit(c, { p: vx ? 'MEM Italique' : police('', gr(c.getAttribute('font-weight') || (s.p === 'MEM Texte Gras' ? 700 : 400))), s: vx ? s.s : parseFloat(c.getAttribute('font-size')) || s.s, c: c.getAttribute('fill') ? coul(c.getAttribute('fill')) : s.c });
       });
     })(n, { p: police('', gr(st.fw)), s: st.fs, c: coul(st.f || '#000000') });
     var w = L.reduce(function (a, q) { return a + large(q.t, q.p, q.s); }, 0);
@@ -442,14 +508,23 @@
   function brancherPuces(id, f) { $('#' + id).onclick = function (e) { var b = e.target.closest('button'); if (!b) return; this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); f(b.dataset.v); LS.set(KP + 'spdf', S); }; }
   function reglages() {
     ETAT = null; TOUR++;
-    $('#app').innerHTML = '<button class="back" id="bk">← Retour</button><h1>📄 Sujet en PDF' + SPH + '</h1><p class="sub">Un sujet type brevet prêt à imprimer, avec son corrigé. Les questions et les nombres changent à chaque fois.</p>' +
+    $('#app').innerHTML = '<button class="back" id="bk">← Retour</button><h1>📄 Sujet en PDF' + SPH + '</h1><p class="sub">Imprime un sujet présenté comme au vrai brevet, fais-le sur une copie, puis compare avec le corrigé. Il change à chaque fois.</p>' +
       '<div class="sec">Contenu</div>' + puces('c1', [['tout', 'Sujet complet'], ['p1', 'Automatismes'], ['p2', 'Problèmes']], S.quoi) +
-      '<div class="sec">Corrigé</div>' + puces('c3', [['fin', 'À la fin du PDF'], ['part', 'Dans un autre PDF'], ['non', 'Sans corrigé']], S.cor) +
+      '<div class="sec">Corrigé</div>' + puces('c3', [['part', 'Dans un autre PDF'], ['fin', 'À la fin du sujet']], S.cor) +
+      '<details id="sth"><summary class="spsum"></summary><p class="sub">Touche les thèmes que tu n\'as pas encore vus en classe : ils ne seront pas dans le sujet.</p><div class="chips" id="cth">' + Object.keys(NOT).map(function (k) { return '<button data-k="' + k + '"></button>'; }).join('') + '</div></details><div class="spmsg" id="trop" role="status"></div>' +
       '<button class="big" id="go" style="margin-top:22px">Créer le sujet<small>Tu pourras changer un exercice avant de l\'enregistrer</small></button>' +
       '<p class="note">Sujet complet : automatismes (6 points, 20 min, sans calculatrice) et 4 exercices (14 points, 1 h 40).</p>';
     $('#bk').onclick = function () { location.href = ACCUEIL; };
-    brancherPuces('c1', function (v) { S.quoi = v; }); brancherPuces('c3', function (v) { S.cor = v; });
+    brancherPuces('c1', function (v) { S.quoi = v; marque(); }); brancherPuces('c3', function (v) { S.cor = S.cor2 = v; });
     $('#go').onclick = function () { tirer(); window.scrollTo(0, 0); apercu(); };
+    $('#cth').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var k = b.dataset.k, i = S.sans.indexOf(k); if (i < 0) S.sans.push(k); else S.sans.splice(i, 1); LS.set(KP + 'spdf', S); marque(); };
+    function marque() {
+      $('#cth').querySelectorAll('button').forEach(function (b) { var non = sans(b.dataset.k); b.className = non ? 'non' : ''; b.setAttribute('aria-pressed', non); b.innerHTML = (non ? '✕ ' : '') + '<span>' + NOT[b.dataset.k][0] + '</span>'; });
+      var n = S.sans.length; $('#sth summary').textContent = 'Thèmes pas encore vus' + (n ? ' : ' + n + ' retiré' + (n > 1 ? 's' : '') : '');
+      var m1 = S.quoi !== 'p2' && reste(TH) < 9, m2 = S.quoi !== 'p1' && reste(EX) < 4;
+      $('#trop').textContent = m1 || m2 ? 'Trop de thèmes retirés pour faire ' + (m1 && m2 ? 'un sujet' : m1 ? 'les automatismes' : 'les 4 exercices') + ' : remets-en au moins un.' : ''; $('#go').disabled = !!(m1 || m2);
+    }
+    marque();
   }
   function apercu(garder) {
     var tour = ++TOUR, y = window.pageYOffset, ouvert = garder && $('#spd') && $('#spd').open;
@@ -458,7 +533,6 @@
     $('#bk').onclick = reglages;
     pret().then(function () {
       if (tour !== TOUR) return;
-      CONS2 = CONS2.replace(/<div class="pt">.*?Raisonnement/, '<div class="pt">' + (S.quoi === 'p2' ? '' : 'Partie 2 – ') + 'Raisonnement');
       M = document.createElement('div'); M.className = 'z'; var hote = document.createElement('div'); hote.id = 'spm'; hote.innerHTML = '<div class="pg"></div>'; hote.firstChild.appendChild(M); document.body.appendChild(hote);
       var D = composer(); hote.remove();
       dessiner(D, ouvert); if (garder) window.scrollTo(0, y);
@@ -470,21 +544,24 @@
   function liste() {
     var h = '', nx = '<button data-', av1 = S.quoi !== 'p2', av2 = S.quoi !== 'p1';
     if (av2) ETAT.ordre.forEach(function (i, k) {
-      h += '<div class="sprow"><div class="t"><b>Exercice ' + (k + 1) + '</b> · ' + ETAT.V[0].p2[i].titre + '<select data-t="' + i + '" aria-label="Thème de l\'exercice ' + (k + 1) + '">' + EX.map(function (t, j) { return '<option value="' + j + '"' + (j === ETAT.p2[i][0] ? ' selected' : '') + '>' + esc(t.nom) + '</option>'; }).join('') + '</select></div>' + nx + 'e="' + i + '">🔄 Changer</button></div>';
+      h += '<div class="sprow"><div class="t"><b>Exercice ' + (k + 1) + '</b> · ' + ETAT.V.p2[i].titre + '<select data-t="' + i + '" aria-label="Thème de l\'exercice ' + (k + 1) + '">' + EX.map(function (t, j) { return !permis(EX, j).length && j !== ETAT.p2[i][0] ? '' : '<option value="' + j + '"' + (j === ETAT.p2[i][0] ? ' selected' : '') + '>' + esc(t.nom) + '</option>'; }).join('') + '</select></div>' + nx + 'e="' + i + '">🔄 Changer</button></div>';
     });
     if (av1) ETAT.p1.forEach(function (c, i) { h += '<div class="sprow"><div class="t"><b>Automatisme ' + (i + 1) + '</b><small>' + esc(TH[c[0]].nom) + '</small></div>' + nx + 'q="' + i + '">🔄 Changer</button></div>'; });
     return h;
   }
   function changer(P, i, t) { // autre modèle du même thème (ou du thème choisi)
     var L = P === 'p2' ? EX : TH, anc = ETAT[P][i], th = t == null ? anc[0] : t, K = cle(L, th, ETAT[P]);
-    ETAT[P][i] = K; ETAT.V.forEach(function (v) { v[P][i] = null; }); ETAT.num = R(10000, 99999); remplir(); apercu(true);
+    ETAT[P][i] = K; ETAT.V[P][i] = null; ETAT.num = R(10000, 99999); remplir(); apercu(true);
   }
   function dessiner(D, ouvert) {
     var tot = D.reduce(function (s, d) { return s + d.pages.length; }, 0);
-    $('#app').innerHTML = '<button class="back" id="bk">← Réglages</button><h1>📄 Ton sujet' + SPH + '</h1><p class="sub">Sujet n° ' + ETAT.num + ' · ' + tot + ' page' + (tot > 1 ? 's' : '') + ' A4</p>' +
+    $('#app').innerHTML = '<button class="back" id="bk">← Réglages</button><h1>📄 Ton sujet' + SPH + '</h1><p class="sub">Sujet n° ' + ETAT.num + ' · ' + tot + ' page' + (tot > 1 ? 's' : '') + ' A4' + (S.sans.length ? '<br>Sans : ' + S.sans.map(function (k) { return NOT[k][0]; }).join(', ') : '') + '</p>' +
       '<div id="dl"><p class="sub">Préparation du PDF…</p></div><button class="big alt" id="re">Un autre sujet<small>Tout changer</small></button>' +
       '<details id="spd"' + (ouvert ? ' open' : '') + '><summary class="spsum">Changer un exercice ou un thème</summary>' + liste() + '</details><div class="sec">Aperçu</div><div id="ap">' +
-      D.map(function (d) { return d.pages.map(function (p) { return '<div class="spv">' + p + '</div>'; }).join(''); }).join('') + '</div>';
+      D.map(function (d) {
+        var h = d.pages.map(function (p) { return '<div class="spv">' + p + '</div>'; }).join('');
+        return d.cache ? '<details class="spc"><summary class="spsum">Voir le corrigé (après avoir fait le sujet)</summary>' + h + '</details>' : h;
+      }).join('') + '</div>';
     hats($('#ap')); taille();
     $('#bk').onclick = reglages; $('#re').onclick = function () { tirer(); window.scrollTo(0, 0); apercu(); };
     $('#spd').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.e) changer('p2', +b.dataset.e); else if (b.dataset.q) changer('p1', +b.dataset.q); };
@@ -504,7 +581,7 @@
     var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), mob = ios || /Android/.test(navigator.userAgent);
     var part = function (f) { try { var x = new File([f.blob], f.nom, { type: 'application/pdf' }); return navigator.canShare && navigator.canShare({ files: [x] }) ? x : null; } catch (e) { return null; } };
     $('#dl').innerHTML = FICH.map(function (f, i) {
-      var p = mob && part(f), a = '<a class="big' + (ios && p ? ' alt' : '') + '" href="' + f.url + '" ' + (ios ? 'target="_blank"' : 'download="' + esc(f.nom) + '"') + '>' + (ios ? 'Ouvrir ' : 'Télécharger ') + esc(f.lib) + '</a>', s = p ? '<button class="big' + (ios ? '' : ' alt') + '" data-p="' + i + '">Enregistrer, imprimer ou envoyer ' + esc(f.lib) + '</button>' : '';
+      var p = mob && part(f), a = '<a class="big' + (i ? ' alt' : '') + '" href="' + f.url + '" ' + (ios ? 'target="_blank"' : 'download="' + esc(f.nom) + '"') + '>' + (ios ? 'Ouvrir ' : 'Télécharger ') + esc(f.lib) + '</a>', s = p ? '<button class="big' + (ios && !i ? '' : ' alt') + '" data-p="' + i + '">Enregistrer, imprimer ou envoyer ' + esc(f.lib) + '</button>' : '';
       return ios ? s || a : a + s; // sur iPhone, la feuille de partage : Fichiers, Imprimer, Mail…
     }).join('') + '<div class="spmsg" id="spmsg"></div>';
     $('#dl').onclick = function (e) {
@@ -516,7 +593,7 @@
   function pret() {
     if (!PRET) {
       var F = function (n, fam, w) { var f = new FontFace(fam, b64(POL[n].b64).buffer, { weight: w }); return f.load().then(function (x) { document.fonts.add(x); }); };
-      PRET = Promise.all([F('MEM Sans', 'MEM Sans', '400'), F('MEM Sans Gras', 'MEM Sans', '700'), F('MEM Serif', 'MEM Serif', '400')]);
+      PRET = Promise.all([F('MEM Texte', 'MEM Texte', '400'), F('MEM Texte Gras', 'MEM Texte', '700'), F('MEM Italique', 'MEM Italique', '400'), F('MEM Blocs', 'MEM Blocs', '700')]);
     }
     return PRET;
   }
@@ -524,6 +601,6 @@
   document.title = 'Sujet en PDF';
   // l'écran d'accueil de cette page devient celui des réglages
   menu = function () { if (!ETAT) reglages(); }; MENU_HTML = null;
-  window.SPDF = { etat: function () { return ETAT; }, manquants: MANQ, fixer: function (p1, p2) { ETAT = { num: R(10000, 99999), p1: p1, p2: p2, V: [{}, {}] }; remplir(); apercu(); }, fichiers: function () { return FICH; } };
+  window.SPDF = { notions: NOT, sans: function (l) { S.sans = l; }, etat: function () { return ETAT; }, manquants: MANQ, fixer: function (p1, p2) { ETAT = { num: R(10000, 99999), p1: p1, p2: p2, V: {} }; remplir(); apercu(); }, fichiers: function () { return FICH; } };
   reglages();
 })();
