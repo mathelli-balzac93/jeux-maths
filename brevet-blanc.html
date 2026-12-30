@@ -348,7 +348,7 @@ var TH=[
  function(){var p=pick([10,20,25,50,75,5,15]),N=pick([40,60,80,120,160,200,240,300,400]);var v=N*p/100;if(v!==Math.round(v))return null;
   return NUM({q:'Calculer '+p+' % de '+N+'.',val:v,ex:p+' % de '+N+' = '+fr(p,100)+' × '+N+' = <b>'+fmt(v)+'</b>'+(p===25?'<br>Astuce : 25 %, c\'est le quart.':p===10?'<br>Astuce : 10 %, c\'est diviser par 10.':p===75?'<br>Astuce : 75 %, ce sont les trois quarts.':'')})},
  function(){var T=pick([20,25,40,50,200,250,400,500]);var part=Math.round(T*R(1,19)*5/100);var pct=part/T*100;if(pct!==Math.round(pct)||part<=1||part>=T)return null;
-  var ctx=pick([['adhérents','femmes','Dans une association de','il y a'],['élèves','demi-pensionnaires','Dans un collège de','il y a'],['spectateurs','enfants','Parmi','on compte']]);
+  var ctx=pick([['adhérents','femmes','Dans une association de','il y a'],['élèves','demi-pensionnaires','Dans un groupe de','il y a'],['spectateurs','enfants','Parmi','on compte']]);
   return NUM({q:ctx[2]+' '+T+' '+ctx[0]+', '+ctx[3]+' '+part+' '+ctx[1]+'.<br>Quel est le pourcentage '+dE(ctx[1])+' ?',val:pct,unit:'%',
    ex:'On calcule '+fr('partie','total')+' × 100.<br>'+fr(part,T)+' = '+fr(part*100/T,100)+' donc '+fr(part,T)+' × 100 = '+fmt(pct)+', soit <b>'+fmt(pct)+' %</b>'})},
  function(){var a=R(2,9),k=pick([2,3,4,5]),c=a*R(2,6);var b=a*k,d=c*k;
@@ -368,13 +368,13 @@ var TH=[
 ]},
 {id:'gm',nom:'Grandeurs et mesures',ic:'📏',gens:[
  function(){var c=pick([[9,45],[2.4,3],[10,30],[5,20],[12,45],[3,15],[6,30],[4,12],[15,90],[7,20]]),v=c[0]*60/c[1];
-  return NUM({q:'Une personne parcourt '+fmt(c[0])+' km en '+c[1]+' minutes.<br>Quelle est sa vitesse moyenne en km/h ?',val:v,unit:'km/h',
-   ex:'1 h = 60 min = '+fr(60,c[1])+(60%c[1]===0?' = '+60/c[1]:'')+' fois '+c[1]+' min.<br>En 1 h elle parcourt donc '+fmt(c[0])+' × '+fmt(60/c[1])+' = <b>'+fmt(v)+' km/h</b>'})},
+  return NUM({q:(v>25?'Une voiture':v<8?'Un marcheur':'Un cycliste')+' parcourt '+fmt(c[0])+' km en '+c[1]+' minutes.<br>Quelle est sa vitesse moyenne en km/h ?',val:v,unit:'km/h',
+   ex:'1 h = 60 min = '+fr(60,c[1])+(60%c[1]===0?' = '+60/c[1]:'')+' fois '+c[1]+' min.<br>En 1 h, la distance parcourue est donc '+fmt(c[0])+' × '+fmt(60/c[1])+' = <b>'+fmt(v)+' km/h</b>'})},
  function(){var v=pick([20,30,40,50,60,80,90,100,120]),t=pick([[2,30],[1,30],[3,30],[0,30],[1,15],[0,45],[2,0],[1,45]]);var h=t[0]+t[1]/60,d=v*h;if(d!==Math.round(d*10)/10)return null;var ts=(t[0]?t[0]+' h ':'')+(t[1]?t[1]+' min':'');
   return NUM({q:'Charlie roule pendant '+ts.trim()+' à la vitesse moyenne de '+v+' km/h.<br>Quelle distance parcourt-il ?',val:d,unit:'km',
    ex:ts.trim()+' = '+fmt(h)+' h'+(t[1]?' ('+t[1]+' min = '+fr(t[1],60)+' h = '+fmt(t[1]/60)+' h)':'')+'<br>d = v × t = '+v+' × '+fmt(h)+' = <b>'+fmt(d)+' km</b><div class="exp">Piège : 2 h 30 min = 2,5 h et non 2,3 h.</div>'})},
  function(){var v=pick([20,30,40,60,12,15]),k=pick([0.25,0.5,0.75,1.5,1.25]);var d=v*k;if(d!==Math.round(d))return null;var min=k*60;
-  return NUM({q:'Un vélo roule à la vitesse moyenne de '+v+' km/h.<br>Combien de minutes dure un trajet de '+d+' km ?',val:min,unit:'min',
+  return NUM({q:(v>25?'Une voiture':'Un vélo')+' roule à la vitesse moyenne de '+v+' km/h.<br>Combien de minutes dure un trajet de '+d+' km ?',val:min,unit:'min',
    ex:'En 1 h (60 min) il fait '+v+' km. '+d+' km, c\'est '+fr(d,v)+' = '+fmt(k)+' fois '+v+' km.<br>Durée : '+fmt(k)+' × 60 min = <b>'+fmt(min)+' min</b>'})},
  function(){var c=pick([['km','m',1000],['m','cm',100],['m','mm',1000],['kg','g',1000],['L','cL',100],['L','mL',1000],['L','cm<sup>3</sup>',1000],['dm<sup>3</sup>','L',1],['h','min',60],['cm','m',0.01],['g','kg',0.001],['m<sup>2</sup>','cm<sup>2</sup>',10000]]);
   var x=pick([R(11,99)/10,R(101,999)/100,R(2,95)]);x=rnd(x);var v=rnd(x*c[2]);if(c[0]==='h')x=pick([1.5,2.5,0.75,0.25,3.5]),v=x*60;
@@ -658,14 +658,14 @@ var EX=[
 ]},
 {id:'fct',nom:'Fonctions et comparaison de tarifs',ic:'📈',gens:[
  function(){ // tarifs (Polynésie 2026, Asie 2026, Polynésie 2025)
-  var ctx=pick([['un cinéma','séances','par séance','la carte d\'abonnement'],['une salle de sport','séances','par séance','l\'inscription'],['un carreleur','m²','par m²','la mise en place du chantier']]);
-  var q=pick([5,6,8,10,60,12]),p=q+pick([2,3,4,5,20]),x0=pick([10,12,15,20,25]);var s=(p-q)*x0;var n1=pick([3,4,5,6]),n2=x0+pick([5,8,10]);
+  var ctx=pick([['un cinéma','séances','par séance','la carte d\'abonnement',[5,6,7],[2,3,4]],['une salle de sport','séances','par séance','l\'inscription',[4,5,6],[3,4,5]],['un carreleur','m²','par m²','la mise en place du chantier',[35,40,45,50],[5,10,15]]]);
+  var q=pick(ctx[4]),p=q+pick(ctx[5]),x0=pick([10,12,15,20,25]);var s=(p-q)*x0;var n1=pick([3,4,5,6]),n2=x0+pick([5,8,10]);
   var g=function(x){return s+q*x},f=function(x){return p*x};var gx=svg(290,200,(function(){var o='',X=function(x){return 40+x*230/(2*x0)},Y=function(y){return 175-y*155/(f(2*x0))};for(var i=0;i<=4;i++){o+=Lg(40,Y(f(2*x0)*i/4),270,Y(f(2*x0)*i/4),{c:'#ddd',w:1})+T(36,Y(f(2*x0)*i/4),fmt(f(2*x0)*i/4),{a:'end',s:10})}o+=Lg(40,175,270,175)+Lg(40,175,40,15);for(var j=0;j<=4;j++)o+=T(X(x0*j/2),188,fmt(x0*j/2),{s:10});o+=Lg(X(0),Y(0),X(2*x0),Y(f(2*x0)),{c:'#1565c0',w:3})+Lg(X(0),Y(s),X(2*x0),Y(g(2*x0)),{c:'#e65100',w:3})+T(X(2*x0*0.55),Y(f(2*x0*0.55))-14,'A',{b:1,c:'#1565c0'})+T(X(2*x0*0.2),Y(g(2*x0*0.2))-12,'B',{b:1,c:'#e65100'});return o})());
   return {titre:'Quel tarif choisir ?',intro:'Pour '+ctx[0]+' :<br>• <b>Tarif A</b> : '+p+' € '+ctx[2]+'.<br>• <b>Tarif B</b> : '+s+' € pour '+ctx[3]+', puis '+q+' € '+ctx[2]+'.<br>x désigne le nombre de '+ctx[1]+'.',fig:gx,qs:[
    QN({q:'Combien paie-t-on pour '+n1+' '+ctx[1]+' avec le tarif A ?',val:f(n1),unit:'€',ex:n1+' × '+p+' = <b>'+fmt(f(n1))+' €</b>'}),
    QN({q:'Et avec le tarif B ?',val:g(n1),unit:'€',ex:s+' + '+n1+' × '+q+' = '+s+' + '+n1*q+' = <b>'+fmt(g(n1))+' €</b>'}),
    QQ({q:'Quelle fonction g modélise le tarif B ?',opts:['g(x) = '+s+' + '+q+'x','g(x) = '+(s+q)+'x','g(x) = '+s+'x + '+q,'g(x) = '+q+'x'],ex:'On paie '+s+' € une fois, plus '+q+' € par unité : <b>g(x) = '+s+' + '+q+'x</b> (fonction affine).'}),
-   QN({q:'Résoudre '+p+'x = '+s+' + '+q+'x : pour combien de '+ctx[1]+' les deux tarifs sont-ils égaux ?',val:x0,ex:p+'x − '+q+'x = '+s+' ⟺ '+(p-q)+'x = '+s+' ⟺ x = '+s+' ÷ '+(p-q)+' = <b>'+x0+'</b><br>Sur le graphique, c\'est l\'abscisse du point d\'intersection des deux droites.'}),
+   QN({q:'Pour combien de '+ctx[1]+' les deux tarifs sont-ils égaux ?',val:x0,ex:'On résout '+p+'x = '+s+' + '+q+'x<br>'+p+'x − '+q+'x = '+s+' ⟺ '+(p-q)+'x = '+s+' ⟺ x = '+s+' ÷ '+(p-q)+' = <b>'+x0+'</b><br>Sur le graphique, c\'est l\'abscisse du point d\'intersection des deux droites.'}),
    QQ({q:'Pour '+n2+' '+ctx[1]+', quel tarif est le plus avantageux ?',opts:['Le tarif B','Le tarif A','Ils sont égaux'],ex:'A : '+n2+' × '+p+' = '+fmt(f(n2))+' € ; B : '+s+' + '+n2+' × '+q+' = '+fmt(g(n2))+' €.<br>Au-delà de '+x0+', la droite B est en dessous : <b>tarif B</b>.'})]}},
  function(){ // Métropole 2025 : achat / location
   var P=pick([18000,20000,22400,15000,24000]),m=pick([50,75,60,80]),L=pick([400,425,450,500]);var A12=P+12*m,A36=P+36*m,L36=L*36,x=P/(L-m),xc=Math.ceil(x);if(A36<=L36)return null;
@@ -675,12 +675,14 @@ var EX=[
    QQ({q:'Quelle fonction f modélise l\'option Achat ?',opts:['f(x) = '+fmt(P)+' + '+m+'x','f(x) = '+fmt(P+m)+'x','f(x) = '+L+'x','f(x) = '+fmt(P)+'x + '+m],ex:'Le prix fixe '+fmt(P)+' € plus '+m+' € par mois : <b>f(x) = '+fmt(P)+' + '+m+'x</b>'}),
    QN({q:'À partir de combien de mois l\'option Achat devient-elle plus avantageuse ? (nombre entier de mois)',val:x===xc?xc+1:xc,a:(x===xc?xc+1:xc)+' mois',unit:'mois',ex:'On résout '+fmt(P)+' + '+m+'x < '+L+'x ⟺ '+fmt(P)+' < '+(L-m)+'x ⟺ x > '+fmt(P)+' ÷ '+(L-m)+' '+ap(x,2)+'<br>Donc à partir de <b>'+(x===xc?xc+1:xc)+' mois</b>.'})]}},
  function(){ // Métropole sept. 2025 : filtration (fonction affine)
-  var a=pick([0.5,0.4,2,1.5]),b=pick([2,4,3,1]),c=a===2||a===1.5?R(1,6):pick([4,6,2,8]);var t=pick([26,24,20,30]);var y=pick([17,16,14,18]);var ff=function(x){return (x+c)*a};var sol=(y-a*c)/a;if(Math.abs(sol-arr(sol,2))>1e-9)return null;
-  return {titre:'Le temps de filtration',intro:'Pour une piscine, le temps de filtration (en heures) se calcule ainsi :<div class="prog">• Prendre la température de l\'eau (en °C)<br>• Lui ajouter '+c+'<br>• Multiplier le résultat par '+fmt(a)+'</div>',qs:[
-   QN({q:'Quel est le temps de filtration pour une eau à '+t+' °C ?',val:ff(t),unit:'h',ex:'('+t+' + '+c+') × '+fmt(a)+' = '+(t+c)+' × '+fmt(a)+' = <b>'+fmt(ff(t))+' h</b>'}),
-   QQ({q:'On note x la température. Le temps de filtration est :',opts:[sx(a)+plus(rnd(a*c)),sx(a)+plus(c),'x + '+fmt(rnd(a*c)),sx(rnd(a*c))],ex:'(x + '+c+') × '+fmt(a)+' = <b>'+sx(a)+plus(rnd(a*c))+'</b>'}),
-   QQ({q:'Le temps de filtration est-il proportionnel à la température ?',opts:['Non, car f(x) = '+sx(a)+plus(rnd(a*c))+' n\'est pas linéaire','Oui, car la courbe est une droite','Oui, car on multiplie par '+fmt(a),'On ne peut pas savoir'],ex:'La fonction est affine mais pas linéaire (il y a + '+fmt(rnd(a*c))+') : sa droite ne passe pas par l\'origine. <b>Non</b>.'}),
-   QN({q:'Résoudre '+sx(a)+plus(rnd(a*c))+' = '+y+' : à quelle température correspond une filtration de '+y+' h ?',val:sol,unit:'°C',ex:sx(a)+' = '+y+' − '+fmt(rnd(a*c))+' = '+fmt(rnd(y-a*c))+' ⟺ x = '+fmt(rnd(y-a*c))+' ÷ '+fmt(a)+' = <b>'+fmt(rnd(sol))+' °C</b>'})]}},
+  var m=pick([[0.5,2],[0.5,4],[0.5,6],[0.4,5],[0.4,10]]),a=m[0],c=m[1],X=a===0.5?[20,22,24,26,28,30]:[20,25,30],t=pick(X),sol=pick(X);if(t===sol)return null;
+  var ff=function(x){return rnd((x+c)*a)},k=rnd(a*c),y=ff(sol),P=pick([0.6,0.8,1]),H=pick([12,13,14,15,16]),e=pick([0.21,0.22,0.24,0.25]),kwh=rnd(P*H*62);
+  return {titre:'Le temps de filtration',intro:'L\'été, la durée de filtration conseillée chaque jour pour une piscine (en heures) dépend de la température de l\'eau. On la calcule ainsi :<div class="prog">• Prendre la température de l\'eau (en °C)<br>• Lui ajouter '+c+'<br>• Multiplier le résultat par '+fmt(a)+'</div>',qs:[
+   QN({q:'Quelle est la durée de filtration conseillée pour une eau à '+t+' °C ?',val:ff(t),unit:'h',ex:'('+t+' + '+c+') × '+fmt(a)+' = '+(t+c)+' × '+fmt(a)+' = <b>'+fmt(ff(t))+' h</b>'}),
+   QQ({q:'On note x la température de l\'eau (en °C). Quelle expression donne la durée de filtration (en heures) ?',opts:[sx(a)+plus(k),sx(a)+plus(c),'x + '+fmt(k),sx(k)],ex:'(x + '+c+') × '+fmt(a)+' = <b>'+sx(a)+plus(k)+'</b>'}),
+   QQ({q:'La durée de filtration est-elle proportionnelle à la température de l\'eau ?',opts:['Non, car si la température double, la durée ne double pas','Oui, car plus l\'eau est chaude, plus la durée est longue','Oui, car on multiplie par '+fmt(a),'On ne peut pas savoir'],ex:'Pour 10 °C : (10 + '+c+') × '+fmt(a)+' = '+fmt(ff(10))+' h. Pour 20 °C : (20 + '+c+') × '+fmt(a)+' = '+fmt(ff(20))+' h.<br>La température double, mais 2 × '+fmt(ff(10))+' = '+fmt(2*ff(10))+' et non '+fmt(ff(20))+' : <b>non</b>.'}),
+   QN({q:'Un jour, la durée de filtration conseillée est de '+y+' h. Quelle est la température de l\'eau ?',val:sol,unit:'°C',ex:'On résout '+sx(a)+plus(k)+' = '+y+'<br>'+sx(a)+' = '+y+' − '+fmt(k)+' = '+fmt(rnd(y-k))+'<br>x = '+fmt(rnd(y-k))+' ÷ '+fmt(a)+' = <b>'+sol+' °C</b>'}),
+   QN({q:'La pompe a une puissance de '+fmt(P)+' kW. Elle fonctionne '+H+' h par jour, tous les jours du 1<sup>er</sup> juillet au 31 août inclus. Un kWh coûte '+fmt(e)+' €. Calculer la dépense totale, arrondie au centime. (Énergie en kWh = puissance en kW × durée en h)',val:kwh*e,tol:0.0051,a:fmt(arr(kwh*e,2))+' €',unit:'€',ex:'Juillet et août ont 31 jours chacun : 62 jours.<br>Énergie : '+fmt(P)+' × '+H+' × 62 = '+fmt(kwh)+' kWh<br>Dépense : '+fmt(kwh)+' × '+fmt(e)+' '+apb(kwh*e,2)+' €</b>'})]}}
 ]},
 {id:'stat',nom:'Statistiques',ic:'📊',gens:[
  function(){ // Amérique du Nord 2025 : tailles
@@ -830,7 +832,7 @@ THX('geo').gens.push(
    QN({q:'Quelle longueur de clôture faut-il pour faire le tour du champ ABC ?',val:a+b+c,unit:'m',ex:'Pythagore : AC² = '+a+'² + '+b+'² = '+fmt(c*c)+', donc AC = '+c+' m.<br>Périmètre : '+a+' + '+b+' + '+c+' = <b>'+(a+b+c)+' m</b>'}),
    redPy({pre:'Le triangle ABC est rectangle en B.<br>',sans:'Dans le triangle ABC :<br>',a:['BC',b],b:['AB',a],c:'AC',u:'m',fin:function(v){return '<br>Périmètre : '+a+' + '+b+' + '+v+' '+ap(a+b+lire(v),2)+' m.'}})]}},
  function(){ // Amérique du Sud 2024, Polynésie 2024, Métropole sept. 2024 : pente, gradins, toit
-  var tr=pick([[13,84,85,0.2],[7,24,25,0.5],[9,40,41,0.25],[20,21,29,0.5],[11,60,61,0.25]]);var h=rnd(tr[0]*tr[3]),d=rnd(tr[1]*tr[3]),l=rnd(tr[2]*tr[3]);
+  var tr=pick([[13,84,85,0.2],[7,24,25,0.5],[9,40,41,0.25],[5,12,13,0.5],[11,60,61,0.25]]);var h=rnd(tr[0]*tr[3]),d=rnd(tr[1]*tr[3]),l=rnd(tr[2]*tr[3]);
   var ctx=pick([['Le terrain en pente','Pour construire une maison sur un terrain en pente, on enlève de la terre. Le triangle ABC est rectangle en C : AC est le dénivelé et [BC] le futur terrain horizontal.','Si l\'angle <span class="ov">ABC</span> dépasse S°, les travaux coûtent plus cher. Y a-t-il un surcoût ?','surcoût'],
    ['Les gradins','Les gradins d\'une piscine sont modélisés par le triangle ABC rectangle en C : AC est la hauteur des gradins et [BC] leur emprise au sol.','Pour la sécurité, l\'angle <span class="ov">ABC</span> ne doit pas dépasser S°. La norme est-elle respectée ?','norme'],
    ['La rampe du skatepark','Une rampe est modélisée par le triangle ABC rectangle en C : AC est sa hauteur et [BC] sa longueur au sol.','Pour les débutants, l\'angle <span class="ov">ABC</span> doit être inférieur à S°. La rampe convient-elle aux débutants ?','debut']]);
@@ -926,7 +928,7 @@ THX('vol').gens.push(
    QN({q:'Calculer le volume du chapeau, arrondi au cm³.',val:V,tol:0.5,a:fmt(arr(V,0))+' cm³',unit:'cm³',ex:'V = '+fr(1,3)+' × π × '+fmt(r)+'² × '+h+' '+apb(V,0)+' cm³</b>'}),
    QQ({q:'Les bonbons remplissent le chapeau (pointe en bas) jusqu\'à la moitié de sa hauteur. Occupent-ils moins de '+seuil+' % du volume ?',opts:ok?['Oui','Non']:['Non','Oui'],ex:'Le petit cône est une réduction de coefficient '+fr(1,2)+' : son volume est multiplié par ('+fr(1,2)+')³ = '+fr(1,8)+' = 0,125, soit 12,5 %.<br>12,5 % '+(ok?'<':'>')+' '+seuil+' % : <b>'+(ok?'oui':'non')+'</b>.'})]}},
  function(){ // Polynésie 2024, Métropole 2024, Amérique du Sud 2024 : vitesses et conversions
-  var a=pick([[2640,'La comète Hale-Bopp'],[456,'La station spatiale internationale'],[18,'Un avion de ligne'],[1.5,'Un TGV']]),ms=a[0]*1000/60;var e=pick([5,6,4]),kc=pick([17,20,15,22]);if(Math.abs(e*3.6-kc)<0.5)return null;var v=pick([115,110,120,100]);var t=100/(v/3.6);
+  var a=pick([[2640,'La comète Hale-Bopp'],[456,'La station spatiale internationale'],[15,'Un avion de ligne'],[4.8,'Un TGV']]),ms=a[0]*1000/60;var e=pick([5,6,4]),kc=pick([17,20,15,22]);if(Math.abs(e*3.6-kc)<0.5)return null;var v=pick([115,110,120,100]);var t=100/(v/3.6);
   return {titre:'Vitesses records',intro:'Les vitesses peuvent s\'exprimer en km/h, en km/min ou en m/s. Rappel : 1 h = 3 600 s.',qs:[
    QN({q:a[1]+' atteint '+fmt(a[0])+' km/min. Quelle est sa vitesse en m/s ?',val:ms,unit:'m/s',ex:fmt(a[0])+' km/min = '+fmt(a[0]*1000)+' m en 60 s, soit '+fmt(a[0]*1000)+' ÷ 60 = <b>'+fmt(ms)+' m/s</b>'}),
    QQ({q:'Un éléphant court à '+e+' m/s, un cochon à '+kc+' km/h. Lequel est le plus rapide ?',opts:e*3.6>kc?['L\'éléphant','Le cochon','Ils vont aussi vite']:['Le cochon','L\'éléphant','Ils vont aussi vite'],ex:e+' m/s = '+e+' × 3 600 m/h = '+fmt(e*3.6)+' km/h. '+fmt(e*3.6)+(e*3.6>kc?' > ':' < ')+kc+' : <b>'+(e*3.6>kc?'l\'éléphant':'le cochon')+'</b>.'}),
@@ -954,7 +956,7 @@ EX.push({id:'ratio',nom:'Ratios et pourcentages',ic:'⚖️',gens:[
    QN({q:'Calculer le pourcentage d\'évolution, arrondi à l\'unité (sans le signe).',val:Math.abs(ev),tol:0.5,a:fmt(arr(Math.abs(ev),0))+' %',unit:'%',ex:'Taux = '+fr('valeur d\'arrivée − valeur de départ','valeur de départ')+' × 100 = '+fr(fmt(n2-n1),fmt(n1))+' × 100 '+apv(ev,0)+', soit une '+(ev>0?'hausse':'baisse')+' '+(ent(ev)?'de ':'d\'environ ')+'<b>'+fmt(arr(Math.abs(ev),0))+' %</b>'}),
    QN({q:'Si la valeur '+(ev>0?'augmente':'baisse')+' encore de '+p+' %, quelle sera-t-elle ? (arrondir à l\'unité)',val:n3,tol:0.5,a:fmt(arr(n3,0)),ex:fmt(n2)+' × '+fmt(1+(ev>0?p:-p)/100)+' '+apr(n3)+''})]}},
  function(){ // Amérique du Sud 2024 : engrenage ; Centres étrangers 2024 : vélo
-  var a=pick([12,8,10,15]),b=pick([9,6,4,5]);if(a===b)return null;var t=pick([3,4,6,5]);var tg=t*b/a;if(tg!==Math.round(tg))return null;var f=pick([[1,5],[1,4],[1,3]]),n=pick([3,2,4]);var rest=f[1]-f[0];
+  var w=pick([[12,18,3],[12,18,6],[12,20,5],[16,24,3],[16,24,6],[15,20,4],[15,25,5],[18,24,4],[10,20,4],[12,30,5]]),b=w[0],a=w[1],t=w[2],tg=t*b/a;var f=pick([[1,5],[1,4],[1,3]]),n=pick([3,2,4]);var rest=f[1]-f[0];
   return {titre:'Engrenage et paiements',intro:'Une petite roue de '+b+' dents entraîne une grande roue de '+a+' dents.',qs:[
    QN({q:'La petite roue fait '+t+' tours. Combien de tours complets fait la grande roue ?',val:tg,ex:'Dents qui passent : '+t+' × '+b+' = '+t*b+'. Grande roue : '+t*b+' ÷ '+a+' = <b>'+nbr(tg,'tour')+'</b>'}),
    QN({q:'Léa paie '+fr(f[0],f[1])+' du prix d\'un vélo, puis le reste en '+n+' paiements égaux. Quelle fraction du prix représente un paiement ?',val:rest/(f[1]*n),a:frs(rest,f[1]*n),ex:'Reste : 1 − '+fr(f[0],f[1])+' = '+fr(rest,f[1])+'. Un paiement : '+fr(rest,f[1])+' ÷ '+n+' = <b>'+frs(rest,f[1]*n)+'</b>'})]}},
@@ -972,13 +974,13 @@ var _scratchVar=function(){var c=pick([80,50,100,60]),k=pick([1.2,1.5,2,0.5]),n=
 THX('arith').gens.push(
  function(){ // Départs simultanés, construit comme Centres étrangers 2024 : décompositions, moment donné, durée, heure (la méthode n'est pas donnée)
   var P=[[28,42],[30,42],[36,48],[45,60],[24,36],[18,42],[40,60],[20,28],[28,35],[24,30],[30,45],[42,56]],p=pick(P),a=p[0],b=p[1],m=ppcm(a,b),h0=pick([6,7,8,9]),mn=pick([0,15,30]);
-  var ctx=pick([['Deux bus partent du même arrêt','le bus A','le bus B','part'],['Deux navettes partent de la gare','la navette rouge','la navette bleue','part'],['Deux manèges démarrent un tour','le manège 1','le manège 2','redémarre']]);
-  var les='les '+ctx[0].split(' ').slice(0,2).join(' ').toLowerCase(),vb=ctx[3]==='part'?'repart':ctx[3],fem=/^la /.test(ctx[1]),du=function(x){return x.replace(/^le /,'du ').replace(/^la /,'de la ')};
+  var ctx=pick([['À un arrêt, il y a deux bus','le bus rouge','le bus bleu','part','les deux bus'],['À la gare, il y a deux navettes','la navette rouge','la navette bleue','part','les deux navettes'],['Dans une fête foraine, il y a deux manèges','le petit manège','le grand manège','démarre','les deux manèges']]);if(ctx[3]!=='part')h0=pick([10,11,14,15]);
+  var les=ctx[4],vb='re'+ctx[3],un=function(x){return x.replace(/^le /,'un ').replace(/^la /,'une ')},fem=/^la /.test(ctx[1]),du=function(x){return x.replace(/^le /,'du ').replace(/^la /,'de la ')};
   var heure=function(t){return Math.floor(t/60)+' h'+(t%60?' '+(t%60<10?'0':'')+t%60:'')},d0=h0*60+mn,hm=Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
   var k=pick([2*m/a,m/a-1,m/a+1]),T=k*a,eux=T%b===0,seul=function(x){return (fem?'Seule ':'Seul ')+x+' '+vb},vbs=vb.replace(/e?$/,'ent'),tous=capit(les)+' '+vbs;
   var D=function(n){var f=dec(n);return QQ({q:'Donner la décomposition en produit de facteurs premiers de '+n+'.',opts:[decS(n),f.join(' + '),n%2?(f.length>2?f[0]*f[1]+' × '+n/(f[0]*f[1]):'1 × '+n):'2 × '+n/2,decS(n).replace(/\d+(?=<sup>|$| ×)/g,function(x){return String(+x+1)})],ex:n+' = '+f.join(' × ')+(decS(n)===f.join(' × ')?'':' = <b>'+decS(n)+'</b>')})};
   var mult=function(n){var L=[];for(var i=1;i*n<=m;i++)L.push(i*n);return L.join(' ; ')};
-  return {titre:'Départs simultanés',intro:ctx[0]+' en même temps à '+heure(d0)+'. Ensuite, '+ctx[1]+' '+ctx[3]+' toutes les '+a+' minutes et '+ctx[2]+' toutes les '+b+' minutes.',qs:[
+  return {titre:'Départs simultanés',intro:ctx[0]+' : '+un(ctx[1])+' qui '+ctx[3]+' toutes les '+a+' minutes et '+un(ctx[2])+' qui '+ctx[3]+' toutes les '+b+' minutes.<br>À '+heure(d0)+', '+les+' '+ctx[3].replace(/e?$/,'ent')+' en même temps.',qs:[
    D(a),D(b),
    QQ({q:'Que se passe-t-il exactement '+T+' minutes après '+heure(d0)+' ?',opts:(eux?[tous,seul(ctx[1])]:[seul(ctx[1]),tous]).concat([seul(ctx[2]),(fem?'Aucune':'Aucun')+' des deux ne '+vb]),ex:T+' ÷ '+a+' = '+k+' : c\'est un nombre entier, donc '+ctx[1]+' '+vb+' à ce moment-là.<br>'+T+' ÷ '+b+' '+ap(T/b,2)+' : '+(eux?'c\'est aussi un nombre entier, donc '+ctx[2]+' '+vb+' en même temps. <b>'+tous+'</b>.':'ce n\'est pas un nombre entier, donc '+ctx[2]+' ne '+vb+' pas à ce moment-là. <b>'+seul(ctx[1])+'</b>.')}),
    QN({q:'Après le départ de '+heure(d0)+', combien de minutes faut-il pour que '+les+' '+vbs+' en même temps pour la première fois ?',val:m,unit:'min',ex:'Les départs '+du(ctx[1])+' ont lieu à des multiples de '+a+' min, ceux '+du(ctx[2])+' à des multiples de '+b+' min : on cherche le plus petit multiple commun non nul de '+a+' et '+b+'.<br>'+a+' = '+decS(a)+' et '+b+' = '+decS(b)+'. On prend chaque facteur premier avec son plus grand exposant :<br>'+decS(m)+' = <b>'+m+' min</b><br>Vérification avec les multiples de '+b+' : '+mult(b)+' ; et '+m+' = '+a+' × '+m/a+'.'}),
@@ -1009,7 +1011,7 @@ THX('fct').gens.push(function(){
    QQ({q:'Quelle formule écrire en I2 pour calculer la somme des cellules B2 à H2 ?',opts:['=SOMME(B2:H2)','=SOMME(B1:H1)','=B2+H2','=MOYENNE(B2:H2)'],ex:'On additionne toute la plage de B2 à H2 : <b>=SOMME(B2:H2)</b>.<div class="exp">=B2+H2 n\'additionne que deux cellules ; B1:H1 contient les valeurs de x, pas les images.</div>'})]}});
 // --- Nouvelle-Calédonie déc. 2026 ---
 THX('trigo').gens.push(function(){ // la rampe du skate-park : parallèles, Thalès, tangente
-  var AB=pick([2,2.4,2.5,3]),BD=pick([0.8,1,1.2]),AC=pick([5,6,7.5]),CE=rnd(BD*AC/AB),ang=Math.atan(BD/AB)*180/Math.PI,ag=Math.round(ang),lim=pick([20,25,30]),ok=ang<lim;if(AC<=AB+1||Math.abs(CE-arr(CE,2))>1e-9)return null;
+  var AB=pick([2,2.4,2.5,3]),BD=pick([0.8,1,1.2]),AC=pick([5,6,7.5]),CE=rnd(BD*AC/AB),ang=Math.atan(BD/AB)*180/Math.PI,ag=Math.round(ang),lim=pick([20,25,30]),ok=ang<lim;if(AC<=AB+1||CE>2.5||Math.abs(CE-arr(CE,2))>1e-9)return null;
   var f=svg(300,160,Pg([[20,140],[280,140],[280,40]],{f:'#e3f2fd'})+Lg(120,140,120,101.5,{w:2})+'<path d="M108 140 v-12 h12 M268 140 v-12 h12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(10,146,'A')+T(120,156,'B')+T(288,156,'C')+T(110,95,'D')+T(290,36,'E'));
   return {titre:'La rampe du skate-park',intro:'Une rampe permet d\'accéder à une plateforme de hauteur CE. Les points A, B, C sont alignés, ainsi que les points A, D, E.<br>(BD) ⊥ (AC) et (CE) ⊥ (AC). AB = '+fmt(AB)+' m, BD = '+fmt(BD)+' m et AC = '+fmt(AC)+' m.'+f,qs:[
    QQ({q:'Pourquoi les droites (BD) et (CE) sont-elles parallèles ?',opts:['Elles sont toutes les deux perpendiculaires à la même droite (AC)','Elles ont la même longueur','D\'après le théorème de Thalès','D\'après le théorème de Pythagore'],ex:'Propriété : si deux droites sont perpendiculaires à une même droite, alors elles sont <b>parallèles</b> entre elles.<br>(BD) ⊥ (AC) et (CE) ⊥ (AC), donc (BD) // (CE).'}),
@@ -1319,7 +1321,7 @@ function deP(p){return /s$/.test(p)?'des '+p:/^[AEIOU]/.test(p)?'de l\''+p:/^(Ja
 var EXP=[
 {id:'stat',nom:'Statistiques',ic:'📊',gens:[
  function(){ // Polynésie pro 2026 : collecte sur deux années
-  var M=['Jan.','Fév.','Mars','Avril','Mai','Juin'],ctx=pick([['La récolte de coprah (en tonnes)','t'],['La collecte de déchets recyclés (en tonnes)','t'],['La production de miel (en kg)','kg']]),y1=pick([2000,2010,2015]),y2=y1+R(5,10);
+  var M=['Jan.','Fév.','Mars','Avril','Mai','Juin'],ctx=pick([['La récolte de coprah (en tonnes)','t'],['La collecte de déchets recyclés (en tonnes)','t'],['La vente de miel (en kg)','kg']]),y1=pick([2000,2010,2015]),y2=y1+R(5,10);
   var A=M.map(function(){return R(40,250)}),B=M.map(function(){return R(60,300)});var tA=A.reduce(function(s,x){return s+x},0),tB=B.reduce(function(s,x){return s+x},0);if(tB<=tA)return null;
   var ev=100*(tB-tA)/tA,evA=arr(ev,1),vrai=Math.random()<.6,annonce=vrai?evA:arr(ev+pick([-6,-4,4,6]),1);
   var tab='<table class="tb"><tr><th>Mois</th><th>'+y1+'</th><th>'+y2+'</th></tr>'+M.map(function(m,i){return '<tr><th>'+m+'</th><td>'+A[i]+'</td><td>'+B[i]+'</td></tr>'}).join('')+'<tr><th>Total</th><td><b>'+tA+'</b></td><td><b>'+tB+'</b></td></tr></table>';
@@ -1375,7 +1377,7 @@ var EXP=[
 ]},
 {id:'fct',nom:'Tarifs et fonctions',ic:'📈',gens:[
  function(){ // Polynésie pro 2026 (cinéma) et Antilles pro 2026 (basket) : comparer deux tarifs
-  var c=pick([['Un club de basket','match','matchs'],['Un cinéma','séance','séances'],['Une piscine','entrée','entrées']]),p1=pick([15,18,20,25]),ab=pick([60,80,90,100,120]),p2=pick([8,10,12]);if(p2>=p1)return null;var n0=ab/(p1-p2);if(n0!==Math.round(n0)||n0>14||n0<3)return null;
+  var c=pick([['Un club de basket','match','matchs',[15,18,20,25],[60,80,90,100,120],[8,10,12]],['Un cinéma','séance','séances',[10,11,12],[24,30,36,40,50],[6,7,8]],['Une piscine','entrée','entrées',[5,6,7],[15,20,24,30],[2,3,4]]]),p1=pick(c[3]),ab=pick(c[4]),p2=pick(c[5]);if(p2>=p1)return null;var n0=ab/(p1-p2);if(n0!==Math.round(n0)||n0>14||n0<3||n0===5)return null;
   var W=300,H=215,xm=n0*2,ym=p1*xm,X=function(x){return 35+x*(W-50)/xm},Y=function(y){return H-25-y*(H-40)/ym};
   var g=Lg(35,H-25,W-10,H-25)+Lg(35,H-25,35,8);for(var x=0;x<=xm;x+=Math.max(1,Math.round(xm/8)))g+=T(X(x),H-12,x,{s:11});
   g+=Lg(X(0),Y(0),X(xm),Y(p1*xm),{c:'#c2185b',w:3})+Lg(X(0),Y(ab),X(xm),Y(ab+p2*xm),{c:'#1565c0',w:3})+T(X(xm*0.6)-12,Y(p1*xm*0.6)-6,'Tarif 1',{s:12,c:'#c2185b',b:1,a:'end'})+T(X(xm*0.85),Y(ab+p2*xm*0.85)+16,'Tarif 2',{s:12,c:'#1565c0',b:1})+Lg(X(n0),Y(p1*n0),X(n0),H-25,{d:1,w:1.5})+Lg(35,Y(p1*n0),X(n0),Y(p1*n0),{d:1,w:1.5})+T(30,Y(p1*n0),fmt(p1*n0),{s:11,a:'end'})+T((W+35)/2,H+2,'Nombre de '+c[2],{s:12,b:1})+T(40,6,'Prix (€)',{s:12,b:1,a:'start'});
@@ -1423,7 +1425,7 @@ function barres(lab,val,o){o=o||{};var W=320,H=190,mx=o.max||Math.max.apply(null
 // --- Statistiques ---
 thP('stat').gens.push(
  function(){ // Nouvelle-Calédonie 2025 : moyenne et valeur manquante (miel)
-  var c=pick([['La masse de miel récoltée (en kg) dans 5 ruches','ruche','kg'],['Le nombre de visiteurs d\'un musée sur 5 jours','jour','visiteurs'],['La masse de déchets triés (en kg) pendant 5 semaines','semaine','kg']]),L=[];for(var i=0;i<5;i++)L.push(R(6,38));
+  var c=pick([['La masse de miel récoltée (en kg) dans 5 ruches','ruche','kg'],['Le nombre de visiteurs d\'un petit musée sur 5 jours','jour','visiteurs'],['La masse de déchets triés (en kg) pendant 5 semaines','semaine','kg']]),L=[];for(var i=0;i<5;i++)L.push(R(6,38));
   var s=L.reduce(function(a,b){return a+b},0),m=s/5;if(m!==Math.round(m*10)/10)return null;var m6=Math.round(m)+pick([-3,-2,2,3]),x6=6*m6-s;if(x6<=0)return null;
   return {titre:'La moyenne',intro:c[0]+' :<table class="tb"><tr>'+L.map(function(x,i){return '<th>'+(i+1)+'</th>'}).join('')+'</tr><tr>'+L.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr></table>',qs:[
    QN({q:'Calculer la moyenne de cette série.',val:m,unit:c[2]==='kg'?'kg':'',ex:'Moyenne = '+fr('somme des valeurs','nombre de valeurs')+' = '+fr('('+L.join(' + ')+')',5)+' = '+fr(s,5)+' = <b>'+fmt(m)+'</b>'}),

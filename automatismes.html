@@ -411,7 +411,7 @@ var TH=[
  function(){var p=pick([10,20,25,50,75,5,15]),N=pick([40,60,80,120,160,200,240,300,400]);var v=N*p/100;if(v!==Math.round(v))return null;
   return NUM({q:'Calculer '+p+' % de '+N+'.',val:v,ex:p+' % de '+N+' = '+fr(p,100)+' × '+N+' = <b>'+fmt(v)+'</b>'+(p===25?'<br>Astuce : 25 %, c\'est le quart.':p===10?'<br>Astuce : 10 %, c\'est diviser par 10.':p===75?'<br>Astuce : 75 %, ce sont les trois quarts.':'')})},
  function(){var T=pick([20,25,40,50,200,250,400,500]);var part=Math.round(T*R(1,19)*5/100);var pct=part/T*100;if(pct!==Math.round(pct)||part<=1||part>=T)return null;
-  var ctx=pick([['adhérents','femmes','Dans une association de','il y a'],['élèves','demi-pensionnaires','Dans un collège de','il y a'],['spectateurs','enfants','Parmi','on compte']]);
+  var ctx=pick([['adhérents','femmes','Dans une association de','il y a'],['élèves','demi-pensionnaires','Dans un groupe de','il y a'],['spectateurs','enfants','Parmi','on compte']]);
   return NUM({q:ctx[2]+' '+T+' '+ctx[0]+', '+ctx[3]+' '+part+' '+ctx[1]+'.<br>Quel est le pourcentage '+dE(ctx[1])+' ?',val:pct,unit:'%',
    ex:'On calcule '+fr('partie','total')+' × 100.<br>'+fr(part,T)+' = '+fr(part*100/T,100)+' donc '+fr(part,T)+' × 100 = '+fmt(pct)+', soit <b>'+fmt(pct)+' %</b>'})},
  function(){var a=R(2,9),k=pick([2,3,4,5]),c=a*R(2,6);var b=a*k,d=c*k;
@@ -431,13 +431,13 @@ var TH=[
 ]},
 {id:'gm',nom:'Grandeurs et mesures',ic:'📏',gens:[
  function(){var c=pick([[9,45],[2.4,3],[10,30],[5,20],[12,45],[3,15],[6,30],[4,12],[15,90],[7,20]]),v=c[0]*60/c[1];
-  return NUM({q:'Une personne parcourt '+fmt(c[0])+' km en '+c[1]+' minutes.<br>Quelle est sa vitesse moyenne en km/h ?',val:v,unit:'km/h',
-   ex:'1 h = 60 min = '+fr(60,c[1])+(60%c[1]===0?' = '+60/c[1]:'')+' fois '+c[1]+' min.<br>En 1 h elle parcourt donc '+fmt(c[0])+' × '+fmt(60/c[1])+' = <b>'+fmt(v)+' km/h</b>'})},
+  return NUM({q:(v>25?'Une voiture':v<8?'Un marcheur':'Un cycliste')+' parcourt '+fmt(c[0])+' km en '+c[1]+' minutes.<br>Quelle est sa vitesse moyenne en km/h ?',val:v,unit:'km/h',
+   ex:'1 h = 60 min = '+fr(60,c[1])+(60%c[1]===0?' = '+60/c[1]:'')+' fois '+c[1]+' min.<br>En 1 h, la distance parcourue est donc '+fmt(c[0])+' × '+fmt(60/c[1])+' = <b>'+fmt(v)+' km/h</b>'})},
  function(){var v=pick([20,30,40,50,60,80,90,100,120]),t=pick([[2,30],[1,30],[3,30],[0,30],[1,15],[0,45],[2,0],[1,45]]);var h=t[0]+t[1]/60,d=v*h;if(d!==Math.round(d*10)/10)return null;var ts=(t[0]?t[0]+' h ':'')+(t[1]?t[1]+' min':'');
   return NUM({q:'Charlie roule pendant '+ts.trim()+' à la vitesse moyenne de '+v+' km/h.<br>Quelle distance parcourt-il ?',val:d,unit:'km',
    ex:ts.trim()+' = '+fmt(h)+' h'+(t[1]?' ('+t[1]+' min = '+fr(t[1],60)+' h = '+fmt(t[1]/60)+' h)':'')+'<br>d = v × t = '+v+' × '+fmt(h)+' = <b>'+fmt(d)+' km</b><div class="exp">Piège : 2 h 30 min = 2,5 h et non 2,3 h.</div>'})},
  function(){var v=pick([20,30,40,60,12,15]),k=pick([0.25,0.5,0.75,1.5,1.25]);var d=v*k;if(d!==Math.round(d))return null;var min=k*60;
-  return NUM({q:'Un vélo roule à la vitesse moyenne de '+v+' km/h.<br>Combien de minutes dure un trajet de '+d+' km ?',val:min,unit:'min',
+  return NUM({q:(v>25?'Une voiture':'Un vélo')+' roule à la vitesse moyenne de '+v+' km/h.<br>Combien de minutes dure un trajet de '+d+' km ?',val:min,unit:'min',
    ex:'En 1 h (60 min) il fait '+v+' km. '+d+' km, c\'est '+fr(d,v)+' = '+fmt(k)+' fois '+v+' km.<br>Durée : '+fmt(k)+' × 60 min = <b>'+fmt(min)+' min</b>'})},
  function(){var c=pick([['km','m',1000],['m','cm',100],['m','mm',1000],['kg','g',1000],['L','cL',100],['L','mL',1000],['L','cm<sup>3</sup>',1000],['dm<sup>3</sup>','L',1],['h','min',60],['cm','m',0.01],['g','kg',0.001],['m<sup>2</sup>','cm<sup>2</sup>',10000]]);
   var x=pick([R(11,99)/10,R(101,999)/100,R(2,95)]);x=rnd(x);var v=rnd(x*c[2]);if(c[0]==='h')x=pick([1.5,2.5,0.75,0.25,3.5]),v=x*60;

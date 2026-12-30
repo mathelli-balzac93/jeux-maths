@@ -121,6 +121,7 @@
     if (q.type === 'qcm') {
       var ON = /^(oui|non|vrai|faux)\b/i, plein = txt(q.q).trim(), garder = !ouvrable || /:$|formule|convient \?|égalité|quel rapport/i.test(plein);
       if (ouvrable && /aquarium/i.test(plein)) garder = false;
+      if (ouvrable && /^On veut faire ce calcul avec un tableur/.test(plein)) garder = false; // les choix donneraient l'expression demandée juste avant
       if (ouvrable && ON.test(txt(q.opts[0]))) { garder = false; r.just = true; }
       if (garder) { r.opts = shuf(q.opts.slice()).map(net); r.let = 'ABCD'[r.opts.indexOf(r.a)]; }
       else { r.ex = sansPiege(r.ex); if (/^pourquoi/i.test(plein)) r.just = false; }
