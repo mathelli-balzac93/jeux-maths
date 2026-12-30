@@ -163,7 +163,7 @@ var THP=[
    ex:(up?'Augmenter':'Baisser')+' de '+t+' %, c\'est multiplier par 1 '+(up?'+':'−')+' '+fmt(t/100)+' = '+k+'.<br>Nouveau prix : <b>'+P+' × '+k+'</b> = '+fmt(P*(1+(up?t:-t)/100))+' €.'})},
  function(){ // graphique de proportionnalité (Métropole pro 2026)
   var T=shufP(['prop','aff','dec','courbe']),k=T.indexOf('prop'),g='';T.forEach(function(t,i){g+=svgGraphe(i,t)});
-  return QCM({q:'Quelle situation représente une situation de proportionnalité ?',fig:svg(250,270,g),opts:['Situation '+(k+1)].concat([0,1,2,3].filter(function(i){return i!==k}).map(function(i){return 'Situation '+(i+1)})),
+  return QCM({q:'Parmi ces quatre situations, laquelle est une situation de proportionnalité ?',fig:svg(250,270,g),opts:['Situation '+(k+1)].concat([0,1,2,3].filter(function(i){return i!==k}).map(function(i){return 'Situation '+(i+1)})),
    ex:'Une situation de proportionnalité est représentée par une <b>droite qui passe par l\'origine</b> du repère : c\'est la <b>situation '+(k+1)+'</b>.'})},
  function(){ // quatrième proportionnelle
   var u=pick([1.5,2,2.5,3,4]),n1=R(2,5),n2=R(6,12),c=pick(['cahiers','stylos','croissants','tickets']);
@@ -259,6 +259,10 @@ th('sp').gens.push(
 var R=function(a,b){return a+Math.floor(Math.random()*(b-a+1))};
 var pick=function(a){return a[Math.floor(Math.random()*a.length)]};
 var NBS=' ';
+// « 1 boule », « 2 boules » ; « de Marie », « d'Alice »
+function capit1(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function nbr(n,m){return n+' '+(n>1?m.replace(/([^ ]+)/g,function(x){return /[sxz]$/.test(x)?x:x+'s'}):m)}
+function dE(x){return (/^[aeiouyéèêâîôûh]/i.test(x)?'d\'':'de ')+x}
 function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t}return a||1}
 function rnd(x){return Math.round(x*1e9)/1e9}
 function fmt(x){x=rnd(x);var neg=x<0;var s=String(Math.abs(x));if(/e/.test(s))s=Math.abs(x).toFixed(12).replace(/0+$/,'');var p=s.split('.');var a=p[0];if(a.length>=4)a=a.replace(/\B(?=(\d{3})+(?!\d))/g,NBS);return (neg?'−':'')+a+(p[1]?','+p[1]:'')}
@@ -314,7 +318,7 @@ function trQ(kind){
    pts.slice(0,5).forEach(function(p){var pres=function(s){for(var i=0;i<=20;i++){var x=(A[0]+(B[0]-A[0])*i/20-p[1])*24-s,y=(A[1]+(B[1]-A[1])*i/20-p[2])*24-9;if(Math.abs(x)<9&&Math.abs(y)<10)return true}return false};if(pres(9)&&!pres(-9))p[4]=-9});
    extra='<defs><marker id="trf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#c2185b"/></marker></defs><line x1="'+(15+A[0]*24)+'" y1="'+(207-A[1]*24)+'" x2="'+(15+B[0]*24)+'" y2="'+(207-B[1]*24)+'" stroke="#c2185b" stroke-width="2.5" marker-end="url(#trf)"/>';
    intro='On considère la translation qui transforme le point '+la+' en '+lb+'.<br>Quelle est l\'image du point '+lx+' par cette translation ?';
-   ex='Pour aller de '+la+' à '+lb+', on se déplace de '+Math.abs(B[0]-A[0])+' carreau'+(Math.abs(B[0]-A[0])>1?'x':'')+' vers la '+(B[0]>=A[0]?'droite':'gauche')+' et de '+Math.abs(B[1]-A[1])+' carreau'+(Math.abs(B[1]-A[1])>1?'x':'')+' vers le '+(B[1]>=A[1]?'haut':'bas')+'.<br>On fait <b>le même déplacement</b> à partir de '+lx+' : on arrive en <b>'+ly+'</b>.'}
+   ex='Pour aller de '+la+' à '+lb+', on se déplace '+[[B[0]-A[0],'la droite','la gauche'],[B[1]-A[1],'le haut','le bas']].filter(function(d){return d[0]}).map(function(d){var n=Math.abs(d[0]);return 'de '+n+' carreau'+(n>1?'x':'')+' vers '+(d[0]>0?d[1]:d[2])}).join(' et ')+'.<br>On fait <b>le même déplacement</b> à partir de '+lx+' : on arrive en <b>'+ly+'</b>.'}
   else if(kind==='sc'){pts.push(['O',O[0],O[1],'#c2185b']);intro='Quel est le symétrique du point '+lx+' par la symétrie de centre O ?';
    ex='Dans la symétrie de centre O, O est le <b>milieu</b> du segment qui relie un point à son image.<br>O est le milieu de ['+lx+ly+'] : le symétrique de '+lx+' est <b>'+ly+'</b>.'}
   else if(kind==='sa'){var xa=15+O[0]*24;extra=Lg(xa,-6,xa,214,{c:'#c2185b',w:2.5})+T(xa+8,-3,'(d)',{c:'#c2185b',b:1,a:'start'});
@@ -406,9 +410,9 @@ var TH=[
    ex:p+' % de '+fmt(P)+' : '+fmt(P)+' × '+fr(p,100)+' = '+fmt(r)+' €'+(p===10?' (on divise par 10)':p===50?' (la moitié)':p===25?' (le quart)':'')+'<br>Nouveau prix : '+fmt(P)+(sens==='baisse'?' − ':' + ')+fmt(r)+' = <b>'+fmt(v)+' €</b><br><small>Autre méthode : '+(sens==='baisse'?'baisser':'augmenter')+' de '+p+' %, c\'est multiplier par 1 '+(sens==='baisse'?'−':'+')+' '+fmt(p/100)+' = '+fmt(rnd(1+(sens==='baisse'?-p:p)/100))+' : '+fmt(P)+' × '+fmt(rnd(1+(sens==='baisse'?-p:p)/100))+' = '+fmt(v)+'.</small>'})},
  function(){var p=pick([10,20,25,50,75,5,15]),N=pick([40,60,80,120,160,200,240,300,400]);var v=N*p/100;if(v!==Math.round(v))return null;
   return NUM({q:'Calculer '+p+' % de '+N+'.',val:v,ex:p+' % de '+N+' = '+fr(p,100)+' × '+N+' = <b>'+fmt(v)+'</b>'+(p===25?'<br>Astuce : 25 %, c\'est le quart.':p===10?'<br>Astuce : 10 %, c\'est diviser par 10.':p===75?'<br>Astuce : 75 %, ce sont les trois quarts.':'')})},
- function(){var T=pick([20,25,40,50,200,250,400,500]);var part=Math.round(T*R(1,19)*5/100);var pct=part/T*100;if(pct!==Math.round(pct)||part<=0||part>=T)return null;
+ function(){var T=pick([20,25,40,50,200,250,400,500]);var part=Math.round(T*R(1,19)*5/100);var pct=part/T*100;if(pct!==Math.round(pct)||part<=1||part>=T)return null;
   var ctx=pick([['adhérents','femmes','Dans une association de','il y a'],['élèves','demi-pensionnaires','Dans un collège de','il y a'],['spectateurs','enfants','Parmi','on compte']]);
-  return NUM({q:ctx[2]+' '+T+' '+ctx[0]+', '+ctx[3]+' '+part+' '+ctx[1]+'.<br>Quel est le pourcentage de '+ctx[1]+' ?',val:pct,unit:'%',
+  return NUM({q:ctx[2]+' '+T+' '+ctx[0]+', '+ctx[3]+' '+part+' '+ctx[1]+'.<br>Quel est le pourcentage '+dE(ctx[1])+' ?',val:pct,unit:'%',
    ex:'On calcule '+fr('partie','total')+' × 100.<br>'+fr(part,T)+' = '+fr(part*100/T,100)+' donc '+fr(part,T)+' × 100 = '+fmt(pct)+', soit <b>'+fmt(pct)+' %</b>'})},
  function(){var a=R(2,9),k=pick([2,3,4,5]),c=a*R(2,6);var b=a*k,d=c*k;
   return NUM({q:'Ce tableau est un tableau de proportionnalité :<table class="tp"><tr><td>'+a+'</td><td>'+c+'</td></tr><tr><td>'+b+'</td><td><i>a</i></td></tr></table>Combien vaut <i>a</i> ?',val:d,
@@ -517,7 +521,7 @@ var TH=[
   var x0=20,x1=260;g+=Lg(x0-10,60,x1+10,60);for(var i=0;i<=10;i++){var X=x0+i*(x1-x0)/10;g+=Lg(X,i%10?53:46,X,i%10?67:74)}
   g+=T(x0,90,fmt(a))+T(x1,90,fmt(rnd(a+st)))+'<circle cx="'+(x0+k*(x1-x0)/10)+'" cy="60" r="5" fill="#c62828"/>'+T(x0+k*(x1-x0)/10,32,'A',{b:1,c:'#c62828'});
   return NUM({q:'Quelle est l\'abscisse du point A ?',fig:svg(280,105,g),val:v,
-   ex:'Entre '+fmt(a)+' et '+fmt(rnd(a+st))+' il y a 10 graduations : chacune vaut '+fmt(st)+' ÷ 10 = '+fmt(rnd(st/10))+'.<br>A est à '+k+' graduations de '+fmt(a)+' : '+fmt(a)+' + '+k+' × '+fmt(rnd(st/10))+' = <b>'+fmt(v)+'</b>'})},
+   ex:'Entre '+fmt(a)+' et '+fmt(rnd(a+st))+' il y a 10 graduations : chacune vaut '+fmt(st)+' ÷ 10 = '+fmt(rnd(st/10))+'.<br>A est à '+nbr(k,'graduation')+' de '+fmt(a)+' : '+fmt(a)+' + '+k+' × '+fmt(rnd(st/10))+' = <b>'+fmt(v)+'</b>'})},
  function(){var c=pick([
    ['ses diagonales ont la même longueur et se coupent en leur milieu','un rectangle'],
    ['ses diagonales se coupent en leur milieu et sont perpendiculaires','un losange'],
@@ -526,7 +530,7 @@ var TH=[
    ['il a quatre côtés de même longueur','un losange'],
    ['il a trois angles droits','un rectangle']]);
   var all=['un rectangle','un losange','un carré','un parallélogramme'];
-  return QCM({q:'Un quadrilatère est tel que '+c[0]+'.<br>Quelle est sa nature ?',opts:[c[1]].concat(all.filter(function(x){return x!==c[1]})),
+  return QCM({q:'Un quadrilatère est tel '+(/^il/.test(c[0])?'qu\'':'que ')+c[0]+'.<br>Quelle est sa nature ?',opts:[c[1]].concat(all.filter(function(x){return x!==c[1]})),
    ex:'Diagonales qui se coupent en leur milieu → parallélogramme.<br>+ même longueur → rectangle ; + perpendiculaires → losange ; les deux → carré.<br>Ici : <b>'+c[1]+'</b>.'})},
  function(){var tr=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17]]);
   return QCM({q:'Le triangle ABC est rectangle en A avec AB = '+tr[0]+' cm et AC = '+tr[1]+' cm.<br>Quelle égalité permet de calculer BC ?',opts:['BC² = '+tr[0]+'² + '+tr[1]+'²','BC = '+tr[0]+' + '+tr[1],'BC² = '+tr[1]+'² − '+tr[0]+'²','BC = '+tr[0]+'² + '+tr[1]+'²'],
@@ -564,8 +568,8 @@ var TH=[
    ex:'On additionne les effectifs des notes '+s+' et plus : '+(notes.map(function(n,i){return n>=s?E[i]:null}).filter(function(x){return x!=null}).join(' + '))+' = <b>'+nb+'</b>'})},
  function(){var L=[],n=10;while(L.length<n){var x=R(2,40);if(L.indexOf(x)<0)L.push(x)}L.sort(function(a,b){return a-b});var t=pick(['pair','impair','multiple de 3','supérieur à 20']);
   var ok=L.filter(function(x){return t==='pair'?x%2===0:t==='impair'?x%2===1:t==='multiple de 3'?x%3===0:x>20});if(!ok.length)return null;if(t==='supérieur à 20'&&L.indexOf(20)>=0)return null;
-  return NUM({q:'Une urne contient 10 boules numérotées : '+L.join(' ; ')+'.<br>On tire une boule au hasard. Quelle est la probabilité de tirer un nombre '+t+' ?',val:ok.length/n,a:frs(ok.length,n),hint:'Tu peux répondre avec une fraction (touche fraction)',
-   ex:'Nombres '+t+'s : '+ok.join(' ; ')+' → '+ok.length+' boules sur 10.<br>p = <b>'+fr(ok.length,10)+'</b>'+(gcd(ok.length,10)>1?' = '+frs(ok.length,10):'')})},
+  return NUM({q:'Une urne contient 10 boules numérotées : '+L.join(' ; ')+'.<br>On tire une boule au hasard. Quelle est la probabilité de tirer un '+(t==='multiple de 3'?'':'nombre ')+t+' ?',val:ok.length/n,a:frs(ok.length,n),hint:'Tu peux répondre avec une fraction (touche fraction)',
+   ex:capit1(t==='multiple de 3'?'multiples de 3':'nombres '+t.replace(/^(\S+)/,'$1s'))+' : '+ok.join(' ; ')+' → '+nbr(ok.length,'boule')+' sur 10.<br>p = <b>'+fr(ok.length,10)+'</b>'+(gcd(ok.length,10)>1?' = '+frs(ok.length,10):'')})},
 ]}
 ];
 // tirage d'une question d'un thème (évite de répéter le même type)
