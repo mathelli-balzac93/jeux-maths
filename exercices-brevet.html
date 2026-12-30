@@ -260,7 +260,7 @@ var TH=[
  function(){ // relatifs décimaux
   var x=-R(11,89)/10,y=R(11,89)/10;if(Math.random()<.5){var t=x;x=-y;y=-t}var op=pick(['+','−']);var v=op==='+'?x+y:x-y;
   return NUM({q:'Calculer '+fmt(x)+' '+op+' '+sgn(y)+'.',val:rnd(v),
-   ex:(op==='−'?'Soustraire un nombre, c\'est ajouter son opposé : '+fmt(x)+' − '+sgn(y)+' = '+fmt(x)+' + '+sgn(-y)+'.<br>':'')+'<b>Méthode :</b> deux nombres de signes contraires : on soustrait les distances à zéro et on garde le signe de celui qui en a la plus grande.<br>Résultat : '+fmt(rnd(v))})},
+   ex:(op==='−'?'Soustraire un nombre, c\'est ajouter son opposé : '+fmt(x)+' − '+sgn(y)+' = '+fmt(x)+' + '+sgn(-y)+'.<br>':'')+'<b>Méthode :</b> '+(op==='−'?'deux nombres de même signe : on additionne les distances à zéro et on garde ce signe.':'deux nombres de signes contraires : on soustrait les distances à zéro et on garde le signe de celui qui en a la plus grande.')+'<br>Résultat : '+fmt(rnd(v))})},
  function(){ // décimal -> fraction
   var c=pick([[0.75,3,4],[0.25,1,4],[0.5,1,2],[0.2,1,5],[0.4,2,5],[0.6,3,5],[0.8,4,5],[1.5,3,2],[0.125,1,8],[2.5,5,2],[1.25,5,4],[0.3,3,10],[0.05,1,20]]);
   var dec=String(c[0]).split('.')[1].length,p=Math.pow(10,dec);
@@ -994,7 +994,7 @@ function tabQ(expr){
   return QQ({q:'On veut faire ce calcul avec un tableur : les nombres de départ sont dans la colonne A, à partir de A2 (A1 contient le titre « x »). Quelle formule écrire en B2 pour la recopier ensuite vers le bas ?',
    opts:[F('A2')].concat(ch.map(function(k){return why[k][0]})),
    ex:'Le nombre de départ est dans la cellule <b>A2</b> : on remplace x par A2 et on écrit les multiplications avec * : <b>'+F('A2')+'</b>. Recopiée vers le bas, elle devient '+F('A3')+', '+F('A4')+'…<div class="exp">'+ch.map(function(k){return why[k][0]+' : '+why[k][1]}).join('<br>')+'</div>'})}
-function tabStat(){var c=pick([['la moyenne','=MOYENNE(B2:K2)','=MOYENNE(B2:K2)'],['l\'étendue','=MAX(B2:K2)-MIN(B2:K2)'],['l\'effectif total','=SOMME(B2:K2)']]),o=[c[1],'=SOMME(B2:K2)','=MOYENNE(B2:K2)','=MAX(B2:K2)-MIN(B2:K2)','=B2+K2','=MOYENNE(B1:K1)'].filter(function(v,i,s){return s.indexOf(v)===i&&(i===0||v!==c[1])}).slice(0,4);
+function tabStat(){var c=pick([['la moyenne','=MOYENNE(B2:K2)','=MOYENNE(B2:K2)'],['l\'étendue','=MAX(B2:K2)-MIN(B2:K2)'],['la somme de toutes les valeurs','=SOMME(B2:K2)']]),o=[c[1],'=SOMME(B2:K2)','=MOYENNE(B2:K2)','=MAX(B2:K2)-MIN(B2:K2)','=B2+K2','=MOYENNE(B1:K1)'].filter(function(v,i,s){return s.indexOf(v)===i&&(i===0||v!==c[1])}).slice(0,4);
   var W={'=SOMME(B2:K2)':'additionne toutes les valeurs (le total)','=MOYENNE(B2:K2)':'calcule la moyenne','=MAX(B2:K2)-MIN(B2:K2)':'plus grande valeur moins plus petite : l\'étendue','=B2+K2':'n\'additionne que deux cellules','=MOYENNE(B1:K1)':'utilise la ligne 1 (les titres), pas les valeurs'};
   return QQ({q:'On saisit les valeurs de cette série dans les cellules B2 à K2 d\'un tableur. Quelle formule donne '+c[0]+' ?',opts:o,ex:'<b>'+c[1]+'</b> : '+W[c[1]]+'.<div class="exp">'+o.slice(1).map(function(v){return v+' : '+W[v]}).join('<br>')+'</div>'})}
 ['prog','fct','stat'].forEach(function(id){var t=THX(id);t.gens=t.gens.map(function(g){return function(){var e=g();if(!e||Math.random()<.4)return e;
