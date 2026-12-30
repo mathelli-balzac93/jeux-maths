@@ -67,6 +67,15 @@ details.cx{margin-top:6px}details.cx summary{cursor:pointer;font-weight:600;colo
 .qq{font-size:21px;font-weight:500;line-height:1.45;min-height:0;display:block;text-align:left}
 .qq small{font-size:15px;color:var(--muted)}
 .figw{text-align:center;margin-top:10px}.figw svg{max-width:100%;height:auto}.figw.sm svg{max-width:220px}
+.sb{display:block;margin:10px 0 4px;font:600 14px/1.25 Arial,sans-serif;color:#fff;vertical-align:top}
+.sb .blk{border-radius:5px;padding:7px 10px;margin:0 0 2px;width:max-content;max-width:100%;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.sb .hat{border-radius:16px 16px 5px 5px;padding-top:10px}
+.sb .loop{padding:0;background:none!important;box-shadow:none}.sb .loop>.lh2,.sb .loop>.lf{padding:7px 10px;border-radius:5px 5px 0 0}.sb .loop>.lh2.mid{border-radius:0 5px 5px 0}.sb .loop>.lf{height:10px;padding:0;border-radius:0 0 5px 5px;width:60px}
+.sb .loop>.in{border-left:16px solid;padding:2px 0 2px 2px}
+.c-ev{background:#ffbf00;color:#3a2a00}.c-mo{background:#4c97ff}.c-pen{background:#0fbd8c}.c-ctl,.c-ctl>.lh2,.c-ctl>.lf{background:#ffab19}.c-ctl>.in{border-color:#ffab19}.c-my{background:#ff6680}.c-va{background:#ff8c1a}.c-lo{background:#9966ff}.c-se{background:#5cb1d6}
+.sb .sv{display:inline-block;background:#fff;color:#333;border-radius:10px;padding:1px 8px;margin:0 2px;font-weight:600}
+.sb .fl{font-size:15px}
+.sb .c-ctl>.in{border-left-color:#ffab19}.sb .c-ctl>.lf{background:#ffab19}
 .prog{background:#f3ead6;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:18px;line-height:1.5}
 table.tp{border-collapse:collapse;margin:8px 0}table.tp td{border:2px solid #14213d;padding:6px 16px;text-align:center;font-size:20px;min-width:60px;background:#fff}
 .ov{display:inline-block;position:relative;padding-top:.28em;line-height:1}.ov::before{content:'';position:absolute;left:-.04em;right:-.04em;top:-.06em;height:.32em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%2010%27%20preserveAspectRatio%3D%27none%27%3E%3Cpolyline%20points%3D%271%2C9.5%2050%2C1%2099%2C9.5%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20vector-effect%3D%27non-scaling-stroke%27%20stroke-linejoin%3D%27miter%27/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%2010%27%20preserveAspectRatio%3D%27none%27%3E%3Cpolyline%20points%3D%271%2C9.5%2050%2C1%2099%2C9.5%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20vector-effect%3D%27non-scaling-stroke%27%20stroke-linejoin%3D%27miter%27/%3E%3C/svg%3E") center/100% 100% no-repeat}
@@ -147,8 +156,9 @@ var THP=[
   return NUM({q:'Déterminer la solution de l\'équation : '+a+'x + '+b+' = '+c,val:x,ex:a+'x + '+b+' = '+c+'<br>'+a+'x = '+c+' − '+b+' = '+(c-b)+'<br>x = '+(c-b)+' ÷ '+a+' = <b>'+x+'</b><br>Vérification : '+a+' × '+x+' + '+b+' = '+c+'.'})},
  function(){ // programme avec deux produits (Polynésie pro 2026, script)
   var p=R(1,6),q=R(1,5),x=R(3,8);
-  return NUM({q:'On considère ce programme :<div class="prog">• Choisir un nombre x<br>• Produit 1 = x + '+p+'<br>• Produit 2 = x − '+q+'<br>• Résultat = Produit 1 × Produit 2</div>Quel est le résultat si on choisit '+x+' ?',val:(x+p)*(x-q),
-   ex:'<div class="prog">• Produit 1 = '+x+' + '+p+' = '+(x+p)+'<br>• Produit 2 = '+x+' − '+q+' = '+(x-q)+'<br>• Résultat = '+(x+p)+' × '+sgn(x-q)+' = <b>'+fmt((x+p)*(x-q))+'</b></div>'})},
+  if(x===q)return null;
+  return NUM({q:'On considère le programme de calcul ci-dessous.<br>Quel est le résultat de ce script si on choisit le nombre '+x+' au départ ?'+script([hat(FLAG),sb('se','demander '+sv('Choisir un nombre')+' et attendre'),sb('va','mettre '+sv('x')+' à '+sv('réponse')),sb('va','mettre '+sv('Valeur 1')+' à '+sv('x + '+p)),sb('va','mettre '+sv('Valeur 2')+' à '+sv('x − '+q)),sb('va','mettre '+sv('Résultat')+' à '+sv('Valeur 1 × Valeur 2')),sb('lo','dire '+sv('Résultat')+' pendant '+sv(2)+' secondes')]),val:(x+p)*(x-q),
+   ex:'Valeur 1 = '+x+' + '+p+' = '+(x+p)+'<br>Valeur 2 = '+x+' − '+q+' = '+fmt(x-q)+'<br>Résultat = '+(x+p)+' × '+sgn(x-q)+' = <b>'+fmt((x+p)*(x-q))+'</b>'})},
  function(){ // expression d'un tarif (Antilles pro 2026)
   var ab=pick([40,50,60,80,100]),pu=pick([8,10,12,15]);
   return QCM({q:'Un abonnement coûte '+ab+' € puis '+pu+' € par séance. Quelle expression donne le prix pour x séances ?',opts:[pu+'x + '+ab,ab+'x + '+pu,pu+' + x + '+ab,(ab+pu)+'x'],ex:'Pour x séances : '+pu+' € × x, plus l\'abonnement de '+ab+' € payé une seule fois : <b>'+pu+'x + '+ab+'</b>.'})}
@@ -289,6 +299,17 @@ function QCM(o){o.type='qcm';var seen={},L=[];o.opts.forEach(function(x){if(!see
 function svg(w,h,body){return '<svg class="fig" viewBox="0 0 '+w+' '+h+'" width="'+w+'" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif" font-size="15">'+body+'</svg>'}
 function T(x,y,t,o){o=o||{};return '<text x="'+x+'" y="'+y+'" text-anchor="'+(o.a||'middle')+'" dominant-baseline="middle"'+(o.b?' font-weight="700"':'')+(o.c?' fill="'+o.c+'"':'')+(o.s?' font-size="'+o.s+'"':'')+'>'+t+'</text>'}
 function Lg(x1,y1,x2,y2,o){o=o||{};return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(o.c||'#14213d')+'" stroke-width="'+(o.w||2)+'"'+(o.d?' stroke-dasharray="5 4"':'')+'/>'}
+// Programme de calcul « en chemins » (comme au brevet) : deux branches qui se rejoignent
+function chemins(g,d,suite,o){o=o||{};var W=320,B='',F='',bx=function(cx,y,w,txt,c){B+='<rect x="'+(cx-w/2)+'" y="'+y+'" width="'+w+'" height="34" rx="9" fill="'+(c||'#fff')+'" stroke="#14213d" stroke-width="2"/>'+T(cx,y+18,txt,{s:txt.length>30?12.5:14,b:1})},
+  fl=function(x1,y1,x2,y2){var a=Math.atan2(y2-y1,x2-x1),h=9;F+='<line x1="'+x1+'" y1="'+y1+'" x2="'+(x2-Math.cos(a)*6)+'" y2="'+(y2-Math.sin(a)*6)+'" stroke="#14213d" stroke-width="2"/><path d="M'+x2+' '+y2+' L'+(x2-h*Math.cos(a-0.45))+' '+(y2-h*Math.sin(a-0.45))+' L'+(x2-h*Math.cos(a+0.45))+' '+(y2-h*Math.sin(a+0.45))+' Z" fill="#14213d"/>'};
+  bx(160,4,170,o.top||'Choisir un nombre','#fff3cd');fl(130,38,82,76);fl(190,38,238,76);bx(80,76,146,g,'#e3f2fd');bx(240,76,146,d,'#fce4ec');fl(80,110,140,146);fl(240,110,180,146);
+  var y=146,L=[o.mul||'Multiplier les deux résultats'].concat(suite||[]);L.forEach(function(t,i){bx(160,y,t.length>30?300:250,t);if(i<L.length-1){fl(160,y+34,160,y+58);y+=58}});fl(160,y+34,160,y+58);bx(160,y+58,o.res?170:120,o.res||'Résultat','#fff3cd');return svg(W,y+96,B+F)}
+// blocs Scratch
+function sv(x){return '<span class="sv">'+x+'</span>'}
+function sb(c,h,inner){return inner?'<div class="blk c-'+c+' loop"><div class="lh2">'+h+'</div><div class="in">'+inner.join('')+'</div><div class="lf"></div></div>':'<div class="blk c-'+c+'">'+h+'</div>'}
+function hat(h,c){return '<div class="blk hat c-'+(c||'ev')+'">'+h+'</div>'}
+function script(L,num){return '<div class="sb">'+L.join('')+'</div>'}
+var FLAG='quand <span class="fl">🏁</span> est cliqué';
 function arcA(V,A,B,l,o){ // arc de l'angle de sommet V entre [VA) et [VB), et sa mesure l sur la bissectrice, à distance des côtés
   o=o||{};var a=Math.atan2(A[1]-V[1],A[0]-V[0]),d=Math.atan2(B[1]-V[1],B[0]-V[0])-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
   var r=o.r||24,m=a+d/2,L=Math.max(r+(o.g||16),(o.k||12)/Math.sin(Math.abs(d)/2)),p=function(t,k){return [V[0]+k*Math.cos(t),V[1]+k*Math.sin(t)].map(function(z){return Math.round(z*10)/10})};
@@ -402,8 +423,9 @@ var TH=[
   return NUM({q:'Soit la fonction f définie par f(x) = '+sx(a)+plus(b)+'.<br>Quelle est l\'image de '+fmt(x)+' par f ?',val:a*x+b,
    ex:'f('+fmt(x)+') = '+fmt(a)+' × '+sgn(x)+plus(b)+' = '+fmt(a*x)+plus(b)+' = <b>'+fmt(a*x+b)+'</b>'})},
  function(){var p=R(1,5),m=R(1,4),x=R(2,6);
-  return NUM({q:'On considère le programme de calcul :<div class="prog">• Choisir un nombre<br>• Lui ajouter '+p+' → Produit 1<br>• Lui soustraire '+m+' → Produit 2<br>• Multiplier Produit 1 par Produit 2</div>Quel est le résultat si on choisit '+x+' au départ ?',val:(x+p)*(x-m),
-   ex:'Produit 1 : '+x+' + '+p+' = '+(x+p)+'<br>Produit 2 : '+x+' − '+m+' = '+(x-m)+'<br>Résultat : '+(x+p)+' × '+sgn(x-m)+' = <b>'+fmt((x+p)*(x-m))+'</b>'})},
+  if(x===m)return null;
+  return NUM({q:'On considère le programme de calcul ci-dessous.<br>Quel est le résultat si on choisit '+x+' comme nombre de départ ?',fig:chemins('Ajouter '+p,'Soustraire '+m,null,{mul:'Multiplier les deux nombres'}),val:(x+p)*(x-m),
+   ex:'On part de '+x+' dans les deux chemins :<br>'+x+' + '+p+' = '+(x+p)+' et '+x+' − '+m+' = '+fmt(x-m)+'<br>On multiplie les deux nombres obtenus : '+(x+p)+' × '+sgn(x-m)+' = <b>'+fmt((x+p)*(x-m))+'</b>'})},
  function(){var t=pick([['la moitié','n','2'],['le double',2],['le triple',3],['le carré']]);
   var o=t[0]==='la moitié'?[fr('n',2),'2n','n<sup>2</sup>','n + 2']:t[0]==='le double'?['2n','n<sup>2</sup>','n + 2',fr('n',2)]:t[0]==='le triple'?['3n','n<sup>3</sup>','n + 3','3 + n<sup>2</sup>']:['n<sup>2</sup>','2n','n + 2','n<sup>2</sup> + 2'];
   return QCM({q:'n désigne un nombre. Quelle expression donne '+t[0]+' de n ?',opts:o,ex:t[0].charAt(0).toUpperCase()+t[0].slice(1)+' de n s\'écrit <b>'+o[0]+'</b>.'+(t[0]==='le double'?'<div class="exp">Piège : n<sup>2</sup> = n × n, c\'est le carré, pas le double.</div>':'')})},

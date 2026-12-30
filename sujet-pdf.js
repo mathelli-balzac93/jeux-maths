@@ -34,7 +34,7 @@
     prop: ['Proportionnalité', 'pc2 pc3 pc4', 'fact1'], pct: ['Pourcentages', 'nb5 pc0 pc1 pc5', 'stat0 stat1 stat3 stat4 geo4 fct1 fact0'], vit: ['Vitesses', 'gm2', ''],
     pyth: ['Pythagore', '', 'geo0 geo2 geo3 geo4'], thal: ['Thalès', '', 'geo0 geo1'], trig: ['Trigonométrie', 'geo0', 'geo2 geo4'], angl: ['Angles', 'geo4', ''],
     vol: ['Solides et volumes', 'gm6 geo1', 'vol0 vol1'], stat: ['Statistiques', 'sp0 sp1 sp3 sp5', 'stat0 stat1 stat2 stat3 stat4'], prob: ['Probabilités', 'sp2 sp4', 'stat3 proba0 proba1 algo1'],
-    tab: ['Tableur', '', 'fact0 fact1'], scr: ['Programmes (Scratch)', '', 'algo0 algo1']
+    tab: ['Tableur', '', 'fact0 fact1'], scr: ['Programmes (Scratch)', 'lit2', 'algo0 algo1']
   } : {
     frac: ['Fractions', 'nb0 nb1', ''], puis: ['Puissances', 'nb4 nb5', ''], arith: ['Arithmétique (diviseurs, nombres premiers)', 'nb6 nb7', 'arith0 arith1 arith2 arith3 arith4 proba0 proba1'],
     litt: ['Calcul littéral', 'lit0 lit1 lit2 lit3 lit4 lit8', 'prog0 prog1 prog2 prog3 prog4 scratch2'], equa: ['Équations', 'lit5', 'prog0 prog1 prog2 prog4 fct0 fct1 fct2 fct4 vol3 scratch2'], fonc: ['Fonctions', 'lit6', 'fct0 fct1 fct2 fct3 fct4 vol3'],
@@ -195,7 +195,7 @@
   }
   function duo(t, f, max) { return f ? '<div class="duo"><div class="tx">' + t + '</div><div class="fg">' + figure(f, max) + '</div></div>' : t; }
   function blocQ1(q, n) {
-    return '<div class="q1"><div class="tq">Question ' + n + '</div>' + duo('<div class="tx">' + q.q + '</div>', q.fig, 300) + choix(q) + '</div>';
+    return '<div class="q1"><div class="tq">Question ' + n + '</div>' + duo('<div class="tx">' + (q.fig ? q.q.replace('ci-dessous', 'ci-contre') : q.q) + '</div>', q.fig, 300) + choix(q) + '</div>';
   }
   function ligneQ(q, n) {
     var j = q.just && !/justifi|expliqu/i.test(txt(q.q)) ? ' Justifier la réponse.' : '';

@@ -325,8 +325,9 @@ var TH=[
   return NUM({q:'Soit la fonction f définie par f(x) = '+sx(a)+plus(b)+'.<br>Quelle est l\'image de '+fmt(x)+' par f ?',val:a*x+b,
    ex:'f('+fmt(x)+') = '+fmt(a)+' × '+sgn(x)+plus(b)+' = '+fmt(a*x)+plus(b)+' = <b>'+fmt(a*x+b)+'</b>'})},
  function(){var p=R(1,5),m=R(1,4),x=R(2,6);
-  return NUM({q:'On considère le programme de calcul :<div class="prog">• Choisir un nombre<br>• Lui ajouter '+p+' → Produit 1<br>• Lui soustraire '+m+' → Produit 2<br>• Multiplier Produit 1 par Produit 2</div>Quel est le résultat si on choisit '+x+' au départ ?',val:(x+p)*(x-m),
-   ex:'Produit 1 : '+x+' + '+p+' = '+(x+p)+'<br>Produit 2 : '+x+' − '+m+' = '+(x-m)+'<br>Résultat : '+(x+p)+' × '+sgn(x-m)+' = <b>'+fmt((x+p)*(x-m))+'</b>'})},
+  if(x===m)return null;
+  return NUM({q:'On considère le programme de calcul ci-dessous.<br>Quel est le résultat si on choisit '+x+' comme nombre de départ ?',fig:chemins('Ajouter '+p,'Soustraire '+m,null,{mul:'Multiplier les deux nombres'}),val:(x+p)*(x-m),
+   ex:'On part de '+x+' dans les deux chemins :<br>'+x+' + '+p+' = '+(x+p)+' et '+x+' − '+m+' = '+fmt(x-m)+'<br>On multiplie les deux nombres obtenus : '+(x+p)+' × '+sgn(x-m)+' = <b>'+fmt((x+p)*(x-m))+'</b>'})},
  function(){var t=pick([['la moitié','n','2'],['le double',2],['le triple',3],['le carré']]);
   var o=t[0]==='la moitié'?[fr('n',2),'2n','n<sup>2</sup>','n + 2']:t[0]==='le double'?['2n','n<sup>2</sup>','n + 2',fr('n',2)]:t[0]==='le triple'?['3n','n<sup>3</sup>','n + 3','3 + n<sup>2</sup>']:['n<sup>2</sup>','2n','n + 2','n<sup>2</sup> + 2'];
   return QCM({q:'n désigne un nombre. Quelle expression donne '+t[0]+' de n ?',opts:o,ex:t[0].charAt(0).toUpperCase()+t[0].slice(1)+' de n s\'écrit <b>'+o[0]+'</b>.'+(t[0]==='le double'?'<div class="exp">Piège : n<sup>2</sup> = n × n, c\'est le carré, pas le double.</div>':'')})},
@@ -618,23 +619,23 @@ var EX=[
   var a=pick([-2,-3,2,3,4]),b=R(2,9),c=pick([2,3,4,5]);var f=function(x){return (a*x+b)*c};var A=a*c,B=b*c;var sol=R(-4,5);if(sol===0)return null;var tgt=f(sol);
   var prog='<div class="prog">• Choisir un nombre<br>• Multiplier le nombre choisi par '+fmt(a)+'<br>• Ajouter '+b+' au résultat<br>• Multiplier le résultat obtenu par '+c+'</div>';
   return {titre:'Le programme de calcul',intro:'On considère le programme de calcul suivant :'+prog,qs:[
-   QN({q:'Quel résultat obtient-on en choisissant 1 ?',val:f(1),ex:etapes(['On choisit 1','1 × '+sgn(a)+' = '+fmt(a),fmt(a)+' + '+b+' = '+fmt(a+b),sgn(a+b)+' × '+c+' = <b>'+fmt(f(1))+'</b>'])}),
-   QN({q:'Quel résultat obtient-on en choisissant −2 ?',val:f(-2),ex:etapes(['On choisit −2','−2 × '+sgn(a)+' = '+fmt(-2*a),fmt(-2*a)+' + '+b+' = '+fmt(-2*a+b),sgn(-2*a+b)+' × '+c+' = <b>'+fmt(f(-2))+'</b>'])}),
+   QN({q:'Quel résultat obtient-on si on choisit 1 comme nombre de départ ?',val:f(1),ex:etapes(['On choisit 1','1 × '+sgn(a)+' = '+fmt(a),fmt(a)+' + '+b+' = '+fmt(a+b),sgn(a+b)+' × '+c+' = <b>'+fmt(f(1))+'</b>'])}),
+   QN({q:'Quel résultat obtient-on si on choisit −2 comme nombre de départ ?',val:f(-2),ex:etapes(['On choisit −2','−2 × '+sgn(a)+' = '+fmt(-2*a),fmt(-2*a)+' + '+b+' = '+fmt(-2*a+b),sgn(-2*a+b)+' × '+c+' = <b>'+fmt(f(-2))+'</b>'])}),
    QQ({q:'On note x le nombre de départ. Quelle expression donne le résultat ?',opts:[sx(A)+plus(B),sx(a)+plus(b*c),sx(A)+plus(b),sx(a*c+b)],ex:'('+sx(a)+plus(b)+') × '+c+' = '+sx(a)+' × '+c+' + '+b+' × '+c+' = <b>'+sx(A)+plus(B)+'</b>'}),
    QN({q:'Quel nombre faut-il choisir pour obtenir '+fmt(tgt)+' ?',val:sol,ex:'On résout '+sx(A)+plus(B)+' = '+fmt(tgt)+'<br>'+sx(A)+' = '+fmt(tgt)+plus(-B)+' = '+fmt(tgt-B)+'<br>x = '+fmt(tgt-B)+' ÷ '+sgn(A)+' = <b>'+fmt(sol)+'</b>'})]}},
  function(){ // Polynésie 2025
   var p=R(2,6),q=R(1,5);if(p===q)return null;var k=p-q,cst=-p*q;var f=function(x){return (x+p)*(x-q)-x*x};var tgt=pick([100,50,40,60,30]);var sol=(tgt-cst)/k;if(sol!==Math.round(sol*100)/100)return null;
-  return {titre:'Le programme qui se simplifie',intro:'<div class="figw">'+chemins('Ajouter '+p,'Soustraire '+q,['Soustraire le carré du nombre de départ'])+'</div>',qs:[
-   QN({q:'Quel est le résultat si on choisit 5 ?',val:f(5),ex:'<div class="figw">'+chemins('5 + '+p+' = '+(5+p),'5 − '+q+' = '+(5-q),[(5+p)*(5-q)+' − 5² = '+(5+p)*(5-q)+' − 25 = '+fmt(f(5))],{top:'On choisit 5',mul:(5+p)+' × '+(5-q)+' = '+(5+p)*(5-q),res:'Résultat : '+fmt(f(5))})+'</div>'}),
+  return {titre:'Le programme qui se simplifie',intro:'On considère le programme de calcul suivant :<div class="figw">'+chemins('Ajouter '+p,'Soustraire '+q,['Soustraire le carré du nombre de départ'])+'</div>',qs:[
+   QN({q:'Quel est le résultat si on choisit 5 comme nombre de départ ?',val:f(5),ex:'<div class="figw">'+chemins('5 + '+p+' = '+(5+p),'5 − '+q+' = '+(5-q),[(5+p)*(5-q)+' − 5² = '+(5+p)*(5-q)+' − 25 = '+fmt(f(5))],{top:'On choisit 5',mul:(5+p)+' × '+(5-q)+' = '+(5+p)*(5-q),res:'Résultat : '+fmt(f(5))})+'</div>'}),
    QQ({q:'Quelle expression donne le résultat pour un nombre de départ x ?',opts:['(x + '+p+')(x − '+q+') − x²','x + '+p+' × x − '+q+' − x²','(x + '+p+')(x − '+q+') − 2x','x + '+p+' × x − '+q+' − 2x'],ex:'On multiplie les deux résultats (parenthèses obligatoires) puis on retire le carré : <b>(x + '+p+')(x − '+q+') − x²</b>'}),
    QQ({q:'Cette expression est égale à :',opts:[sx(k)+plus(cst),'x²'+plusx(k)+plus(cst),sx(p+q)+plus(cst),sx(k)+plus(-cst)],ex:'(x + '+p+')(x − '+q+') = x² − '+q+'x + '+p+'x − '+p*q+' = x²'+plusx(k)+' − '+p*q+'<br>On retire x² : <b>'+sx(k)+plus(cst)+'</b>'}),
    QN({q:'Quel nombre faut-il choisir pour obtenir '+tgt+' ?',val:sol,ex:sx(k)+plus(cst)+' = '+tgt+' ⟺ '+sx(k)+' = '+(tgt-cst)+' ⟺ x = '+(tgt-cst)+' ÷ '+k+' = <b>'+fmt(sol)+'</b>'})]}},
  function(){ // Métropole 2025 : Zoé et Fred
   var s=R(2,7),m=pick([2,3,4]),a=R(2,5),b=R(3,12),c=R(2,6);var F=function(x){return (x*a+b)*c},tgt=a*c*pick([1,2,0.5,1.5])+b*c;var sol=(tgt-b*c)/(a*c);
   var vrai=Math.random()<.6,C=vrai?s*m:s*m+pick([-3,-2,-1,1,2,3]),d=C-s*m,mot=m===2?'le double':m===3?'le triple':'le quadruple',Z=function(x){return (x-s)*m+C};
-  return {titre:'Les programmes de Zoé et Fred',intro:'<div class="progs"><div><b>Programme de Zoé</b><div class="prog">• Choisir un nombre<br>• Soustraire '+s+'<br>• Multiplier par '+m+'<br>• Ajouter '+C+'</div></div><div><b>Programme de Fred</b><div class="prog">• Choisir un nombre<br>• Multiplier par '+a+'<br>• Ajouter '+b+'<br>• Multiplier par '+c+'</div></div></div>',qs:[
-   QN({q:'Quel résultat donne le programme de Zoé avec 10 ?',val:Z(10),ex:etapes(['On choisit 10','10 − '+s+' = '+(10-s),(10-s)+' × '+m+' = '+(10-s)*m,(10-s)*m+' + '+C+' = <b>'+Z(10)+'</b>'])}),
-   QN({q:'Et avec −7 ?',val:Z(-7),ex:etapes(['On choisit −7','−7 − '+s+' = '+fmt(-7-s),sgn(-7-s)+' × '+m+' = '+fmt((-7-s)*m),fmt((-7-s)*m)+' + '+C+' = <b>'+fmt(Z(-7))+'</b>'])}),
+  return {titre:'Les programmes de Zoé et Fred',intro:'Zoé et Fred ont chacun un programme de calcul :<div class="progs"><div><b>Programme de Zoé</b><div class="prog">• Choisir un nombre<br>• Soustraire '+s+'<br>• Multiplier par '+m+'<br>• Ajouter '+C+'</div></div><div><b>Programme de Fred</b><div class="prog">• Choisir un nombre<br>• Multiplier par '+a+'<br>• Ajouter '+b+'<br>• Multiplier par '+c+'</div></div></div>',qs:[
+   QN({q:'Quel résultat obtient-on avec le programme de Zoé si on choisit 10 comme nombre de départ ?',val:Z(10),ex:etapes(['On choisit 10','10 − '+s+' = '+(10-s),(10-s)+' × '+m+' = '+(10-s)*m,(10-s)*m+' + '+C+' = <b>'+Z(10)+'</b>'])}),
+   QN({q:'Quel résultat obtient-on avec le programme de Zoé si on choisit −7 comme nombre de départ ?',val:Z(-7),ex:etapes(['On choisit −7','−7 − '+s+' = '+fmt(-7-s),sgn(-7-s)+' × '+m+' = '+fmt((-7-s)*m),fmt((-7-s)*m)+' + '+C+' = <b>'+fmt(Z(-7))+'</b>'])}),
    QQ({q:'Zoé affirme que son résultat est toujours '+mot+' du nombre de départ. A-t-elle raison ?',opts:vrai?['Oui','Non']:['Non','Oui'],ex:'On note x le nombre de départ : (x − '+s+') × '+m+' + '+C+' = '+m+'x − '+s*m+' + '+C+' = <b>'+(d?sx(m)+plus(d):sx(m))+'</b>.<br>'+(vrai?'Le résultat est toujours '+mot+' du nombre de départ : Zoé a raison.':'Ce n\'est pas '+mot+' du nombre de départ : Zoé a tort.')}),
    (function(){var dev=m+'x − '+s*m+' + '+C,res=d?sx(m)+plus(d):sx(m),dv='(x − '+s+') × '+m+' + '+C;
     var bon='On note x le nombre de départ.<br>'+dv+' = '+dev+' = '+res+'<br>'+(vrai?'Le résultat est '+m+'x pour tous les nombres x : Zoé a raison.':'Le résultat n\'est pas '+m+'x (avec 0, on obtient '+fmt(Z(0))+' et non 0) : Zoé a tort.');
@@ -643,12 +644,12 @@ var EX=[
     var w3=C-s*m?sx(1)+plus(C-s*m):sx(1);var f3='On note x le nombre de départ.<br>x − '+s+' × '+m+' + '+C+' = x − '+s*m+' + '+C+' = '+w3+'<br>'+(C-s*m===0?'Le résultat est x : Zoé a tort.':'Le résultat n\'est pas '+m+'x : Zoé a tort.');
     return REDQ([bon,f1,f2,f3],'Pour prouver qu\'une propriété est vraie pour <b>tous</b> les nombres, des exemples ne suffisent pas : on note x le nombre de départ, on écrit l\'expression <b>avec ses parenthèses</b>, on <b>développe</b> correctement (le '+m+' multiplie x <b>et</b> '+s+'), puis on réduit.'+(vrai?'':'<br>Pour montrer qu\'elle est fausse, un seul contre-exemple suffit (par exemple 0).'))})(),
    QQ({q:'Quelle expression donne le résultat du programme de Fred ?',opts:[sx(a*c)+plus(b*c),sx(a)+plus(b*c),sx(a*c)+plus(b),sx(a+b+c)],ex:'(x × '+a+' + '+b+') × '+c+' = <b>'+sx(a*c)+plus(b*c)+'</b>'}),
-   QN({q:'Quel nombre Fred doit-il choisir pour obtenir '+fmt(tgt)+' ?',val:sol,ex:sx(a*c)+plus(b*c)+' = '+fmt(tgt)+' ⟺ '+sx(a*c)+' = '+fmt(tgt-b*c)+' ⟺ x = <b>'+fmt(sol)+'</b>'})]}},
+   QN({q:'Quel nombre de départ faut-il choisir pour obtenir '+fmt(tgt)+' avec le programme de Fred ?',val:sol,ex:sx(a*c)+plus(b*c)+' = '+fmt(tgt)+' ⟺ '+sx(a*c)+' = '+fmt(tgt-b*c)+' ⟺ x = <b>'+fmt(sol)+'</b>'})]}},
  function(){ // Amérique du Nord 2025 prog A « magique »
   var k=pick([2,3,4,5]),c=R(2,8);var f=function(x){return (x*k+k*c)/k-x};var x1=R(3,9),x2=-R(1,5);
-  return {titre:'Le programme magique',intro:'<div class="prog">• Choisir un nombre<br>• Multiplier par '+k+'<br>• Ajouter '+k*c+'<br>• Diviser par '+k+'<br>• Soustraire le nombre de départ</div>',qs:[
-   QN({q:'Quel résultat obtient-on avec '+x1+' ?',val:f(x1),ex:etapes(['On choisit '+x1,x1+' × '+k+' = '+x1*k,x1*k+' + '+k*c+' = '+(x1*k+k*c),(x1*k+k*c)+' ÷ '+k+' = '+(x1+c),(x1+c)+' − '+x1+' = <b>'+c+'</b>'])}),
-   QN({q:'Quel résultat obtient-on avec '+fmt(x2)+' ?',val:f(x2),ex:etapes(['On choisit '+fmt(x2),fmt(x2)+' × '+k+' = '+fmt(x2*k),fmt(x2*k)+' + '+k*c+' = '+fmt(x2*k+k*c),fmt(x2*k+k*c)+' ÷ '+k+' = '+fmt(x2+c),fmt(x2+c)+' − '+sgn(x2)+' = <b>'+c+'</b>'])}),
+  return {titre:'Le programme magique',intro:'On considère le programme de calcul suivant :<div class="prog">• Choisir un nombre<br>• Multiplier par '+k+'<br>• Ajouter '+k*c+'<br>• Diviser par '+k+'<br>• Soustraire le nombre de départ</div>',qs:[
+   QN({q:'Quel résultat obtient-on si on choisit '+x1+' comme nombre de départ ?',val:f(x1),ex:etapes(['On choisit '+x1,x1+' × '+k+' = '+x1*k,x1*k+' + '+k*c+' = '+(x1*k+k*c),(x1*k+k*c)+' ÷ '+k+' = '+(x1+c),(x1+c)+' − '+x1+' = <b>'+c+'</b>'])}),
+   QN({q:'Quel résultat obtient-on si on choisit '+fmt(x2)+' comme nombre de départ ?',val:f(x2),ex:etapes(['On choisit '+fmt(x2),fmt(x2)+' × '+k+' = '+fmt(x2*k),fmt(x2*k)+' + '+k*c+' = '+fmt(x2*k+k*c),fmt(x2*k+k*c)+' ÷ '+k+' = '+fmt(x2+c),fmt(x2+c)+' − '+sgn(x2)+' = <b>'+c+'</b>'])}),
    QQ({q:'Pourquoi le programme donne-t-il toujours le même résultat ?',opts:['('+k+'x + '+k*c+') ÷ '+k+' − x = x + '+c+' − x = '+c,'Parce qu\'on a testé deux nombres','('+k+'x + '+k*c+') ÷ '+k+' − x = '+k+'x','Parce que '+k*c+' est un multiple de '+k],ex:'Deux essais ne suffisent pas : il faut un calcul littéral.<br>('+k+'x + '+k*c+') ÷ '+k+' − x = x + '+c+' − x = <b>'+c+'</b> pour tout x.'})]}},
 ]},
 {id:'fct',nom:'Fonctions et comparaison de tarifs',ic:'📈',gens:[
@@ -858,9 +859,9 @@ THX('trigo').gens.push(
 THX('prog').gens.push(
  function(){ // Centres étrangers 2024, Martinique 2024 : équation produit
   var a=R(1,6),b=R(1,6);if(a===b)return null;var f=function(x){return (x-a)*(x+b)};var B=b-a,C=-a*b;
-  return {titre:'Le programme et l\'équation produit',intro:'<div class="figw">'+chemins('Soustraire '+a,'Ajouter '+b)+'</div>',qs:[
-   QN({q:'Quel est le résultat si on choisit 5 ?',val:f(5),ex:'<div class="figw">'+chemins('5 − '+a+' = '+(5-a),'5 + '+b+' = '+(5+b),[],{top:'On choisit 5',mul:(5-a)+' × '+(5+b)+' = '+f(5),res:'Résultat : '+fmt(f(5))})+'</div>'}),
-   QN({q:'Et si on choisit −1,5 ?',val:f(-1.5),ex:'<div class="figw">'+chemins('−1,5 − '+a+' = '+fmt(-1.5-a),'−1,5 + '+b+' = '+fmt(-1.5+b),[],{top:'On choisit −1,5',mul:fmt(-1.5-a)+' × '+sgn(-1.5+b)+' = '+fmt(f(-1.5)),res:'Résultat : '+fmt(f(-1.5))})+'</div>'}),
+  return {titre:'Le programme et l\'équation produit',intro:'On considère le programme de calcul suivant :<div class="figw">'+chemins('Soustraire '+a,'Ajouter '+b)+'</div>',qs:[
+   QN({q:'Quel est le résultat si on choisit 5 comme nombre de départ ?',val:f(5),ex:'<div class="figw">'+chemins('5 − '+a+' = '+(5-a),'5 + '+b+' = '+(5+b),[],{top:'On choisit 5',mul:(5-a)+' × '+(5+b)+' = '+f(5),res:'Résultat : '+fmt(f(5))})+'</div>'}),
+   QN({q:'Quel est le résultat si on choisit −1,5 comme nombre de départ ?',val:f(-1.5),ex:'<div class="figw">'+chemins('−1,5 − '+a+' = '+fmt(-1.5-a),'−1,5 + '+b+' = '+fmt(-1.5+b),[],{top:'On choisit −1,5',mul:fmt(-1.5-a)+' × '+sgn(-1.5+b)+' = '+fmt(f(-1.5)),res:'Résultat : '+fmt(f(-1.5))})+'</div>'}),
    QQ({q:'Pour un nombre x, le résultat (x − '+a+')(x + '+b+') est égal à :',opts:['x²'+(B?plusx(B):'')+plus(C),'x²'+plus(C),'x²'+(B?plusx(-B):'')+plus(-C),'2x'+(B?plus(B):'')+plus(C)],ex:'x × x + '+b+'x − '+a+'x − '+a*b+' = <b>x²'+(B?plusx(B):'')+plus(C)+'</b>'}),
    QN({q:'Résoudre (x − '+a+')(x + '+b+') = 0. Donner la plus petite solution.',val:-b,ex:'Un produit est nul si l\'un de ses facteurs est nul :<br>x − '+a+' = 0 ⟺ x = '+a+' ou x + '+b+' = 0 ⟺ x = −'+b+'<br>Plus petite solution : <b>−'+b+'</b>'}),
    QN({q:'Donner l\'autre solution.',val:a,ex:'x − '+a+' = 0 donne <b>x = '+a+'</b>. Les nombres à choisir pour obtenir 0 sont −'+b+' et '+a+'.'})]}}
@@ -1195,8 +1196,9 @@ var THP=[
   return NUM({q:'Déterminer la solution de l\'équation : '+a+'x + '+b+' = '+c,val:x,ex:a+'x + '+b+' = '+c+'<br>'+a+'x = '+c+' − '+b+' = '+(c-b)+'<br>x = '+(c-b)+' ÷ '+a+' = <b>'+x+'</b><br>Vérification : '+a+' × '+x+' + '+b+' = '+c+'.'})},
  function(){ // programme avec deux produits (Polynésie pro 2026, script)
   var p=R(1,6),q=R(1,5),x=R(3,8);
-  return NUM({q:'On considère ce programme :<div class="prog">• Choisir un nombre x<br>• Produit 1 = x + '+p+'<br>• Produit 2 = x − '+q+'<br>• Résultat = Produit 1 × Produit 2</div>Quel est le résultat si on choisit '+x+' ?',val:(x+p)*(x-q),
-   ex:'<div class="prog">• Produit 1 = '+x+' + '+p+' = '+(x+p)+'<br>• Produit 2 = '+x+' − '+q+' = '+(x-q)+'<br>• Résultat = '+(x+p)+' × '+sgn(x-q)+' = <b>'+fmt((x+p)*(x-q))+'</b></div>'})},
+  if(x===q)return null;
+  return NUM({q:'On considère le programme de calcul ci-dessous.<br>Quel est le résultat de ce script si on choisit le nombre '+x+' au départ ?'+script([hat(FLAG),sb('se','demander '+sv('Choisir un nombre')+' et attendre'),sb('va','mettre '+sv('x')+' à '+sv('réponse')),sb('va','mettre '+sv('Valeur 1')+' à '+sv('x + '+p)),sb('va','mettre '+sv('Valeur 2')+' à '+sv('x − '+q)),sb('va','mettre '+sv('Résultat')+' à '+sv('Valeur 1 × Valeur 2')),sb('lo','dire '+sv('Résultat')+' pendant '+sv(2)+' secondes')]),val:(x+p)*(x-q),
+   ex:'Valeur 1 = '+x+' + '+p+' = '+(x+p)+'<br>Valeur 2 = '+x+' − '+q+' = '+fmt(x-q)+'<br>Résultat = '+(x+p)+' × '+sgn(x-q)+' = <b>'+fmt((x+p)*(x-q))+'</b>'})},
  function(){ // expression d'un tarif (Antilles pro 2026)
   var ab=pick([40,50,60,80,100]),pu=pick([8,10,12,15]);
   return QCM({q:'Un abonnement coûte '+ab+' € puis '+pu+' € par séance. Quelle expression donne le prix pour x séances ?',opts:[pu+'x + '+ab,ab+'x + '+pu,pu+' + x + '+ab,(ab+pu)+'x'],ex:'Pour x séances : '+pu+' € × x, plus l\'abonnement de '+ab+' € payé une seule fois : <b>'+pu+'x + '+ab+'</b>.'})}
