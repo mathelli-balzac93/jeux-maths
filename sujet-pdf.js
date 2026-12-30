@@ -10,7 +10,7 @@
   'use strict';
   var POL = window.SPDF_POLICES, PW = 794, PH = 1123, PT = 72 / 96; // page A4 en pixels CSS
   var S = LS.get(KP + 'spdf', null) || {}; // réglages
-  S = { quoi: S.quoi || 'tout', cor: S.cor2 || 'part', cor2: S.cor2 };
+  S = { quoi: S.quoi || 'tout', cor: S.cor2 || 'part', cor2: S.cor2, sans: S.sans };
   var ETAT = null; // { num, p1:[clés], p2:[clés], V:{p1,p2} : les questions tirées }
   var FICH = [], TOUR = 0;
 
@@ -27,6 +27,32 @@
   }
   // tirages peu lisibles sur papier : 8,333333333 ou 0,142857142 (mais pas 0,0000201)
   function laid(x) { return (x.qs || [x]).some(function (q) { return /,\d*([1-9])\1{4,}|,[1-9]\d{6,}/.test([q.q, q.a, q.ex].concat(q.opts || []).join(' ').replace(/<svg[\s\S]*?<\/svg>/g, '')); }); }
+  // Thèmes que l'élève peut retirer (pas encore vus en classe) : [nom, automatismes, exercices], repérés par « identifiant du thème + rang du modèle »
+  var NOT = PRO ? {
+    frac: ['Fractions', 'nb6 nb7', ''], puis: ['Puissances', 'nb0 nb1 nb2 nb8', ''], arith: ['Diviseurs', 'nb3', ''],
+    litt: ['Calcul littéral', 'lit0 lit3 lit4', 'fct0 fct1'], equa: ['Équations', 'lit1 lit5', 'fct0'], fonc: ['Fonctions et tarifs', '', 'fct0 fct1 vol0 fact1'],
+    prop: ['Proportionnalité', 'pc2 pc3 pc4', 'fact1'], pct: ['Pourcentages', 'nb5 pc0 pc1 pc5', 'stat0 stat1 stat3 stat4 geo4 fct1 fact0'], vit: ['Vitesses', 'gm2', ''],
+    pyth: ['Pythagore', '', 'geo0 geo2 geo3 geo4'], thal: ['Thalès', '', 'geo0 geo1'], trig: ['Trigonométrie', 'geo0', 'geo2 geo4'], angl: ['Angles', 'geo4', ''],
+    vol: ['Solides et volumes', 'gm6 geo1', 'vol0 vol1'], stat: ['Statistiques', 'sp0 sp1 sp3 sp5', 'stat0 stat1 stat2 stat3 stat4'], prob: ['Probabilités', 'sp2 sp4', 'stat3 proba0 proba1 algo1'],
+    tab: ['Tableur', '', 'fact0 fact1'], scr: ['Programmes (Scratch)', '', 'algo0 algo1']
+  } : {
+    frac: ['Fractions', 'nb0 nb1', ''], puis: ['Puissances', 'nb4 nb5', ''], arith: ['Arithmétique (diviseurs, nombres premiers)', 'nb6 nb7', 'arith0 arith1 arith2 arith3 arith4 proba0 proba1'],
+    litt: ['Calcul littéral', 'lit0 lit1 lit2 lit3 lit4 lit8', 'prog0 prog1 prog2 prog3 prog4 scratch2'], equa: ['Équations', 'lit5', 'prog0 prog1 prog2 prog4 fct0 fct1 fct2 fct4 vol3 scratch2'], fonc: ['Fonctions', 'lit6', 'fct0 fct1 fct2 fct3 fct4 vol3'],
+    prop: ['Proportionnalité', 'pc3', 'fct2 fct4 geo4'], pct: ['Pourcentages', 'pc0 pc1 pc2 pc4 pc5 pc7', 'ratio2 stat0 stat1 stat2 stat3 trigo2 vol0 vol4'], rat: ['Ratios', '', 'ratio0 ratio1'], vit: ['Vitesses', 'gm0 gm1 gm2', 'vol1 vol5'],
+    pyth: ['Pythagore', 'geo12', 'geo0 geo1 geo2 geo3 geo4 geo5 geo6 trigo1 trigo2 trigo3 vol4'], thal: ['Thalès', '', 'geo0 geo1 geo2 geo4 trigo4'], trig: ['Trigonométrie', 'geo6 geo7 geo8', 'geo0 geo2 geo5 trigo0 trigo1 trigo2 trigo3 trigo4'],
+    angl: ['Angles, triangles, quadrilatères', 'geo1 geo4 geo5 geo11', ''], tran: ['Symétries, translation, rotation', 'geo0', ''], agr: ['Agrandissement et réduction', 'geo2', 'vol2 vol4'],
+    vol: ['Volumes', 'gm6 geo3', 'geo5 vol0 vol2 vol3 vol4'], stat: ['Statistiques', 'sp0 sp1 sp2 sp3 sp7', 'stat0 stat1 stat2 stat3 stat4'], prob: ['Probabilités', 'sp4 sp5 sp6 sp8', 'stat4 proba0 proba1 proba2 proba3'],
+    tab: ['Tableur', '', 'fct3 stat4'], scr: ['Scratch', '', 'scratch0 scratch1 scratch2 scratch3 scratch4 scratch5 scratch6']
+  };
+  S.sans = (S.sans || []).filter(function (k) { return NOT[k]; });
+  function sans(k) { return S.sans.indexOf(k) >= 0; }
+  // rangs des modèles du thème t encore permis
+  function permis(L, t) {
+    var c = L === TH ? 1 : 2, non = ' ' + S.sans.map(function (k) { return NOT[k][c]; }).join(' ') + ' ';
+    return L[t].gens.map(function (_, i) { return i; }).filter(function (i) { return non.indexOf(' ' + L[t].id + i + ' ') < 0; });
+  }
+  function reste(L) { return L.reduce(function (s, _, t) { return s + permis(L, t).length; }, 0); }
+  function themes(L) { return L.map(function (_, i) { return i; }).filter(function (t) { return permis(L, t).length; }); }
   function auto(cle) {
     var q = essai(TH[cle[0]].gens[cle[1]]); q.th = TH[cle[0]].nom; return q;
   }
@@ -39,15 +65,23 @@
   }
   // choisit un modèle du thème t, en évitant ceux déjà pris
   function cle(L, t, pris) {
-    var n = L[t].gens.length, K = [], i;
-    for (i = 0; i < n; i++) if (!pris.some(function (p) { return p[0] === t && p[1] === i; })) K.push(i);
-    return [t, K.length ? pick(K) : R(0, n - 1)];
+    var P = permis(L, t), K = P.filter(function (i) { return !pris.some(function (p) { return p[0] === t && p[1] === i; }); });
+    return [t, pick(K.length ? K : P)];
+  }
+  // n modèles, tous différents, en variant les thèmes : d'abord chaque thème une fois, puis au plus « max » fois si possible
+  function choisir(L, n, max) {
+    var T = themes(L), nb = {}, out = [], tour = shuf(T.slice()).slice(0, n);
+    tour.forEach(function (t) { nb[t] = 1; });
+    while (tour.length < n) {
+      var lib = T.filter(function (t) { return (nb[t] || 0) < permis(L, t).length; }), peu = lib.filter(function (t) { return (nb[t] || 0) < max; });
+      if (!lib.length) break; if (!peu.length) { max++; continue; }
+      var x = pick(peu); nb[x] = (nb[x] || 0) + 1; tour.push(x);
+    }
+    shuf(tour).forEach(function (t) { out.push(cle(L, t, out)); });
+    return out;
   }
   function tirer() {
-    var p1 = [], p2 = [], T = TH.map(function (_, i) { return i; }), L = T.slice(0, 9);
-    while (L.length < 9) { var x = pick(T); if (L.filter(function (y) { return y === x; }).length < 2) L.push(x); }
-    shuf(L).forEach(function (t) { p1.push(cle(TH, t, p1)); });
-    shuf(EX.map(function (_, i) { return i; })).slice(0, 4).forEach(function (t) { p2.push(cle(EX, t, p2)); });
+    var p1 = choisir(TH, 9, 2), p2 = choisir(EX, 4, 1);
     ETAT = { num: R(10000, 99999), p1: p1, p2: p2, V: {} };
     remplir();
   }
@@ -102,6 +136,7 @@
       // « Choisis la rédaction » : sur papier, l'élève rédige ; la bonne rédaction passe dans le corrigé
       if (/^Choisis la rédaction/.test(t)) { var p = o.qs[o.qs.length - 1]; if (p) { p.just = true; p.red = net(q.opts[0]); } return; }
       if (/^On saisit les valeurs de cette série/.test(t)) return; // plage de cellules fixe, inadaptée au papier
+      if (sans('tab') && /tableur|cellule/i.test(t)) return; // question de tableur dans un exercice qui n'en dépend pas
       o.qs.push(papierQ(q, true));
     });
     return o;
@@ -135,6 +170,7 @@
     '#spm{position:absolute;left:-9000px;top:0;visibility:hidden}' +
     '.spv{position:relative;overflow:hidden;margin:10px auto;border-radius:6px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.4)}.spv .pg{transform-origin:0 0;position:absolute;left:0;top:0}' +
     '.sprow{display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:15px;line-height:1.3}.sprow .t{flex:1;min-width:0}.sprow small{display:block;color:var(--muted)}.sprow button{flex:none;border:0;border-radius:10px;background:#e8eaf6;color:#1a237e;font-weight:700;font-size:15px;padding:10px 12px;min-height:44px;cursor:pointer}.sprow select{width:100%;margin-top:4px;font-size:16px;border:1px solid #c9bfa6;background:#fff;color:#14213d}' +
+    '#cth button.non{background:#b3261e;color:#fff}#cth button.non span{text-decoration:line-through}#cth button{font-size:15px;padding:9px 13px;min-height:44px}#sth .sub{margin:0 0 8px}#go:disabled{opacity:.45;cursor:default}#trop{color:#ffe082;margin-top:8px}' +
     '.spsum{cursor:pointer;font-weight:700;padding:10px 0;font-size:16px}a.big{text-decoration:none;text-align:center}.spmsg{min-height:22px;font-size:14px;opacity:.9;text-align:center}';
 
   function virg(x) { return String(x).replace('.', ','); }
@@ -475,11 +511,20 @@
     $('#app').innerHTML = '<button class="back" id="bk">← Retour</button><h1>📄 Sujet en PDF' + SPH + '</h1><p class="sub">Imprime un sujet présenté comme au vrai brevet, fais-le sur une copie, puis compare avec le corrigé. Il change à chaque fois.</p>' +
       '<div class="sec">Contenu</div>' + puces('c1', [['tout', 'Sujet complet'], ['p1', 'Automatismes'], ['p2', 'Problèmes']], S.quoi) +
       '<div class="sec">Corrigé</div>' + puces('c3', [['part', 'Dans un autre PDF'], ['fin', 'À la fin du sujet']], S.cor) +
+      '<details id="sth"><summary class="spsum"></summary><p class="sub">Touche les thèmes que tu n\'as pas encore vus en classe : ils ne seront pas dans le sujet.</p><div class="chips" id="cth">' + Object.keys(NOT).map(function (k) { return '<button data-k="' + k + '"></button>'; }).join('') + '</div></details><div class="spmsg" id="trop" role="status"></div>' +
       '<button class="big" id="go" style="margin-top:22px">Créer le sujet<small>Tu pourras changer un exercice avant de l\'enregistrer</small></button>' +
       '<p class="note">Sujet complet : automatismes (6 points, 20 min, sans calculatrice) et 4 exercices (14 points, 1 h 40).</p>';
     $('#bk').onclick = function () { location.href = ACCUEIL; };
-    brancherPuces('c1', function (v) { S.quoi = v; }); brancherPuces('c3', function (v) { S.cor = S.cor2 = v; });
+    brancherPuces('c1', function (v) { S.quoi = v; marque(); }); brancherPuces('c3', function (v) { S.cor = S.cor2 = v; });
     $('#go').onclick = function () { tirer(); window.scrollTo(0, 0); apercu(); };
+    $('#cth').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var k = b.dataset.k, i = S.sans.indexOf(k); if (i < 0) S.sans.push(k); else S.sans.splice(i, 1); LS.set(KP + 'spdf', S); marque(); };
+    function marque() {
+      $('#cth').querySelectorAll('button').forEach(function (b) { var non = sans(b.dataset.k); b.className = non ? 'non' : ''; b.setAttribute('aria-pressed', non); b.innerHTML = (non ? '✕ ' : '') + '<span>' + NOT[b.dataset.k][0] + '</span>'; });
+      var n = S.sans.length; $('#sth summary').textContent = 'Thèmes pas encore vus' + (n ? ' : ' + n + ' retiré' + (n > 1 ? 's' : '') : '');
+      var m1 = S.quoi !== 'p2' && reste(TH) < 9, m2 = S.quoi !== 'p1' && reste(EX) < 4;
+      $('#trop').textContent = m1 || m2 ? 'Trop de thèmes retirés pour faire ' + (m1 && m2 ? 'un sujet' : m1 ? 'les automatismes' : 'les 4 exercices') + ' : remets-en au moins un.' : ''; $('#go').disabled = !!(m1 || m2);
+    }
+    marque();
   }
   function apercu(garder) {
     var tour = ++TOUR, y = window.pageYOffset, ouvert = garder && $('#spd') && $('#spd').open;
@@ -499,7 +544,7 @@
   function liste() {
     var h = '', nx = '<button data-', av1 = S.quoi !== 'p2', av2 = S.quoi !== 'p1';
     if (av2) ETAT.ordre.forEach(function (i, k) {
-      h += '<div class="sprow"><div class="t"><b>Exercice ' + (k + 1) + '</b> · ' + ETAT.V.p2[i].titre + '<select data-t="' + i + '" aria-label="Thème de l\'exercice ' + (k + 1) + '">' + EX.map(function (t, j) { return '<option value="' + j + '"' + (j === ETAT.p2[i][0] ? ' selected' : '') + '>' + esc(t.nom) + '</option>'; }).join('') + '</select></div>' + nx + 'e="' + i + '">🔄 Changer</button></div>';
+      h += '<div class="sprow"><div class="t"><b>Exercice ' + (k + 1) + '</b> · ' + ETAT.V.p2[i].titre + '<select data-t="' + i + '" aria-label="Thème de l\'exercice ' + (k + 1) + '">' + EX.map(function (t, j) { return !permis(EX, j).length && j !== ETAT.p2[i][0] ? '' : '<option value="' + j + '"' + (j === ETAT.p2[i][0] ? ' selected' : '') + '>' + esc(t.nom) + '</option>'; }).join('') + '</select></div>' + nx + 'e="' + i + '">🔄 Changer</button></div>';
     });
     if (av1) ETAT.p1.forEach(function (c, i) { h += '<div class="sprow"><div class="t"><b>Automatisme ' + (i + 1) + '</b><small>' + esc(TH[c[0]].nom) + '</small></div>' + nx + 'q="' + i + '">🔄 Changer</button></div>'; });
     return h;
@@ -510,7 +555,7 @@
   }
   function dessiner(D, ouvert) {
     var tot = D.reduce(function (s, d) { return s + d.pages.length; }, 0);
-    $('#app').innerHTML = '<button class="back" id="bk">← Réglages</button><h1>📄 Ton sujet' + SPH + '</h1><p class="sub">Sujet n° ' + ETAT.num + ' · ' + tot + ' page' + (tot > 1 ? 's' : '') + ' A4</p>' +
+    $('#app').innerHTML = '<button class="back" id="bk">← Réglages</button><h1>📄 Ton sujet' + SPH + '</h1><p class="sub">Sujet n° ' + ETAT.num + ' · ' + tot + ' page' + (tot > 1 ? 's' : '') + ' A4' + (S.sans.length ? '<br>Sans : ' + S.sans.map(function (k) { return NOT[k][0]; }).join(', ') : '') + '</p>' +
       '<div id="dl"><p class="sub">Préparation du PDF…</p></div><button class="big alt" id="re">Un autre sujet<small>Tout changer</small></button>' +
       '<details id="spd"' + (ouvert ? ' open' : '') + '><summary class="spsum">Changer un exercice ou un thème</summary>' + liste() + '</details><div class="sec">Aperçu</div><div id="ap">' +
       D.map(function (d) {
@@ -556,6 +601,6 @@
   document.title = 'Sujet en PDF';
   // l'écran d'accueil de cette page devient celui des réglages
   menu = function () { if (!ETAT) reglages(); }; MENU_HTML = null;
-  window.SPDF = { etat: function () { return ETAT; }, manquants: MANQ, fixer: function (p1, p2) { ETAT = { num: R(10000, 99999), p1: p1, p2: p2, V: {} }; remplir(); apercu(); }, fichiers: function () { return FICH; } };
+  window.SPDF = { notions: NOT, sans: function (l) { S.sans = l; }, etat: function () { return ETAT; }, manquants: MANQ, fixer: function (p1, p2) { ETAT = { num: R(10000, 99999), p1: p1, p2: p2, V: {} }; remplir(); apercu(); }, fichiers: function () { return FICH; } };
   reglages();
 })();
