@@ -275,7 +275,7 @@ var TH=[
   var a=R(2,7),b=R(3,6),k=R(2,5);if(a===b||a===k)return null;
   var rep=function(x,n,s){var t=[];for(var i=0;i<n;i++)t.push(x);return t.join(s)};
   return QCM({q:'Quelle expression est égale à '+k+' × '+a+'<sup>'+b+'</sup> ?',opts:[k+' × '+rep(a,b,' × '),k+' × '+a+' × '+b,k+' × ('+rep(a,b,' + ')+')',k+' × '+rep(b,a,' × ')],
-   ex:a+'<sup>'+b+'</sup> signifie <b>'+a+' multiplié '+b+' fois par lui-même</b> : '+rep(a,b,' × ')+'.<div class="exp">Piège : '+a+'<sup>'+b+'</sup> n\'est pas '+a+' × '+b+'.</div>'})},
+   ex:a+'<sup>'+b+'</sup> est <b>le produit de '+b+' facteurs égaux à '+a+'</b> : '+rep(a,b,' × ')+'.<div class="exp">Piège : '+a+'<sup>'+b+'</sup> n\'est pas '+a+' × '+b+'.</div>'})},
  function(){ // divisibilité
   var d=pick([3,9]),L=[],ok=null;
   while(!ok){var n=R(100,9999);if(n%d===0)ok=n}
@@ -931,7 +931,7 @@ THX('arith').gens.push(
    QQ({q:'Quelle est la décomposition en facteurs premiers de '+b+' ?',opts:[decS(b),dec(b).join(' + '),'2 × '+(b/2),decS(b).replace(/\d+(?=<sup>|$| ×)/,function(x){return String(+x+1)})],ex:b+' = <b>'+decS(b)+'</b>'}),
    QN({q:'Au bout de combien de minutes repartiront-ils ensemble pour la première fois ?',val:m,unit:'min',ex:a+' = '+decS(a)+' et '+b+' = '+decS(b)+'.<br>Multiples de '+a+' : '+[1,2,3,4,5,6].map(function(i){return a*i}).filter(function(x){return x<=m}).join(' ; ')+'<br>Multiples de '+b+' : '+[1,2,3,4,5,6].map(function(i){return b*i}).filter(function(x){return x<=m}).join(' ; ')+'<br>Le premier multiple commun est <b>'+m+' min</b>.'}),
    QQ({q:'À quelle heure ?',opts:[heure(hh,mm),heure(Math.floor((h0*60+mn+a*b)/60),(h0*60+mn+a*b)%60),heure(Math.floor((h0*60+mn+a+b)/60),(h0*60+mn+a+b)%60),heure(hh+1,mm)],ex:heure(h0,mn)+' + '+m+' min = <b>'+heure(hh,mm)+'</b>'}),
-   QN({q:'Combien de fois '+ctx[1]+' sera-t-il parti entre-temps (sans compter le départ de '+heure(h0,mn)+') ?',val:m/a,ex:m+' ÷ '+a+' = <b>'+(m/a)+'</b>'})]}},
+   QN({q:'Combien de fois '+ctx[1]+' '+(/^la/.test(ctx[1])?'sera-t-elle partie':'sera-t-il parti')+' entre-temps (sans compter le départ de '+heure(h0,mn)+') ?',val:m/a,ex:m+' ÷ '+a+' = <b>'+(m/a)+'</b>'})]}},
  function(){ // Nombres premiers, diviseurs, fraction irréductible
   var g=pick([6,12,14,15,18,21,24,35]),a=R(2,13),b=R(2,13);if(gcd(a,b)!==1||a===b)return null;var A=g*a,B=g*b;
   var pr=pick([29,31,37,41,43,47,53,59,61,67,71,73]),np=pick([39,51,57,87,91,93,49,77]),cand=pick([[pr,true],[np,false]]);var dv=function(n){var d=2;while(n%d)d++;return d};
