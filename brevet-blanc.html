@@ -290,7 +290,7 @@ var TH=[
   return NUM({q:'Donner une écriture du nombre '+fmt(c[0])+' sous la forme d\'une fraction.',val:c[0],a:fr(c[1],c[2]),chk:function(raw){return /\//.test(raw)&&egal(lire(raw),c[0])},
    hint:'Utilise la touche fraction',ex:fmt(c[0])+' = '+fr(fmt(c[0]*p),p)+(p/c[2]!==1?' = '+fr(c[1],c[2]):'')+'<br>Toute fraction égale est acceptée (par exemple '+fr(c[1]*2,c[2]*2)+').'})},
  function(){ // notation scientifique
-  var m=R(101,999)/100;if(m*100%10===0)m+=0.01;m=rnd(m);var e=pick([-5,-4,-3,-2,3,4,5,6,8]);var n=rnd(m*Math.pow(10,e));
+  var m=R(101,999)/100;if(m*100%10===0)m+=0.01;m=rnd(m);var e=pick([-5,-4,-3,-2,3,4,5,6,8]);var n=e>=2?Math.round(m*100)*Math.pow(10,e-2):rnd(m*Math.pow(10,e));
   var ns=function(mm,ee){return fmt(mm)+' × 10<sup>'+(ee<0?'−'+(-ee):ee)+'</sup>'};
   return QCM({q:'Quelle est la notation scientifique du nombre '+fmt(n)+' ?',opts:[ns(m,e),ns(rnd(m*10),e-1),ns(m,-e),ns(rnd(m/10),e+1)],
    ex:'<b>Méthode :</b> on écrit a × 10<sup>n</sup> avec <b>un seul chiffre non nul avant la virgule</b> (1 ≤ a < 10).<br>'+fmt(n)+' = '+ns(m,e)+'<br>'+(e<0?'Le nombre est plus petit que 1 : l\'exposant est négatif.':'On décale la virgule de '+e+' rangs : l\'exposant est '+e+'.')})},
@@ -374,7 +374,7 @@ var TH=[
 {id:'gm',nom:'Grandeurs et mesures',ic:'📏',gens:[
  function(){var c=pick([[9,45],[2.4,3],[10,30],[5,20],[12,45],[3,15],[6,30],[4,12],[15,90],[7,20]]),v=c[0]*60/c[1];
   return NUM({q:(v>25?'Une voiture':v<8?'Un marcheur':'Un cycliste')+' parcourt '+fmt(c[0])+' km en '+c[1]+' minutes.<br>Quelle est sa vitesse moyenne en km/h ?',val:v,unit:'km/h',
-   ex:'1 h = 60 min = '+fr(60,c[1])+(60%c[1]===0?' = '+60/c[1]:'')+' fois '+c[1]+' min.<br>En 1 h, la distance parcourue est donc '+fmt(c[0])+' × '+fmt(60/c[1])+' = <b>'+fmt(v)+' km/h</b>'})},
+   ex:'1 h = 60 min = '+fr(60,c[1])+(60%c[1]===0?' = '+60/c[1]:'')+' fois '+c[1]+' min.<br>En 1 h, la distance parcourue est donc '+fmt(c[0])+' × '+(60%c[1]?fr(60,c[1]):fmt(60/c[1]))+' = <b>'+fmt(v)+' km/h</b>'})},
  function(){var v=pick([20,30,40,50,60,80,90,100,120]),t=pick([[2,30],[1,30],[3,30],[0,30],[1,15],[0,45],[2,0],[1,45]]);var h=t[0]+t[1]/60,d=v*h;if(d!==Math.round(d*10)/10)return null;var ts=(t[0]?t[0]+' h ':'')+(t[1]?t[1]+' min':'');
   return NUM({q:'Charlie roule pendant '+ts.trim()+' à la vitesse moyenne de '+v+' km/h.<br>Quelle distance parcourt-il ?',val:d,unit:'km',
    ex:ts.trim()+' = '+fmt(h)+' h'+(t[1]?' ('+t[1]+' min = '+fr(t[1],60)+' h = '+fmt(t[1]/60)+' h)':'')+'<br>d = v × t = '+v+' × '+fmt(h)+' = <b>'+fmt(d)+' km</b><div class="exp">Piège : 2 h 30 min = 2,5 h et non 2,3 h.</div>'})},
@@ -387,13 +387,13 @@ var TH=[
    ex:'1 '+c[0]+' = '+fmt(c[2])+' '+c[1]+'<br>donc '+fmt(x)+' '+c[0]+' = '+fmt(x)+' × '+fmt(c[2])+' = <b>'+fmt(v)+' '+c[1]+'</b>'+(c[1].indexOf('cm<sup>3')===0?'<br>(1 L = 1 dm<sup>3</sup> = 1 000 cm<sup>3</sup>)':'')})},
  function(){var t=pick([0,1,2]);
   if(t===0){var m=R(61,150);if(m%60===0)return null;var h=Math.floor(m/60),r=m%60;
-   return QCM({q:'Exprimer '+m+' minutes en heures et minutes.',opts:[h+' h '+r+' min',fmt(m/100)+' h',fmt(rnd(m/60))+' min',(h+1)+' h '+((r+12)%60)+' min'],
+   return QCM({q:'Exprimer '+m+' minutes en heures et minutes.',opts:[h+' h '+r+' min',fmt(m/100)+' h',fmt(Math.round(m/60*100)/100)+' min',(h+1)+' h '+((r+12)%60)+' min'],
     ex:m+' min = 60 min + '+(m-60)+' min'+(h>1?' = 2 × 60 min + '+r+' min':'')+' = <b>'+h+' h '+r+' min</b><div class="exp">Piège : il y a 60 minutes dans une heure, pas 100.</div>'})}
   if(t===1){var H=R(6,17),M=R(5,55),D=R(20,58);if(D<=60-M)return null;var tot=H*60+M+D;var pad=function(x){return (x<10?'0':'')+x};
    return QCM({q:'Une voiture part à '+H+' h '+pad(M)+'. Le trajet dure '+D+' min.<br>À quelle heure arrive-t-elle ?',opts:[Math.floor(tot/60)+' h '+pad(tot%60),H+' h '+(M+D),(Math.floor(tot/60)+1)+' h '+pad(tot%60),Math.floor(tot/60)+' h '+pad((tot%60+40)%60)],
     ex:'De '+H+' h '+pad(M)+' à '+(H+1)+' h 00 : '+(60-M)+' min. Il reste '+D+' − '+(60-M)+' = '+(D-60+M)+' min.<br>Arrivée : <b>'+Math.floor(tot/60)+' h '+pad(tot%60)+'</b>'})}
   var f=pick([[10,6],[4,15],[2,30],[5,12],[3,20],[6,10]]);
-  return QCM({q:'Quelle durée correspond à '+fr(1,f[0])+' d\'heure ?',opts:[f[1]+' min',fmt(rnd(1/f[0]))+' min',f[0]+' min',(f[1]*2)+' min'],ex:'1 h = 60 min, donc '+fr(1,f[0])+' h = 60 ÷ '+f[0]+' = <b>'+f[1]+' min</b>'})},
+  return QCM({q:'Quelle durée correspond à '+fr(1,f[0])+' d\'heure ?',opts:[f[1]+' min',fmt(Math.round(100/f[0])/100)+' min',f[0]+' min',(f[1]*2)+' min'],ex:'1 h = 60 min, donc '+fr(1,f[0])+' h = 60 ÷ '+f[0]+' = <b>'+f[1]+' min</b>'})},
  function(){var tr=pick([[3,4,5],[6,8,10],[5,12,13]]);var a=tr[0],b=tr[1],c=tr[2];
   var f=svg(280,170,Pg([[70,140],[250,140],[70,30]])+'<rect x="70" y="128" width="12" height="12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(160,158,b+' cm')+T(62,85,a+' cm',{a:'end'})+T(168,76,c+' cm',{a:'start'})+T(60,24,'A')+T(60,150,'B')+T(262,150,'C'));
   return NUM({q:'Calculer l\'aire du triangle ABC rectangle en B.',fig:f,val:a*b/2,unit:'cm<sup>2</sup>',
@@ -515,7 +515,7 @@ var TH=[
 ]}
 ];
 // tirage d'une question d'un thème (évite de répéter le même type)
-function gen(t,deja){var g=TH[t].gens,tries=0;while(tries++<200){var k=Math.floor(Math.random()*g.length);if(deja&&deja.indexOf(t+':'+k)>=0&&tries<60)continue;var q=null;try{q=g[k]()}catch(e){q=null}if(q){q.th=TH[t].nom;q.ti=t;q.key=t+':'+k;if(deja)deja.push(q.key);return q}}return null}
+function gen(t,deja){var g=TH[t].gens,tries=0;while(tries++<200){var k=Math.floor(Math.random()*g.length);if(P4&&tries<190&&!P4(TH,t,k))continue;if(deja&&deja.indexOf(t+':'+k)>=0&&tries<60)continue;var q=null;try{q=g[k]()}catch(e){q=null}if(q){q.th=TH[t].nom;q.ti=t;q.key=t+':'+k;if(deja)deja.push(q.key);return q}}return null}
 function sujet(){var T6=[0,1,2,3,4,5];var extra=[];while(extra.length<3){var x=R(0,5);if(extra.indexOf(x)<0)extra.push(x)}var L=T6.concat(extra),d=[],out=[];L.forEach(function(t){out.push(gen(t,d))});for(var i=out.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var tmp=out[i];out[i]=out[j];out[j]=tmp}return out}
 
 
@@ -818,7 +818,7 @@ function chemins(g,d,suite,o){o=o||{};var W=320,B='',F='',bx=function(cx,y,w,txt
   bx(160,4,170,o.top||'Choisir un nombre','#fff3cd');fl(130,38,82,76);fl(190,38,238,76);bx(80,76,146,g,'#e3f2fd');bx(240,76,146,d,'#fce4ec');fl(80,110,140,146);fl(240,110,180,146);
   var y=146,L=[o.mul||'Multiplier les deux résultats'].concat(suite||[]);L.forEach(function(t,i){bx(160,y,t.length>30?300:250,t);if(i<L.length-1){fl(160,y+34,160,y+58);y+=58}});fl(160,y+34,160,y+58);bx(160,y+58,o.res?170:120,o.res||'Résultat','#fff3cd');return svg(W,y+96,B+F)}
 function etapes(L){return '<div class="prog">'+L.map(function(x){return '• '+x}).join('<br>')+'</div>'}
-function exo(t){var g=EX[t].gens,tries=0;while(tries++<200){var e=null;try{e=pick(g)()}catch(er){e=null}if(e&&e.qs.every(function(q){return q&&(q.type!=='qcm'||q.opts.length>=2)})){e.th=EX[t].nom;e.ti=t;return e}}return null}
+function exo(t){var g=EX[t].gens,tries=0;while(tries++<200){var e=null,k=R(0,g.length-1);if(P4&&!P4(EX,t,k))continue;try{e=g[k]()}catch(er){e=null}if(e&&e.qs.every(function(q){return q&&(q.type!=='qcm'||q.opts.length>=2)})){e.th=EX[t].nom;e.ti=t;return e}}return null}
 
 
 // ===== Modèles inspirés des sujets 2024 =====
@@ -1569,7 +1569,10 @@ document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&
   var d=document.getElementById('udisp');if(d)d.textContent=UQ.ru;document.querySelectorAll('.uch button').forEach(function(x){x.classList.toggle('on',x===b)});try{if(typeof maj==='function')maj()}catch(er){}},true);
 
 // ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
-var PRO=/[?&]serie=pro/.test(location.search),KP=PRO?'pro-':'',SPRO=PRO?' (pro)':'',SPH=PRO?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#6a1b9a;color:#fff;border-radius:999px;padding:3px 10px">série pro</span>':' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#1565c0;color:#fff;border-radius:999px;padding:3px 10px">série générale</span>';
+</script>
+<script src="devoir-4e.js"></script>
+<script>
+var PRO=/[?&]serie=pro/.test(location.search),KP=C4?'c4-':PRO?'pro-':'',SPRO=C4?' (4e)':PRO?' (pro)':'',SPH=C4?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#00796b;color:#fff;border-radius:999px;padding:3px 10px">4e</span>':PRO?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#6a1b9a;color:#fff;border-radius:999px;padding:3px 10px">série pro</span>':' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#1565c0;color:#fff;border-radius:999px;padding:3px 10px">série générale</span>';
 if(PRO){if(typeof THP!=='undefined')TH=THP;if(typeof EXP!=='undefined')EX=EXP}
 
 // ===== saisie au pavé avec touche fraction =====
@@ -1590,7 +1593,8 @@ var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var LS={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var shuf=function(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a};
-var B=null,ACCUEIL=(window.__AU_HOME||'./')+(PRO?'#brevet-pro':'#brevet-gen'),D1=20*60,D2=100*60,PTS=[2.5,2.5,3,4],TICK=0;
+var NB=C4?'Devoir commun':'Brevet blanc',nB=C4?'devoir commun':'brevet blanc',leB=C4?'le devoir commun':'le brevet';
+var B=null,ACCUEIL=(window.__AU_HOME||'./')+(C4?'#devoir-4e':PRO?'#brevet-pro':'#brevet-gen'),D1=20*60,D2=100*60,PTS=[2.5,2.5,3,4],TICK=0;
 function nw(s){return String(s).split(/(<[^>]*>)/).map(function(p,k){return k%2?p:nw1(p)}).join('')}
 function nw1(s){return s.replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/(\d) h (\d)/g,'$1\u00a0h\u00a0$2').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
 function prep(q){q.q=nw(q.q);q.ex=nw(q.ex);q.a=nw(q.a);if(q.opts){q.opts=q.opts.map(nw);q.a=q.opts[0];q.sh=shuf(q.opts.slice())}q.rep=null;q.fp=false;return q}
@@ -1601,15 +1605,15 @@ function mmss(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.flo
 window.addEventListener('jm-eleve',function(){if(!B)menu()});
 function stopTick(){clearInterval(TICK);TICK=0;document.onkeydown=null;try{JMCALC.hide()}catch(e){}}
 function menu(){stopTick();B=null;var b=LS.get(KP+'bb-best',null);
-  $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🎓 Brevet blanc'+SPH+'</h1><p class="sub">Un sujet complet comme le vrai brevet de maths, avec une note sur 20 à la fin. Les nombres changent à chaque fois.</p>'+
-  '<div class="regles"><span class="calcs" title="Sans calculatrice"><svg viewBox="0 0 32 40" width="16" height="20" aria-hidden="true"><rect x="2" y="2" width="28" height="36" rx="5" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="7" y="7" width="18" height="8" rx="1.5" fill="#cfe8d0" stroke="#14213d" stroke-width="1.5"/><g fill="#14213d"><circle cx="10" cy="21" r="2"/><circle cx="16" cy="21" r="2"/><circle cx="22" cy="21" r="2"/><circle cx="10" cy="27" r="2"/><circle cx="16" cy="27" r="2"/><circle cx="22" cy="27" r="2"/><circle cx="10" cy="33" r="2"/><circle cx="16" cy="33" r="2"/><circle cx="22" cy="33" r="2"/></g><line x1="0" y1="40" x2="32" y2="0" stroke="#e53935" stroke-width="4.5" stroke-linecap="round"/></svg></span> <b>Partie 1 – Automatismes</b> · 6&nbsp;points · 20&nbsp;min<br>9 questions, <b>sans calculatrice</b>. Tu peux revenir sur une question tant que le temps n\'est pas écoulé.<br><br><span class="calcs" title="Calculatrice autorisée"><svg viewBox="0 0 32 40" width="16" height="20" aria-hidden="true"><rect x="2" y="2" width="28" height="36" rx="5" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="7" y="7" width="18" height="8" rx="1.5" fill="#cfe8d0" stroke="#14213d" stroke-width="1.5"/><g fill="#14213d"><circle cx="10" cy="21" r="2"/><circle cx="16" cy="21" r="2"/><circle cx="22" cy="21" r="2"/><circle cx="10" cy="27" r="2"/><circle cx="16" cy="27" r="2"/><circle cx="22" cy="27" r="2"/><circle cx="10" cy="33" r="2"/><circle cx="16" cy="33" r="2"/><circle cx="22" cy="33" r="2"/></g></svg></span> <b>Partie 2 – Résolution de problèmes</b> · 14&nbsp;points · 1&nbsp;h&nbsp;40<br>4 exercices de thèmes différents, <b>calculatrice autorisée</b>.<br><br>Comme au vrai brevet, les corrections ne s\'affichent qu\'à la fin.</div>'+'<div class="brouil">✏️ <b>Conseil :</b> garde un <b>brouillon</b> et un crayon à côté de toi pendant ces activités. C\'est vraiment conseillé : pose tes calculs, fais des schémas, comme le jour du brevet.</div>'+
-  '<button class="big" id="go">Commencer le brevet blanc<small>Durée totale : 2 h'+(b!=null?' · meilleure note : '+String(b).replace('.',',')+' / 20':'')+'</small></button>'+
+  $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>'+(C4?'🏫 Devoir commun blanc':'🎓 Brevet blanc')+SPH+'</h1><p class="sub">Un sujet complet comme '+(C4?'le jour du devoir commun de maths':'le vrai brevet de maths')+', avec une note sur 20 à la fin. Les nombres changent à chaque fois.</p>'+
+  '<div class="regles"><span class="calcs" title="Sans calculatrice"><svg viewBox="0 0 32 40" width="16" height="20" aria-hidden="true"><rect x="2" y="2" width="28" height="36" rx="5" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="7" y="7" width="18" height="8" rx="1.5" fill="#cfe8d0" stroke="#14213d" stroke-width="1.5"/><g fill="#14213d"><circle cx="10" cy="21" r="2"/><circle cx="16" cy="21" r="2"/><circle cx="22" cy="21" r="2"/><circle cx="10" cy="27" r="2"/><circle cx="16" cy="27" r="2"/><circle cx="22" cy="27" r="2"/><circle cx="10" cy="33" r="2"/><circle cx="16" cy="33" r="2"/><circle cx="22" cy="33" r="2"/></g><line x1="0" y1="40" x2="32" y2="0" stroke="#e53935" stroke-width="4.5" stroke-linecap="round"/></svg></span> <b>Partie 1 – Automatismes</b> · 6&nbsp;points · 20&nbsp;min<br>9 questions, <b>sans calculatrice</b>. Tu peux revenir sur une question tant que le temps n\'est pas écoulé.<br><br><span class="calcs" title="Calculatrice autorisée"><svg viewBox="0 0 32 40" width="16" height="20" aria-hidden="true"><rect x="2" y="2" width="28" height="36" rx="5" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="7" y="7" width="18" height="8" rx="1.5" fill="#cfe8d0" stroke="#14213d" stroke-width="1.5"/><g fill="#14213d"><circle cx="10" cy="21" r="2"/><circle cx="16" cy="21" r="2"/><circle cx="22" cy="21" r="2"/><circle cx="10" cy="27" r="2"/><circle cx="16" cy="27" r="2"/><circle cx="22" cy="27" r="2"/><circle cx="10" cy="33" r="2"/><circle cx="16" cy="33" r="2"/><circle cx="22" cy="33" r="2"/></g></svg></span> <b>Partie 2 – Résolution de problèmes</b> · 14&nbsp;points · 1&nbsp;h&nbsp;40<br>4 exercices de thèmes différents, <b>calculatrice autorisée</b>.<br><br>'+(C4?'Comme le jour du devoir commun':'Comme au vrai brevet')+', les corrections ne s\'affichent qu\'à la fin.</div>'+'<div class="brouil">✏️ <b>Conseil :</b> garde un <b>brouillon</b> et un crayon à côté de toi pendant ces activités. C\'est vraiment conseillé : pose tes calculs, fais des schémas, comme le jour '+(C4?'du devoir commun':'du brevet')+'.</div>'+(C4?D4.bloc()+'<p class="sub" id="d4m" role="status"></p>':'')+
+  '<button class="big" id="go">Commencer le '+nB+'<small>Durée totale : 2 h'+(b!=null?' · meilleure note : '+String(b).replace('.',',')+' / 20':'')+'</small></button>'+
   '<button class="big alt" id="go1">Faire seulement la partie 1<small>Automatismes · 9 questions · 20 min sans calculatrice</small></button>'+
   '<button class="big alt" id="go2">Faire seulement la partie 2<small>4 exercices · 1 h 40 · calculatrice</small></button>';
-  $('#go').onclick=function(){demarrer('tout')};$('#go1').onclick=function(){demarrer('p1')};$('#go2').onclick=function(){demarrer('p2')}}
-function demarrer(mode){var avecP1=mode!=='p2',avecP2=mode!=='p1';window.scrollTo(0,0);var ths=shuf(EX.map(function(t,i){return i})).slice(0,4),exos=ths.map(function(t){var e=exo(t);e.intro=nw(e.intro);e.qs.forEach(prep);return e});
+  $('#go').onclick=function(){demarrer('tout')};$('#go1').onclick=function(){demarrer('p1')};$('#go2').onclick=function(){demarrer('p2')};if(C4){D4.brancher(menu);var v1=TH.some(function(_,i){return D4.permis(TH,i)}),v2=EX.some(function(_,i){return D4.permis(EX,i)});$('#go').disabled=!v1||!v2;$('#go1').disabled=!v1;$('#go2').disabled=!v2;if(!v1||!v2)$('#d4m').textContent='Trop de notions retirées : remets-en au moins une.'}}
+function demarrer(mode){var avecP1=mode!=='p2',avecP2=mode!=='p1';window.scrollTo(0,0);var exos=(C4?(avecP2?D4.exos():[]):shuf(EX.map(function(t,i){return i})).slice(0,4).map(exo)).map(function(e){e.intro=nw(e.intro);e.qs.forEach(prep);return e});
   exos.sort(function(a,b){return a.qs.length-b.qs.length});exos.forEach(function(e,i){e.pts=PTS[i]});exos=shuf(exos);
-  B={mode:mode,t0:Date.now(),p1:avecP1?{L:sujet().map(prep),n:0}:null,p2:avecP2?{E:exos,k:0,j:0}:null,phase:avecP1?1:2};
+  B={mode:mode,t0:Date.now(),p1:avecP1?{L:(C4?D4.autos():sujet()).map(prep),n:0}:null,p2:avecP2?{E:exos,k:0,j:0}:null,phase:avecP1?1:2};
   if(avecP1){B.fin=Date.now()+D1*1000;voir1()}else partie2()}
 // ---------- Partie 1 ----------
 function voir1(){var G=B,P=G.p1,q=P.L[P.n];stopTick();
@@ -1624,7 +1628,7 @@ function voir1(){var G=B,P=G.p1,q=P.L[P.n];stopTick();
   var tk=function(){if(B!==G||G.phase!==1)return;var r=(G.fin-Date.now())/1000;var c=$('#chr');if(c){c.textContent=mmss(r);c.parentNode.classList.toggle('urg',r<120)}if(r<=0)finP1()};tk();TICK=setInterval(tk,500)}
 function finP1Demande(){var P=B.p1,L=[];P.L.forEach(function(q,i){if(!aRep(q))L.push(i+1)});if(!L.length)return demander('Tu as répondu à toutes les questions.<br>Terminer la partie 1 ?','Terminer la partie 1','Revoir mes réponses',finP1);demander('⚠️ <b>Attention : '+L.length+' question'+(L.length>1?'s n\'ont pas été faites':' n\'a pas été faite')+'</b><br><small>(question'+(L.length>1?'s':'')+' '+L.join(', ')+')</small>Es-tu sûr(e) de vouloir abandonner la partie 1 ?','Oui, j\'abandonne','Non, je continue',finP1)}
 function finP1(){var G=B;if(!G||G.phase!==1)return;stopTick();G.phase=1.5;G.p1.secs=(Date.now()-G.t0)/1000;window.scrollTo(0,0);if(!G.p2)return fin(false);
-  $('#app').innerHTML='<div class="res"><h2>✋ Partie 1 terminée</h2><div class="sub">Comme au vrai brevet, tu « rends ta copie » : tu ne peux plus revenir sur les automatismes. Les corrections seront données à la fin.</div>'+
+  $('#app').innerHTML='<div class="res"><h2>✋ Partie 1 terminée</h2><div class="sub">'+(C4?'Comme le jour du devoir commun':'Comme au vrai brevet')+', tu « rends ta copie » : tu ne peux plus revenir sur les automatismes. Les corrections seront données à la fin.</div>'+
    '<div class="regles"><b>Partie 2 – Résolution de problèmes</b><br>4 exercices · 1 h 40 · <b>calculatrice autorisée</b> (bouton 🧮 sous chaque énoncé).<br>Tu peux passer d\'un exercice à l\'autre dans l\'ordre que tu veux.</div><button class="big" id="go">Commencer la partie 2</button></div>';
   $('#go').onclick=partie2}
 // ---------- Partie 2 ----------
@@ -1638,7 +1642,7 @@ function voir2(top){var G=B,P=G.p2,e=P.E[P.k];stopTick();
     if(cur)h+=saisie(q)+'<div class="nav"><button class="big alt" id="pass">'+(aRep(q)?'Question suivante ▶':'Je passe ▶')+'</button></div>';
     else h+=(aRep(q)?'<div class="sqr">Ta réponse : <b>'+repTxt(q)+'</b></div>':'')+'<button class="mod" data-j="'+j+'">'+(aRep(q)?'Modifier':'Répondre')+'</button>';
     h+='</div>'});
-  h+='<div class="nav"><button class="big alt" id="pe" '+(P.k?'':'disabled')+'>◀ Exercice précédent</button><button class="big" id="ne">'+(P.k<3?'Exercice suivant ▶':'Terminer le brevet ✔')+'</button></div>';
+  h+='<div class="nav"><button class="big alt" id="pe" '+(P.k?'':'disabled')+'>◀ Exercice précédent</button><button class="big" id="ne">'+(P.k<3?'Exercice suivant ▶':'Terminer '+leB+' ✔')+'</button></div>';
   $('#app').innerHTML=h;
   $('#qt').onclick=finP2Demande;$('#pe').onclick=function(){P.k--;P.j=0;voir2(true)};$('#ne').onclick=function(){if(P.k<3){P.k++;P.j=0;voir2(true)}else finP2Demande()};
   document.querySelectorAll('.dots button').forEach(function(b){b.onclick=function(){P.k=+b.dataset.k;P.j=0;voir2(true)}});
@@ -1647,7 +1651,7 @@ function voir2(top){var G=B,P=G.p2,e=P.E[P.k];stopTick();
   if(q){$('#pass').onclick=suiv;brancher(q,function(){var p=$('#pass');if(p)p.textContent=aRep(q)?'Question suivante ▶':'Je passe ▶'},suiv)}
   if(top)window.scrollTo(0,0);else{var t=$('#sq'+Math.min(P.j,e.qs.length-1));try{t.scrollIntoView({behavior:'smooth',block:'start'})}catch(er){}}
   var tk=function(){if(B!==G||G.phase!==2)return;var r=(G.fin2-Date.now())/1000;var c=$('#chr');if(c){c.textContent=mmss(r);c.parentNode.classList.toggle('urg',r<300)}if(r<=0)fin(false)};tk();TICK=setInterval(tk,1000)}
-function finP2Demande(){var v=0,D=[];B.p2.E.forEach(function(e,k){var m=[];e.qs.forEach(function(q,j){if(!aRep(q))m.push(j+1)});v+=m.length;if(m.length)D.push('exercice '+(k+1)+' : question'+(m.length>1?'s':'')+' '+m.join(', '))});if(!v)return demander('Tu as répondu à toutes les questions.<br>Terminer le brevet et voir ta note ?','Voir ma note','Revoir mes réponses',function(){fin(false)});demander('⚠️ <b>Attention : '+v+' question'+(v>1?'s n\'ont pas été faites':' n\'a pas été faite')+'</b><br><small>'+D.join('<br>')+'</small>Es-tu sûr(e) de vouloir abandonner et voir ta note ?','Oui, j\'abandonne','Non, je continue',function(){fin(false)})}
+function finP2Demande(){var v=0,D=[];B.p2.E.forEach(function(e,k){var m=[];e.qs.forEach(function(q,j){if(!aRep(q))m.push(j+1)});v+=m.length;if(m.length)D.push('exercice '+(k+1)+' : question'+(m.length>1?'s':'')+' '+m.join(', '))});if(!v)return demander('Tu as répondu à toutes les questions.<br>Terminer '+leB+' et voir ta note ?','Voir ma note','Revoir mes réponses',function(){fin(false)});demander('⚠️ <b>Attention : '+v+' question'+(v>1?'s n\'ont pas été faites':' n\'a pas été faite')+'</b><br><small>'+D.join('<br>')+'</small>Es-tu sûr(e) de vouloir abandonner et voir ta note ?','Oui, j\'abandonne','Non, je continue',function(){fin(false)})}
 function demander(msg,oui,non,f){var o=document.createElement('div');o.className='mdl';o.innerHTML='<div class="mdlb"><p>'+msg+'</p><button class="big" id="my">'+oui+'</button><button class="big alt" id="mn2">'+non+'</button></div>';document.body.appendChild(o);o.querySelector('#my').onclick=function(){o.remove();f()};o.querySelector('#mn2').onclick=function(){o.remove()};o.onclick=function(e){if(e.target===o)o.remove()}}
 // ---------- Saisie commune ----------
 function saisie(q){if(q.type==='qcm')return '<div class="ans one">'+q.sh.map(function(o,i){return '<button data-i="'+i+'" class="'+(q.rep===i?'sel':'')+'">'+o+'</button>'}).join('')+'</div>';
@@ -1664,18 +1668,18 @@ function fin(quit){var G=B;if(!G)return;stopTick();B=null;window.scrollTo(0,0);
   var p2=s2*14/12,sur=G.p1&&G.p2?20:G.p1?6:14,tot=G.p1&&G.p2?arr05(p1+p2):G.p1?arr05(p1):arr05(p2),note=G.p1&&G.p2?tot:null;
   var pct=Math.round(100*tot/sur),COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']],comp=COMPL.filter(function(x){return pct>=x[0]})[0];
   var okT=ok1+ok2,nT=(G.p1?G.p1.L.length:0)+n2;
-  if(window.JeuxScores&&nT)try{window.JeuxScores.envoyerScore((G.p1&&G.p2?'Brevet blanc':G.p1?'Brevet blanc (partie 1)':'Brevet blanc (partie 2)')+SPRO,okT,(Date.now()-G.t0)/1000,{bonnes:okT,questions:nT,reussite:pct,niveau:tot,abandon:0})}catch(er){}
+  if(window.JeuxScores&&nT)try{window.JeuxScores.envoyerScore((G.p1&&G.p2?NB:G.p1?NB+' (partie 1)':NB+' (partie 2)')+SPRO,okT,(Date.now()-G.t0)/1000,{bonnes:okT,questions:nT,reussite:pct,niveau:tot,abandon:0})}catch(er){}
   if(note!=null&&note>LS.get(KP+'bb-best',-1))LS.set(KP+'bb-best',note);
-  try{BZ(pct>=50,pct>=85?'Mention très bien en vue ! 🎓':pct>=60?'Beau brevet blanc !':pct>=40?'C\'est un début, on continue !':'On va s\'entraîner ensemble 💪')}catch(er){}
+  try{BZ(pct>=50,pct>=85?(C4?'Excellent devoir ! 🎓':'Mention très bien en vue ! 🎓'):pct>=60?(C4?'Beau devoir commun !':'Beau brevet blanc !'):pct>=40?'C\'est un début, on continue !':'On va s\'entraîner ensemble 💪')}catch(er){}
   var li=function(q,i){return '<li><div class="lh">'+(q.ok?'✅':'❌')+' <b>Question '+(i+1)+'</b></div><div>'+q.q+'</div>'+(q.fig?'<div class="figw">'+q.fig+'</div>':'')+'Ta réponse : <span class="'+(q.ok?'yes':'no')+'">'+repTxt(q)+'</span>'+(q.ok?'':' · Bonne réponse : <span class="yes">'+q.a+'</span>')+'<details class="cx"><summary>Correction rédigée</summary><div class="ex">'+q.ex+'</div></details></li>'};
-  var h='<div class="res"><h2>🎓 '+(G.p1&&G.p2?'Résultat du brevet blanc':G.p1?'Résultat de la partie 1':'Résultat de la partie 2')+'</h2><div class="score">'+String(tot).replace('.',',')+' / '+sur+'</div>'+
+  var h='<div class="res"><h2>🎓 '+(G.p1&&G.p2?'Résultat du '+nB:G.p1?'Résultat de la partie 1':'Résultat de la partie 2')+'</h2><div class="score">'+String(tot).replace('.',',')+' / '+sur+'</div>'+
    '<div class="comp"><span class="dot" style="background:'+comp[2]+'"></span><div><b>'+comp[1]+'</b><br><small>'+Math.max(1,Math.round((Date.now()-G.t0)/60000))+' min</small></div></div>'+
    '<table class="bareme">'+(G.p1?'<tr><td>Partie 1 · Automatismes</td><td>'+ok1+' / '+G.p1.L.length+'</td><td><b>'+fmtN(p1)+' / 6</b></td></tr>':'')+
    (G.p2?G.p2.E:[]).map(function(e,i){return '<tr><td>Exercice '+(i+1)+' · '+esc(e.th)+'</td><td>'+e.ok+' / '+e.qs.length+'</td><td><b>'+fmtN(e.note)+' / '+fmtN(e.pts)+'</b></td></tr>'}).join('')+
    (G.p2?'<tr class="tt"><td>Partie 2 (avec rédaction)</td><td></td><td><b>'+fmtN(p2)+' / 14</b></td></tr></table><p class="note">Les 2 points de rédaction et de raisonnement sont notés par le professeur sur la copie : ici, ils sont comptés au prorata de tes réponses de la partie 2.</p>':'</table>')+
    (G.p1?'<div class="sec">Partie 1 · Automatismes</div><ul class="lst">'+G.p1.L.map(li).join('')+'</ul>':'')+
    (G.p2?G.p2.E:[]).map(function(e,i){return '<div class="sec">Exercice '+(i+1)+' · '+esc(e.titre)+'</div><div class="card enon"><div class="intro">'+e.intro+'</div>'+(e.fig?'<div class="figw">'+e.fig+'</div>':'')+'</div><ul class="lst">'+e.qs.map(li).join('')+'</ul>'}).join('')+
-   '<button class="big" id="re">'+(G.mode==='tout'?'Un nouveau brevet blanc':'Recommencer')+'</button><button class="big alt" id="mn">Retour</button></div>';
+   '<button class="big" id="re">'+(G.mode==='tout'?'Un nouveau '+nB:'Recommencer')+'</button><button class="big alt" id="mn">Retour</button></div>';
   $('#app').innerHTML=h;$('#re').onclick=function(){demarrer(G.mode)};$('#mn').onclick=menu}
 document.addEventListener('visibilitychange',function(){});
 
@@ -1683,7 +1687,7 @@ document.addEventListener('visibilitychange',function(){});
 var MENU_HTML=null;(function(){var _m=menu;menu=function(){_m.apply(this,arguments);try{MENU_HTML=document.getElementById('app').innerHTML}catch(e){}}})();
 function restoreRec(){var S=window.JeuxScores,H=S&&S.historique&&S.historique();if(!H)return false;var up=false;
  function put(k,t,i){if(t&&t[i]>=0&&t[i]>LS.get(k,-1)){LS.set(k,t[i]);up=true}}
- put(KP+'bb-best',H['Brevet blanc'+SPRO],3);
+ put(KP+'bb-best',H[NB+SPRO],3);
  return up}
 try{restoreRec()}catch(e){}
 window.addEventListener('jm-historique',function(){try{if(restoreRec()&&MENU_HTML!==null&&document.getElementById('app').innerHTML===MENU_HTML)menu()}catch(e){}});

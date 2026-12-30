@@ -501,7 +501,7 @@ var TH=[
 ]}
 ];
 // tirage d'une question d'un thème (évite de répéter le même type)
-function gen(t,deja){var g=TH[t].gens,tries=0;while(tries++<200){var k=Math.floor(Math.random()*g.length);if(deja&&deja.indexOf(t+':'+k)>=0&&tries<60)continue;var q=null;try{q=g[k]()}catch(e){q=null}if(q){q.th=TH[t].nom;q.ti=t;q.key=t+':'+k;if(deja)deja.push(q.key);return q}}return null}
+function gen(t,deja){var g=TH[t].gens,tries=0;while(tries++<200){var k=Math.floor(Math.random()*g.length);if(P4&&tries<190&&!P4(TH,t,k))continue;if(deja&&deja.indexOf(t+':'+k)>=0&&tries<60)continue;var q=null;try{q=g[k]()}catch(e){q=null}if(q){q.th=TH[t].nom;q.ti=t;q.key=t+':'+k;if(deja)deja.push(q.key);return q}}return null}
 function sujet(){var T6=[0,1,2,3,4,5];var extra=[];while(extra.length<3){var x=R(0,5);if(extra.indexOf(x)<0)extra.push(x)}var L=T6.concat(extra),d=[],out=[];L.forEach(function(t){out.push(gen(t,d))});for(var i=out.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var tmp=out[i];out[i]=out[j];out[j]=tmp}return out}
 
 
@@ -804,7 +804,7 @@ function chemins(g,d,suite,o){o=o||{};var W=320,B='',F='',bx=function(cx,y,w,txt
   bx(160,4,170,o.top||'Choisir un nombre','#fff3cd');fl(130,38,82,76);fl(190,38,238,76);bx(80,76,146,g,'#e3f2fd');bx(240,76,146,d,'#fce4ec');fl(80,110,140,146);fl(240,110,180,146);
   var y=146,L=[o.mul||'Multiplier les deux résultats'].concat(suite||[]);L.forEach(function(t,i){bx(160,y,t.length>30?300:250,t);if(i<L.length-1){fl(160,y+34,160,y+58);y+=58}});fl(160,y+34,160,y+58);bx(160,y+58,o.res?170:120,o.res||'Résultat','#fff3cd');return svg(W,y+96,B+F)}
 function etapes(L){return '<div class="prog">'+L.map(function(x){return '• '+x}).join('<br>')+'</div>'}
-function exo(t){var g=EX[t].gens,tries=0;while(tries++<200){var e=null;try{e=pick(g)()}catch(er){e=null}if(e&&e.qs.every(function(q){return q&&(q.type!=='qcm'||q.opts.length>=2)})){e.th=EX[t].nom;e.ti=t;return e}}return null}
+function exo(t){var g=EX[t].gens,tries=0;while(tries++<200){var e=null,k=R(0,g.length-1);if(P4&&!P4(EX,t,k))continue;try{e=g[k]()}catch(er){e=null}if(e&&e.qs.every(function(q){return q&&(q.type!=='qcm'||q.opts.length>=2)})){e.th=EX[t].nom;e.ti=t;return e}}return null}
 
 
 // ===== Modèles inspirés des sujets 2024 =====
@@ -1555,7 +1555,10 @@ document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&
   var d=document.getElementById('udisp');if(d)d.textContent=UQ.ru;document.querySelectorAll('.uch button').forEach(function(x){x.classList.toggle('on',x===b)});try{if(typeof maj==='function')maj()}catch(er){}},true);
 
 // ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
-var PRO=/[?&]serie=pro/.test(location.search),KP=PRO?'pro-':'',SPRO=PRO?' (pro)':'',SPH=PRO?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#6a1b9a;color:#fff;border-radius:999px;padding:3px 10px">série pro</span>':' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#1565c0;color:#fff;border-radius:999px;padding:3px 10px">série générale</span>';
+</script>
+<script src="devoir-4e.js"></script>
+<script>
+var PRO=/[?&]serie=pro/.test(location.search),KP=C4?'c4-':PRO?'pro-':'',SPRO=C4?' (4e)':PRO?' (pro)':'',SPH=C4?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#00796b;color:#fff;border-radius:999px;padding:3px 10px">4e</span>':PRO?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#6a1b9a;color:#fff;border-radius:999px;padding:3px 10px">série pro</span>':' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#1565c0;color:#fff;border-radius:999px;padding:3px 10px">série générale</span>';
 if(PRO){if(typeof THP!=='undefined')TH=THP;if(typeof EXP!=='undefined')EX=EXP}
 
 // ===== saisie au pavé avec touche fraction =====
@@ -1575,17 +1578,17 @@ var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var LS={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var shuf=function(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a};
-var X=null,ACCUEIL=(window.__AU_HOME||'./')+(PRO?'#brevet-pro':'#brevet-gen');
+var X=null,ACCUEIL=(window.__AU_HOME||'./')+(C4?'#devoir-4e':PRO?'#brevet-pro':'#brevet-gen');
 function nw(s){return String(s).split(/(<[^>]*>)/).map(function(p,k){return k%2?p:nw1(p)}).join('')}
 function nw1(s){return s.replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/(\d) h (\d)/g,'$1\u00a0h\u00a0$2').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
 window.addEventListener('jm-eleve',function(){if(!X)menu()});
 function menu(){X=null;document.onkeydown=null;try{JMCALC.hide()}catch(e){}
-  $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🏆 Exercices type brevet'+SPH+'</h1><p class="sub">Comme la 2<sup>e</sup> partie du brevet : des exercices en plusieurs questions, calculatrice autorisée. Les nombres changent à chaque fois.</p><div class="brouil">✏️ <b>Conseil :</b> garde un <b>brouillon</b> et un crayon à côté de toi pendant ces activités. C\'est vraiment conseillé : pose tes calculs, fais des schémas, comme le jour du brevet.</div>'+
+  $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>🏆 '+(C4?'Exercices type devoir commun':'Exercices type brevet')+SPH+'</h1><p class="sub">Comme la 2<sup>e</sup> partie '+(C4?'du devoir commun':'du brevet')+' : des exercices en plusieurs questions, calculatrice autorisée. Les nombres changent à chaque fois.</p><div class="brouil">✏️ <b>Conseil :</b> garde un <b>brouillon</b> et un crayon à côté de toi pendant ces activités. C\'est vraiment conseillé : pose tes calculs, fais des schémas, comme le jour '+(C4?'du devoir commun':'du brevet')+'.</div>'+(C4?D4.bloc():'')+
   '<button class="big" id="sur">🎲 Exercice surprise<small>un thème au hasard</small></button><div class="sec">Choisis un thème</div>'+
-  EX.map(function(t,i){var b=LS.get(KP+'eb-best-'+t.id,null);return '<button class="cyc" data-i="'+i+'"><b>'+t.ic+' '+esc(t.nom)+'</b><small>'+t.gens.length+' types d\'exercices'+(b!=null?' · meilleur : '+b+' %':'')+'</small></button>'}).join('')+
-  '<p class="note">Inspirés des sujets du brevet 2024, 2025 et 2026 (Amérique du Nord et du Sud, Asie, Métropole, Polynésie, Antilles, centres étrangers, Nouvelle-Calédonie).</p>';
-  $('#sur').onclick=function(){lancer(Math.floor(Math.random()*EX.length))};
-  document.querySelectorAll('.cyc').forEach(function(b){b.onclick=function(){lancer(+b.dataset.i)}})}
+  EX.map(function(t,i){if(C4&&!D4.permis(EX,i))return '';var b=LS.get(KP+'eb-best-'+t.id,null);return '<button class="cyc" data-i="'+i+'"><b>'+t.ic+' '+esc(t.nom)+'</b><small>'+(C4?t.gens.filter(function(_,k){return P4(EX,i,k)}).length:t.gens.length)+' types d\'exercices'+(b!=null?' · meilleur : '+b+' %':'')+'</small></button>'}).join('')+
+  (C4?'<p class="note">Exercices limités au programme de 4e, dans l\'esprit du brevet.</p>':'<p class="note">Inspirés des sujets du brevet 2024, 2025 et 2026 (Amérique du Nord et du Sud, Asie, Métropole, Polynésie, Antilles, centres étrangers, Nouvelle-Calédonie).</p>');
+  $('#sur').onclick=function(){var T=EX.map(function(_,i){return i}).filter(function(i){return !C4||D4.permis(EX,i)});if(T.length)lancer(pick(T))};
+  document.querySelectorAll('.cyc').forEach(function(b){b.onclick=function(){lancer(+b.dataset.i)}});if(C4)D4.brancher(menu)}
 function lancer(i){var e=exo(i);e.qs.forEach(function(q){q.q=nw(q.q);q.ex=nw(q.ex);q.a=nw(q.a);if(q.opts){q.opts=q.opts.map(nw);q.a=q.opts[0];q.sh=shuf(q.opts.slice())}q.rep=null;q.ok=null});e.intro=nw(e.intro);
   X={ti:i,e:e,k:0,t0:Date.now()};voir();window.scrollTo(0,0)}
 function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.rep)+(q.unit?(q.unit==='°'?'':' ')+URT(q):'')}
@@ -1610,7 +1613,7 @@ function voir(scroll){var G=X,e=G.e,n=e.qs.length;
 var COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']];
 function fin(quit){var G=X;if(!G)return;X=null;document.onkeydown=null;try{JMCALC.hide()}catch(e){}var e=G.e,L=e.qs.filter(function(q){return q.ok!=null});var ok=L.filter(function(q){return q.ok}).length,n=L.length,pct=n?Math.round(100*ok/n):0;
   var comp=COMPL.filter(function(x){return pct>=x[0]})[0];if(quit&&n<e.qs.length)comp=[0,'Non évalué','#9e9e9e'];
-  if(n>0&&window.JeuxScores)try{window.JeuxScores.envoyerScore('Exercice brevet - '+EX[G.ti].nom+SPRO,ok,(Date.now()-G.t0)/1000,{bonnes:ok,questions:n,reussite:pct,niveau:'',abandon:quit?1:0})}catch(er){}
+  if(n>0&&window.JeuxScores)try{window.JeuxScores.envoyerScore((C4?'Exercice devoir commun - ':'Exercice brevet - ')+EX[G.ti].nom+SPRO,ok,(Date.now()-G.t0)/1000,{bonnes:ok,questions:n,reussite:pct,niveau:'',abandon:quit?1:0})}catch(er){}
   if(!quit){var key=KP+'eb-best-'+EX[G.ti].id;if(pct>LS.get(key,-1))LS.set(key,pct)}
   $('#app').innerHTML='<div class="res"><h2>'+(quit?'Exercice arrêté':'Exercice terminé !')+'</h2><div class="sub">'+esc(EX[G.ti].nom)+' · '+esc(e.titre)+'</div><div class="score">'+ok+' / '+n+'</div>'+
    '<div class="comp"><span class="dot" style="background:'+comp[2]+'"></span><div><b>'+comp[1]+'</b><br><small>'+pct+' % de réussite · '+Math.max(1,Math.round((Date.now()-G.t0)/60000))+' min</small></div></div>'+
@@ -1622,7 +1625,7 @@ function fin(quit){var G=X;if(!G)return;X=null;document.onkeydown=null;try{JMCAL
 var MENU_HTML=null;(function(){var _m=menu;menu=function(){_m.apply(this,arguments);try{MENU_HTML=document.getElementById('app').innerHTML}catch(e){}}})();
 function restoreRec(){var S=window.JeuxScores,H=S&&S.historique&&S.historique();if(!H)return false;var up=false;
  function put(k,t,i){if(t&&t[i]>=0&&t[i]>LS.get(k,-1)){LS.set(k,t[i]);up=true}}
- EX.forEach(function(x){put(KP+'eb-best-'+x.id,H['Exercice brevet - '+x.nom+SPRO],2)});
+ EX.forEach(function(x){put(KP+'eb-best-'+x.id,H[(C4?'Exercice devoir commun - ':'Exercice brevet - ')+x.nom+SPRO],2)});
  return up}
 try{restoreRec()}catch(e){}
 window.addEventListener('jm-historique',function(){try{if(restoreRec()&&MENU_HTML!==null&&document.getElementById('app').innerHTML===MENU_HTML)menu()}catch(e){}});
