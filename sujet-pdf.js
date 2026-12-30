@@ -202,7 +202,7 @@
     return '<div class="li"><div class="no">' + n + '.</div><div class="tx">' + q.q + j + (q.fig ? '<div class="fg ct">' + figure(q.fig, 300) + '</div>' : '') + (q.opts ? '<div class="sj">Aucune justification n\'est demandée.</div>' : '') + choix(q) + '</div></div>';
   }
   function cadreEx(e, n, pts, de, a, max) { // questions de..a (exercice trop long : coupé entre deux questions)
-    var h = de ? '' : (e.fig ? (txt(e.intro).length > 60 && !/<svg|<table|class="progs"/.test(e.intro) ? duo(e.intro.replace('ci-dessous', 'ci-contre'), e.fig, max) : e.intro + '<div class="fg ct">' + figure(e.fig, max) + '</div>') : e.intro);
+    var h = de ? '' : (e.fig ? ((txt(e.intro).length > 60 || / ill"/.test(e.fig)) && !/<svg|<table|class="progs"/.test(e.intro) ? duo(e.intro.replace('ci-dessous', 'ci-contre'), e.fig, max) : e.intro + '<div class="fg ct">' + figure(e.fig, max) + '</div>') : e.intro);
     for (var i = de; i < a; i++) h += ligneQ(e.qs[i], i + 1);
     return '<div class="bx"><div class="tq te"><span>Exercice ' + n + (de ? ' (suite)</span>' : '</span><span>' + virg(pts) + ' points</span>') + '</div><div class="cp">' + h + '</div></div>';
   }
@@ -350,7 +350,7 @@
     }); return m;
   }
   function chemin(d) { // → opérateurs PDF (courbes de Bézier)
-    var T = d.match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+\.?)(?:e-?\d+)?/g) || [], i = 0, c = '', x = 0, y = 0, x0 = 0, y0 = 0, o = [];
+    var T = d.match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+\.?)(?:e-?\d+)?/g) || [], i = 0, c = '', x = 0, y = 0, x0 = 0, y0 = 0, o = [], av = '', qx = 0, qy = 0;
     var N = function () { return +T[i++]; };
     while (i < T.length) {
       if (/[a-zA-Z]/.test(T[i])) c = T[i++];
@@ -361,9 +361,10 @@
       else if (C === 'H') { x = dx + N(); o.push(nb(x) + ' ' + nb(y) + ' l'); }
       else if (C === 'V') { y = dy + N(); o.push(nb(x) + ' ' + nb(y) + ' l'); }
       else if (C === 'C') { a = [N(), N(), N(), N(), N(), N()]; o.push([dx + a[0], dy + a[1], dx + a[2], dy + a[3], dx + a[4], dy + a[5]].map(nb).join(' ') + ' c'); x = dx + a[4]; y = dy + a[5]; }
-      else if (C === 'Q') { a = dx + N(); b = dy + N(); e = dx + N(); f = dy + N(); o.push([x + 2 / 3 * (a - x), y + 2 / 3 * (b - y), e + 2 / 3 * (a - e), f + 2 / 3 * (b - f), e, f].map(nb).join(' ') + ' c'); x = e; y = f; }
+      else if (C === 'Q' || C === 'T') { if (C === 'T') { a = /[QT]/.test(av) ? 2 * x - qx : x; b = /[QT]/.test(av) ? 2 * y - qy : y; } else { a = dx + N(); b = dy + N(); } qx = a; qy = b; e = dx + N(); f = dy + N(); o.push([x + 2 / 3 * (a - x), y + 2 / 3 * (b - y), e + 2 / 3 * (a - e), f + 2 / 3 * (b - f), e, f].map(nb).join(' ') + ' c'); x = e; y = f; }
       else if (C === 'A') { a = [N(), N(), N(), N(), N()]; e = dx + N(); f = dy + N(); arc(o, x, y, a[0], a[1], a[2], a[3], a[4], e, f); x = e; y = f; }
       else throw new Error('tracé non prévu : ' + c);
+      av = C;
     }
     return o.join(' ');
   }
