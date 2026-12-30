@@ -1632,7 +1632,7 @@ window.addEventListener('jm-historique',function(){try{if(restoreRec()&&MENU_HTM
 menu();
 
 </script>
-<script>/* sujet à imprimer : sujet-pdf.js, seulement avec ?pdf=1 */if(/[?&]pdf=1/.test(location.search))document.write('<script src="sujet-pdf-polices.js"><\/script><script src="sujet-pdf.js"><\/script>')</script>
+<script>/* sujet à imprimer : sujet-pdf.js, seulement avec ?pdf=1 */if(/[?&]pdf=1/.test(location.search)){document.getElementById('app').innerHTML='<p class="sub">Chargement…</p>';document.write('<script src="sujet-pdf-polices.js"><\/script><script src="sujet-pdf.js"><\/script>')}</script>
 <!--VX--><style>.vx{font-family:"Times New Roman",Times,"Nimbus Roman",serif;font-style:italic;font-size:1.15em;line-height:1;padding:0 .03em}</style>
 <script>(function(){var RX=/(^|[^A-Za-zÀ-ÿ'’_])x(?![A-Za-zÀ-ÿ'’_])/,RG=/(^|[^A-Za-zÀ-ÿ'’_])x(?![A-Za-zÀ-ÿ'’_])/g,SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,TITLE:1,OPTION:1},NS='http://www.w3.org/2000/svg';
 function ok(n){for(var p=n.parentNode;p&&p.nodeType===1;p=p.parentNode){if(SKIP[p.tagName]||p.isContentEditable||(p.classList&&(p.classList.contains('vx')||p.classList.contains('novx'))))return false}return true}

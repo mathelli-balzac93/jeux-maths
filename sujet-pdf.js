@@ -10,6 +10,7 @@
   'use strict';
   var POL = window.SPDF_POLICES, PW = 794, PH = 1123, PT = 72 / 96; // page A4 en pixels CSS
   var S = LS.get(KP + 'spdf', null) || { quoi: 'tout', ab: false, cor: 'fin' }; // réglages
+  S.ab = false; // un seul sujet
   var ETAT = null; // { num, p1:[clés], p2:[clés], V:[{p1,p2}] }
   var FICH = [], TOUR = 0;
 
@@ -443,12 +444,11 @@
     ETAT = null; TOUR++;
     $('#app').innerHTML = '<button class="back" id="bk">← Retour</button><h1>📄 Sujet en PDF' + SPH + '</h1><p class="sub">Un sujet type brevet prêt à imprimer, avec son corrigé. Les questions et les nombres changent à chaque fois.</p>' +
       '<div class="sec">Contenu</div>' + puces('c1', [['tout', 'Sujet complet'], ['p1', 'Automatismes'], ['p2', 'Problèmes']], S.quoi) +
-      '<div class="sec">Sujets</div>' + puces('c2', [['false', 'Un seul sujet'], ['true', 'Sujets A et B']], S.ab) +
       '<div class="sec">Corrigé</div>' + puces('c3', [['fin', 'À la fin du PDF'], ['part', 'Dans un autre PDF'], ['non', 'Sans corrigé']], S.cor) +
       '<button class="big" id="go" style="margin-top:22px">Créer le sujet<small>Tu pourras changer un exercice avant de l\'enregistrer</small></button>' +
-      '<p class="note">Sujet complet : automatismes (6 points, 20 min, sans calculatrice) et 4 exercices (14 points, 1 h 40). Sujets A et B : mêmes types d\'exercices, nombres différents.</p>';
+      '<p class="note">Sujet complet : automatismes (6 points, 20 min, sans calculatrice) et 4 exercices (14 points, 1 h 40).</p>';
     $('#bk').onclick = function () { location.href = ACCUEIL; };
-    brancherPuces('c1', function (v) { S.quoi = v; }); brancherPuces('c2', function (v) { S.ab = v === 'true'; }); brancherPuces('c3', function (v) { S.cor = v; });
+    brancherPuces('c1', function (v) { S.quoi = v; }); brancherPuces('c3', function (v) { S.cor = v; });
     $('#go').onclick = function () { tirer(); window.scrollTo(0, 0); apercu(); };
   }
   function apercu(garder) {
