@@ -73,7 +73,7 @@
       return p.replace(/(\d)([abnty])(?![A-Za-zÀ-ÿ0-9])/g, function (_, d, l) { return d + I(l); })
         .replace(/(^|[^A-Za-zÀ-ÿ'’])([fgV])(?=\([^)]{1,4}\)|\s(?:définie|par|modélise|donne)|\s?[.?])/g, function (_, d, l, pos, tout) { return /\ben$/.test(tout.slice(0, pos)) ? _ : d + I(l); })
         .replace(/(V\()t(?=\))/g, function (_, d) { return d + I('t'); }).replace(/^([dvt])$|(^|\s)([v])(?=\s=)/g, function (_, l, d, m) { return (d || '') + I(l || m); })
-        .replace(/(^|[\s(×+−])([nky])(?=$|[\s,.)²?])|(^|[\s×+−])(t)(?=$|[\s,.)²?])/g, function (_, d, l, e, m, pos, tout) { return l === 'y' && /^\s?y[\s\u00a0-]a(?:ura)?\b/.test(tout.slice(pos)) ? _ : (d || e || '') + I(l || m); })
+        .replace(/(^|[\s(×+−])([nky])(?=$|[\s,.)²?])|(^|[\s×+−])(t)(?=$|[\s,.)²?])/g, function (_, d, l, e, m, pos, tout) { return (l === 'y' && /^\s?y[\s\u00a0-]a(?:ura)?\b/.test(tout.slice(pos))) || (m && /^\s/.test(e) && /\d$/.test(tout.slice(0, pos))) ? _ : (d || e || '') + I(l || m); })
         .replace(/(pour |vaut |et |^)([ab])(?=\u00a0=|\s\?|$)/g, function (_, d, l) { return p === 'b' ? _ : d + I(l); });
     }).join('');
   }
