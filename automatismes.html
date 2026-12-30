@@ -337,7 +337,7 @@ var TH=[
  function(){ // relatifs décimaux
   var x=-R(11,89)/10,y=R(11,89)/10;if(Math.random()<.5){var t=x;x=-y;y=-t}var op=pick(['+','−']);var v=op==='+'?x+y:x-y;
   return NUM({q:'Calculer '+fmt(x)+' '+op+' '+sgn(y)+'.',val:rnd(v),
-   ex:(op==='−'?'Soustraire un nombre, c\'est ajouter son opposé : '+fmt(x)+' − '+sgn(y)+' = '+fmt(x)+' + '+sgn(-y)+'.<br>':'')+'<b>Méthode :</b> deux nombres de signes contraires : on soustrait les distances à zéro et on garde le signe de celui qui en a la plus grande.<br>Résultat : '+fmt(rnd(v))})},
+   ex:(op==='−'?'Soustraire un nombre, c\'est ajouter son opposé : '+fmt(x)+' − '+sgn(y)+' = '+fmt(x)+' + '+sgn(-y)+'.<br>':'')+'<b>Méthode :</b> '+(op==='−'?'deux nombres de même signe : on additionne les distances à zéro et on garde ce signe.':'deux nombres de signes contraires : on soustrait les distances à zéro et on garde le signe de celui qui en a la plus grande.')+'<br>Résultat : '+fmt(rnd(v))})},
  function(){ // décimal -> fraction
   var c=pick([[0.75,3,4],[0.25,1,4],[0.5,1,2],[0.2,1,5],[0.4,2,5],[0.6,3,5],[0.8,4,5],[1.5,3,2],[0.125,1,8],[2.5,5,2],[1.25,5,4],[0.3,3,10],[0.05,1,20]]);
   var dec=String(c[0]).split('.')[1].length,p=Math.pow(10,dec);
