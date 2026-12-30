@@ -585,7 +585,7 @@ GAMES.push({id:'4e-pyramides',niv:'4e',chap:'Ch05 Pyramide, cône, repérage',di
  themes:{compte:'Faces, arêtes, sommets',voc:'Vocabulaire',rep:'Repérage dans le pavé'},
  gen(t){
   if(t==='compte'){const n=pick([3,4,5,6,8]),w=pick(['faces','arêtes','sommets']),v={faces:n+1,arêtes:2*n,sommets:n+1}[w];
-    return{fig:pyrFig(n),figEnd:1,txt:1,e:`Combien de ${w} a cette pyramide à base ${BASE[n]} ?`,ans:N(v),ds:[N(n),N(v+1),N(w==='arêtes'?n+1:2*n),N(3*n)],fix:[{faces:`${n} faces latérales + 1 base = ${n+1}`,arêtes:`${n} arêtes de la base + ${n} arêtes latérales = ${2*n}`,sommets:`${n} sommets de la base + le sommet principal = ${n+1}`}[w]],sep:''}}
+    return{fig:pyrFig(n),figEnd:1,txt:1,e:`Combien ${w==='arêtes'?'d\'':'de '}${w} a cette pyramide à base ${BASE[n]} ?`,ans:N(v),ds:[N(n),N(v+1),N(w==='arêtes'?n+1:2*n),N(3*n)],fix:[{faces:`${n} faces latérales + 1 base = ${n+1}`,arêtes:`${n} arêtes de la base + ${n} arêtes latérales = ${2*n}`,sommets:`${n} sommets de la base + le sommet principal = ${n+1}`}[w]],sep:''}}
   if(t==='voc'){const it=pick([['La base d\'un cône de révolution est…','un disque',['un cercle','un triangle','un carré']],['Les faces latérales d\'une pyramide sont des…','triangles',['rectangles','carrés','disques']],['Dans une pyramide régulière, la base est…','un polygone régulier',['toujours un carré','un disque','un triangle rectangle']],['La hauteur d\'une pyramide est…','perpendiculaire à la base',['parallèle à la base','une arête latérale','toujours égale au côté de la base']],['Un cône de révolution est obtenu en faisant tourner…','un triangle rectangle autour d\'un côté de l\'angle droit',['un rectangle autour d\'un côté','un demi-disque autour de son diamètre','un triangle quelconque']]]);
     return{txt:1,e:it[0],ans:T(it[1]),ds:it[2].map(T),fix:[it[0].replace('…',' '+it[1]+'.')],sep:''}}
   const L=R(2,5),l=R(1,3),h=R(1,3),pt=[pick([0,L]),pick([0,l]),pick([0,h])];if(pt.every(v=>v===0))pt[0]=L;const nm=pick(['A','B','M','S']);const c=a=>`(${a.join(' ; ')})`;
@@ -1112,7 +1112,7 @@ GAMES.push({id:'3e-stats',niv:'3e',chap:'Ch05 Statistiques',dir:'3e/Séquences 2
     const m=rnd(s/tot,2);return{e:`Valeurs ${v[0]} ; ${v[1]} ; ${v[2]} d'effectifs ${e[0]} ; ${e[1]} ; ${e[2]}. Moyenne ?`,txt:1,ans:N(m),ds:[N(v[1]),N(rnd(sum(v)/3+.5,2)),N(rnd(s/3,2))].filter(x=>x.k!==N(m).k),
       fix:[`(${v[0]} × ${e[0]} + ${v[1]} × ${e[1]} + ${v[2]} × ${e[2]}) ÷ ${tot}`,`${s} ÷ ${tot}`,nf(m)],sep:' = '}}
   const tot=pick([20,25,40,50,200]);const k=R(1,tot/2);const f=rnd(k/tot*100,2);
-  return{e:`${k} élèves sur ${tot} font du foot. Fréquence ?`,txt:1,ans:Nu(f,'%'),ds:[Nu(k,'%'),Nu(rnd(tot/k,2),'%'),Nu(rnd(100-f,2),'%')].filter(x=>x.k!==Nu(f,'%').k),fix:[`${k} ÷ ${tot} = ${nf(rnd(k/tot,4))}`,`${nf(f)} %`],sep:' = '}
+  return{e:`${k} élève${k>1?'s':''} sur ${tot} ${k>1?'font':'fait'} du foot. Fréquence ?`,txt:1,ans:Nu(f,'%'),ds:[Nu(k,'%'),Nu(rnd(tot/k,2),'%'),Nu(rnd(100-f,2),'%')].filter(x=>x.k!==Nu(f,'%').k),fix:[`${k} ÷ ${tot} = ${nf(rnd(k/tot,4))}`,`${nf(f)} %`],sep:' = '}
  }});
 
 // 3e Ch06 Thalès
@@ -1137,7 +1137,7 @@ GAMES.push({id:'3e-thales',niv:'3e',chap:'Ch06 Théorème de Thalès',dir:'3e/S�
     return{fig:thFig({AM:nf(AM),AB:nf(AB),AN:nf(AN),AC:nf(AC)}),figEnd:1,e:'Les droites (MN) et (BC) sont-elles parallèles ?',txt:1,n:2,ans:T(ok?'Oui, parallèles':'Non, pas parallèles'),ds:[T(ok?'Non, pas parallèles':'Oui, parallèles')],
       fix:[`AM/AB = ${irr(AM,AB)}`,`AN/AC = ${irr(AN,AC)}`,ok?'égaux : parallèles (réciproque)':'différents : pas parallèles (contraposée)'],sep:' ; '}}
   const k=pick([2,3,.5,4,1.5]);const g=pick(['aire','volume','longueur']);const v0=pick([6,8,12,20,24,36]);const p=g==='aire'?2:g==='volume'?3:1;const v=rnd(v0*Math.pow(k,p),3);const u=g==='aire'?'cm²':g==='volume'?'cm³':'cm';
-  return{e:`Une figure de ${g} ${v0} ${u} est ${k>1?'agrandie':'réduite'} de rapport ${nf(k)}. Nouvelle ${g} ?`,txt:1,ans:Nu(v,u),ds:[Nu(rnd(v0*k,3),u),Nu(rnd(v0*Math.pow(k,p===3?2:3),3),u),Nu(rnd(v0+k,3),u)].filter(x=>x.k!==Nu(v,u).k),
+  return{e:`Une figure ${g==='aire'?'d\'':'de '}${g} ${v0} ${u} est ${k>1?'agrandie':'réduite'} de rapport ${nf(k)}. Nouvelle ${g} ?`,txt:1,ans:Nu(v,u),ds:[Nu(rnd(v0*k,3),u),Nu(rnd(v0*Math.pow(k,p===3?2:3),3),u),Nu(rnd(v0+k,3),u)].filter(x=>x.k!==Nu(v,u).k),
    fix:[`${g} × ${nf(k)}${p>1?sup(p):''}`,`${v0} × ${nf(rnd(Math.pow(k,p),3))} = ${nf(v)} ${u}`],sep:' : '}
  }});
 
@@ -1255,7 +1255,7 @@ GAMES.push({id:'3e-proba',niv:'3e',chap:'Ch12 Probabilités',dir:'3e/Séquences 
   if(t==='de'){const E=pick([['un nombre pair',[2,4,6]],['un nombre impair',[1,3,5]],['un multiple de 3',[3,6]],['un nombre premier',[2,3,5]],['un 6',[6]],['un nombre supérieur ou égal à 5',[5,6]],['un nombre inférieur à 3',[1,2]],['un 7',[]],['un nombre inférieur ou égal à 6',[1,2,3,4,5,6]]]);
     const k=E[1].length;const ans=k===0?N(0):k===6?N(1):Q(F(k,6));return{e:`Dé à 6 faces : P(${E[0]}) ?`,txt:1,ans,ds:[Q(F(Math.max(1,k+1)%7||1,6)),N(k),Q(F(1,k+1))].filter(o=>o.k!==ans.k),fix:[k?`issues favorables : ${E[1].join(' ; ')}`:'aucune issue favorable',k===0?'0':k===6?'1':`${k}/6`],sep:' → '}}
   if(t==='urne'){const r=R(1,8),b=R(1,8),v=R(1,6),T0=r+b+v;const c=pick([['rouge',r],['bleue',b],['verte',v]]);
-    return{e:`Urne : ${r} rouges, ${b} bleues, ${v} vertes. P(${c[0]}) ?`,txt:1,ans:Q(F(c[1],T0)),ds:[Q(F(c[1],T0-c[1])),Q(F(1,3)),Q(F(T0-c[1],T0))].filter(o=>o.k!==Q(F(c[1],T0)).k),fix:[`${c[1]} boules ${c[0]}s sur ${T0}`,`${c[1]}/${T0}`],sep:' : '}}
+    return{e:`Urne : ${r} rouge${r>1?'s':''}, ${b} bleue${b>1?'s':''}, ${v} verte${v>1?'s':''}. P(${c[0]}) ?`,txt:1,ans:Q(F(c[1],T0)),ds:[Q(F(c[1],T0-c[1])),Q(F(1,3)),Q(F(T0-c[1],T0))].filter(o=>o.k!==Q(F(c[1],T0)).k),fix:[`${c[1]} boule${c[1]>1?'s':''} ${c[0]}${c[1]>1?'s':''} sur ${T0}`,`${c[1]}/${T0}`],sep:' : '}}
   if(t==='contr'){const p=pick([.1,.15,.2,.25,.3,.35,.4,.45,.6,.7,.75,.8,.9]);const v=rnd(1-p,2);return{e:`P(A) = ${nf(p)}. P(non A) ?`,txt:1,ans:N(v),ds:[N(p),N(rnd(1+p,2)),N(rnd(p/2,3))].filter(o=>o.k!==N(v).k),fix:[`1 − ${nf(p)} = ${nf(v)}`],sep:''}}
   if(Math.random()<.4){const E=pick([['deux piles',1],['deux faces',1],['une pile et une face',2],['au moins une pile',3]]);return{e:`Deux pièces : P(${E[0]}) ?`,txt:1,ans:Q(F(E[1],4)),ds:[Q(F(1,3)),Q(F(E[1],2)),Q(F(4-E[1]||1,4))].filter(o=>o.k!==Q(F(E[1],4)).k),fix:['issues : PP ; PF ; FP ; FF',`${E[1]}/4`],sep:' → '}}
   const s=R(2,12);const k=6-Math.abs(7-s);return{e:`Deux dés : P(somme ${s}) ?`,txt:1,ans:Q(F(k,36)),ds:[Q(F(1,11)),Q(F(k,12)),Q(F(s,36))].filter(o=>o.k!==Q(F(k,36)).k),fix:[`${k} case${k>1?'s':''} sur 36 dans le tableau`,`${k}/36`],sep:' → '}
@@ -1703,7 +1703,7 @@ GAMES.push({id:'6e-frac1',niv:'6e',chap:'Ch09 Fractions (1)',dir:'6e/Séquences 
   if(t==='dro'){const d=pick([2,3,4,5,6]),U=Math.ceil(10/d)>3?3:2,k=R(1,U*d-1);if(k%d===0)throw Error('r');const W=40+U*d*22;let s=ln([15,50],[W-10,50],'#222',2)+`<path d="M${W-10},45 L${W-2},50 L${W-10},55Z" fill="#222"/>`;
    for(let i=0;i<=U*d;i++){const x=20+i*22,big=i%d===0;s+=ln([x,big?40:44],[x,big?60:56],'#222',big?2:1.2);if(big)s+=`<text x="${x}" y="78" text-anchor="middle" font-size="15">${i/d}</text>`}
    s+=`<circle cx="${20+k*22}" cy="50" r="5" fill="#d32f2f"/><text x="${20+k*22}" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#d32f2f">A</text>`;
-   return{fig:SV(W,90,s),e:'Abscisse du point A ?',txt:1,ans:Fo(k,d),ds:[Fo(k,d+1),Fo(k+1,d),Fo(d,k),Fo(k-1,d)].filter(o=>o.k!=='f0/'+d),fix:[`Chaque unité est partagée en ${d} ; A est à ${k} graduations de 0 : ${k}/${d}`],sep:''}}
+   return{fig:SV(W,90,s),e:'Abscisse du point A ?',txt:1,ans:Fo(k,d),ds:[Fo(k,d+1),Fo(k+1,d),Fo(d,k),Fo(k-1,d)].filter(o=>o.k!=='f0/'+d),fix:[`Chaque unité est partagée en ${d} ; A est à ${k} graduation${k>1?'s':''} de 0 : ${k}/${d}`],sep:''}}
   const [n,d]=pick([[1,2],[1,3],[2,3],[1,4],[3,4],[2,5],[3,5],[5,6],[3,7]]),m=R(2,6),k=R(0,1);
   if(k===0)return{e:`${frs(n,d)} = ${frs('?',d*m)}`,txt:1,ans:N(n*m),ds:[N(n+m),N(n*m+1),N(d*m-n),N(n*(m+1))],fix:[`${d} × ${m} = ${d*m}, donc ${n} × ${m} = ${n*m}`],sep:''};
   return{e:`${frs(n*m,d*m)} = ?`,txt:1,ans:Fo(n,d),ds:[Fo(n+1,d),Fo(n,d+1),Fo(d,n),Fo(n*m-1,d*m)],fix:[`On divise en haut et en bas par ${m} : ${n}/${d}`],sep:''}
@@ -1982,7 +1982,7 @@ GAMES.push({id:'6e-pourc',niv:'6e',chap:'Ch20 Pourcentages et échelles',dir:'6e
   if(t==='sens'){const c=pick([['50 %','la moitié'],['25 %','le quart'],['75 %','les trois quarts'],['10 %','le dixième'],['100 %','le tout'],['20 %','le cinquième']]);return{e:`${c[0]} d'une quantité, c'est…`,txt:1,ans:T(c[1]),ds:['la moitié','le quart','les trois quarts','le dixième','le tout','le cinquième'].filter(x=>x!==c[1]).slice(0,4).map(T),fix:[`${c[0]} = ${c[1]}`],sep:''}}
   if(t==='ment'){const [p,d]=pick([[10,10],[50,2],[25,4],[20,5],[75,0],[1,100]]);let q=R(2,30)*(d||4)*(p===1?1:1);if(p===1)q=R(1,9)*100;const v=p===75?q*3/4:q/d;return{e:`${p} % de ${q} = ?`,txt:1,ans:N(v),ds:[q-v,v*2,q/10===v?q/2:q/10,v+p].filter(x=>x!==v).map(x=>N(rnd(x,2))),fix:[p===75?`${q} ÷ 4 × 3 = ${nf(v)}`:`${q} ÷ ${d} = ${nf(v)}`],sep:''}}
   if(t==='sold'){const [p,d]=pick([[50,2],[25,4],[10,10],[20,5]]),P=R(2,30)*d*(d===10?1:1),r=P/d,v=P-r;return{e:`Article à ${P} € soldé à − ${p} %. Nouveau prix ?`,txt:1,ans:Nu(v,'€'),ds:[r,P-p,v-r,P+r].filter(x=>x!==v&&x>0).map(x=>Nu(x,'€')),fix:[`Réduction : ${P} ÷ ${d} = ${r} € ; ${P} − ${r} = ${v} €`],sep:''}}
-  if(t==='prop'){const d=pick([2,4,5,10,20,25,50]),n=R(1,d-1),v=n*100/d;return{e:`${n} élèves sur ${d}, cela fait :`,txt:1,ans:O(v+' %','p'+v),ds:[n,100-v,v/2,n*10].filter(x=>x!==v&&x>0&&x<=100).map(x=>O(x+' %','p'+x)),fix:[`${n}/${d} = ${v}/100 = ${v} %`],sep:''}}
+  if(t==='prop'){const d=pick([2,4,5,10,20,25,50]),n=R(1,d-1),v=n*100/d;return{e:`${n} élève${n>1?'s':''} sur ${d}, cela fait :`,txt:1,ans:O(v+' %','p'+v),ds:[n,100-v,v/2,n*10].filter(x=>x!==v&&x>0&&x<=100).map(x=>O(x+' %','p'+x)),fix:[`${n}/${d} = ${v}/100 = ${v} %`],sep:''}}
   const e=pick([100,200,500,1000]),k=R(0,1);
   if(k===0){const p=R(2,15)/(e>=500?2:1),r=p*e;return{e:`Échelle 1/${nf(e)} : ${nf(p)} cm sur le plan. Longueur réelle ?`,txt:1,ans:Nu(rnd(r/100,2),'m'),ds:[r/1000,r/10,r/10000,r/100+1].map(x=>Nu(rnd(x,3),'m')),fix:[`${nf(p)} × ${nf(e)} = ${nf(r)} cm = ${nf(rnd(r/100,2))} m`],sep:''}}
   const m=R(2,20),L=m*100/e;return{e:`Échelle 1/${nf(e)} : un mur de ${m} m. Longueur sur le plan ?`,txt:1,ans:Nu(rnd(L,3),'cm'),ds:[L*10,L/10,m*e,L*100].map(x=>Nu(rnd(x,3),'cm')),fix:[`${m} m = ${m*100} cm ; ${m*100} ÷ ${nf(e)} = ${nf(rnd(L,3))} cm`],sep:''}
@@ -2003,11 +2003,11 @@ GAMES.push({id:'6e-proba',niv:'6e',chap:'Ch21 Probabilités',dir:'6e/Séquences 
   if(t==='voc'){const c=pick([['obtenir 7 avec un dé à 6 faces','impossible'],['obtenir un nombre entre 1 et 6 avec un dé','certain'],['obtenir « pile » avec une pièce','une chance sur deux'],['tirer une boule rouge dans un sac de boules rouges','certain'],['tirer une boule verte dans un sac de boules bleues','impossible'],['obtenir un nombre pair avec un dé','une chance sur deux']]);
    return{e:`« ${c[0]} » est un événement…`,txt:1,ans:T(c[1]),ds:['impossible','certain','une chance sur deux','très probable'].filter(x=>x!==c[1]).map(T),fix:[c[1]],sep:''}}
   if(t==='de'){const c=pick([['obtenir 5',1],['obtenir un nombre pair',3],['obtenir un nombre impair',3],['obtenir un multiple de 3',2],['obtenir un nombre inférieur à 3',2],['obtenir au moins 5',2],['obtenir un nombre premier',3],['obtenir 1, 2, 3 ou 4',4]]);
-   return{e:`Dé équilibré à 6 faces : probabilité de ${c[0]} ?`,txt:1,ans:Fs(c[1],6),ds:[Fo(c[1],5),Fo(6,c[1]),Fs(c[1]+1,6),Fs(Math.max(1,c[1]-1),6)].filter(o=>o.k!==Fs(c[1],6).k),fix:[`${c[1]} issue${c[1]>1?'s':''} favorable${c[1]>1?'s':''} sur 6`],sep:''}}
+   return{e:`Dé équilibré à 6 faces : probabilité d'${c[0]} ?`,txt:1,ans:Fs(c[1],6),ds:[Fo(c[1],5),Fo(6,c[1]),Fs(c[1]+1,6),Fs(Math.max(1,c[1]-1),6)].filter(o=>o.k!==Fs(c[1],6).k),fix:[`${c[1]} issue${c[1]>1?'s':''} favorable${c[1]>1?'s':''} sur 6`],sep:''}}
   if(t==='roue'){const n=pick([4,5,6,8,10]),k=R(1,n-1),cols=shuf(Array(n).fill(0).map((_,i)=>i<k?'#ef5350':pick(['#fdd835','#42a5f5','#66bb6a'])));let s='';const cx=70,cy=70,r=58;
    cols.forEach((c,i)=>{const a1=-Math.PI/2+2*Math.PI*i/n,a2=-Math.PI/2+2*Math.PI*(i+1)/n;s+=`<path d="M${cx},${cy} L${cx+r*Math.cos(a1)},${cy+r*Math.sin(a1)} A${r},${r} 0 0 1 ${cx+r*Math.cos(a2)},${cy+r*Math.sin(a2)} Z" fill="${c}" stroke="#1e3a5f" stroke-width="2"/>`});
    return{fig:SV(140,140,s),e:'Probabilité de tomber sur le rouge ?',txt:1,ans:Fs(k,n),ds:[Fo(k,n-k),Fo(n,k),Fs(n-k,n),Fo(1,k)].filter(o=>o.k!==Fs(k,n).k),fix:[`${k} secteur${k>1?'s':''} rouge${k>1?'s':''} sur ${n}`],sep:''}}
-  if(t==='urne'){const a=R(1,8),b=R(1,8),c=R(1,5),tot=a+b+c;return{e:`Urne : ${a} rouges, ${b} bleues, ${c} vertes. P(bleue) ?`,txt:1,ans:Fs(b,tot),ds:[Fo(b,a+c),Fo(1,3),Fs(a,tot),Fo(b,10)].filter(o=>o.k!==Fs(b,tot).k),fix:[`${b} bleues sur ${tot} boules`],sep:''}}
+  if(t==='urne'){const a=R(1,8),b=R(1,8),c=R(1,5),tot=a+b+c;return{e:`Urne : ${a} rouge${a>1?'s':''}, ${b} bleue${b>1?'s':''}, ${c} verte${c>1?'s':''}. P(bleue) ?`,txt:1,ans:Fs(b,tot),ds:[Fo(b,a+c),Fo(1,3),Fs(a,tot),Fo(b,10)].filter(o=>o.k!==Fs(b,tot).k),fix:[`${b} bleue${b>1?'s':''} sur ${tot} boules`],sep:''}}
   const n=pick([20,50,100,200,500]),k=R(1,n-1),f=rnd(k/n,4);return{e:`On lance ${n} fois une pièce : ${k} fois « pile ». Fréquence de « pile » ?`,txt:1,ans:N(f,4),ds:[rnd((n-k)/n,4),k,rnd(n/k,2),0.5].filter(x=>x!==f).map(x=>N(x,4)),fix:[`${k} ÷ ${n} = ${nf(f,4)}`],sep:''}
  }});
 
