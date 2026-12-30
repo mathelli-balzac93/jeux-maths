@@ -147,7 +147,7 @@
   }
 
   // ================= 3. Composition des pages =================
-  var CSS = '.pg{position:relative;width:794px;height:1123px;background:#fff;color:#111;font:17.4px/1.4 "MEM Texte",Utopia,serif;overflow:hidden;text-align:left;font-kerning:none;font-variant-ligatures:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}' +
+  var CSS = '#app>.tu-aide{display:block;margin:20px auto}.pg{position:relative;width:794px;height:1123px;background:#fff;color:#111;font:17.4px/1.4 "MEM Texte",Utopia,serif;overflow:hidden;text-align:left;font-kerning:none;font-variant-ligatures:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}' +
     '.pg *{box-sizing:border-box;box-shadow:none!important}.pg b,.pg strong,.pg th{font-weight:700}' +
     '.pg .z{position:absolute;left:45px;right:45px;top:62px;bottom:58px}.pg .z>div{margin-bottom:14px}.pg .z.sr>div{margin-bottom:7px}' +
     '.pg .ht,.pg .bs{position:absolute;left:45px;right:45px;display:flex;justify-content:space-between;font-size:14px;color:#111}.pg .ht{top:30px}.pg .bs{bottom:26px}' +
@@ -518,7 +518,7 @@
       '<div class="sec">Corrigé</div>' + puces('c3', [['part', 'Dans un autre PDF'], ['fin', 'À la fin du sujet']], S.cor) +
       '<details id="sth"><summary class="spsum"></summary><p class="sub">Touche les thèmes que tu n\'as pas encore vus en classe : ils ne seront pas dans le sujet.</p><div class="chips" id="cth">' + Object.keys(NOT).map(function (k) { return '<button data-k="' + k + '"></button>'; }).join('') + '</div></details><div class="spmsg" id="trop" role="status"></div>' +
       '<button class="big" id="go" style="margin-top:22px">Créer le sujet<small>Tu pourras changer un exercice avant de l\'enregistrer</small></button>' +
-      '<p class="note">Sujet complet : automatismes (6 points, 20 min, sans calculatrice) et 4 exercices (14 points, 1 h 40).</p>';
+      '<p class="note">Sujet complet : automatismes (6 points, 20 min, sans calculatrice) et 4 exercices (14 points, 1 h 40).</p>' + aide();
     $('#bk').onclick = function () { location.href = ACCUEIL; };
     brancherPuces('c1', function (v) { S.quoi = v; marque(); }); brancherPuces('c3', function (v) { S.cor = S.cor2 = v; });
     $('#go').onclick = function () { tirer(); window.scrollTo(0, 0); apercu(); };
@@ -529,8 +529,11 @@
       var m1 = S.quoi !== 'p2' && reste(TH) < 9, m2 = S.quoi !== 'p1' && reste(EX) < 4;
       $('#trop').textContent = m1 || m2 ? 'Trop de thèmes retirés pour faire ' + (m1 && m2 ? 'un sujet' : m1 ? 'les automatismes' : 'les 4 exercices') + ' : remets-en au moins un.' : ''; $('#go').disabled = !!(m1 || m2);
     }
-    marque();
+    marque(); visite('pdf');
   }
+  // visite guidée (tuto.js, absent des versions hors ligne)
+  function aide() { return window.JMTUTO ? '<button class="tu-aide" id="aide">❓ Comment ça marche ?</button>' : ''; }
+  function visite(v) { var a = $('#aide'); if (!a) return; a.onclick = function () { JMTUTO.lancer(v); }; JMTUTO.ouvrir(v); }
   function apercu(garder) {
     var tour = ++TOUR, y = window.pageYOffset, ouvert = garder && $('#spd') && $('#spd').open;
     if (!garder) $('#app').innerHTML = '<button class="back" id="bk">← Réglages</button><h1>📄 Ton sujet' + SPH + '</h1><div id="dl"><p class="sub">Préparation du sujet…</p></div>';
@@ -562,7 +565,7 @@
     var tot = D.reduce(function (s, d) { return s + d.pages.length; }, 0);
     $('#app').innerHTML = '<button class="back" id="bk">← Réglages</button><h1>📄 Ton sujet' + SPH + '</h1><p class="sub">Sujet n° ' + ETAT.num + ' · ' + tot + ' page' + (tot > 1 ? 's' : '') + ' A4' + (S.sans.length ? '<br>Sans : ' + S.sans.map(function (k) { return NOT[k][0]; }).join(', ') : '') + '</p>' +
       '<div id="dl"><p class="sub">Préparation du PDF…</p></div><button class="big alt" id="re">Un autre sujet<small>Tout changer</small></button>' +
-      '<details id="spd"' + (ouvert ? ' open' : '') + '><summary class="spsum">Changer un exercice ou un thème</summary>' + liste() + '</details><div class="sec">Aperçu</div><div id="ap">' +
+      '<details id="spd"' + (ouvert ? ' open' : '') + '><summary class="spsum">Changer un exercice ou un thème</summary>' + liste() + '</details>' + aide() + '<div class="sec">Aperçu</div><div id="ap">' +
       D.map(function (d) {
         var h = d.pages.map(function (p) { return '<div class="spv">' + p + '</div>'; }).join('');
         return d.cache ? '<details class="spc"><summary class="spsum">Voir le corrigé (après avoir fait le sujet)</summary>' + h + '</details>' : h;
@@ -593,6 +596,7 @@
       var b = e.target.closest('button[data-p]'); if (!b) return; var f = FICH[+b.dataset.p];
       navigator.share({ files: [part(f)] }).catch(function (err) { if (err && err.name !== 'AbortError') $('#spmsg').innerHTML = 'Le partage n\'a pas marché : <a href="' + f.url + '" target="_blank" style="color:#ffc93c">ouvrir le PDF</a>'; });
     };
+    visite('sujet');
   }
   var PRET = null;
   function pret() {
