@@ -633,7 +633,7 @@ var EX=[
    QN({q:'Résoudre '+p+'x = '+s+' + '+q+'x : pour combien de '+ctx[1]+' les deux tarifs sont-ils égaux ?',val:x0,ex:p+'x − '+q+'x = '+s+' ⟺ '+(p-q)+'x = '+s+' ⟺ x = '+s+' ÷ '+(p-q)+' = <b>'+x0+'</b><br>Sur le graphique, c\'est l\'abscisse du point d\'intersection des deux droites.'}),
    QQ({q:'Pour '+n2+' '+ctx[1]+', quel tarif est le plus avantageux ?',opts:['Le tarif B','Le tarif A','Ils sont égaux'],ex:'A : '+n2+' × '+p+' = '+fmt(f(n2))+' € ; B : '+s+' + '+n2+' × '+q+' = '+fmt(g(n2))+' €.<br>Au-delà de '+x0+', la droite B est en dessous : <b>tarif B</b>.'})]}},
  function(){ // Métropole 2025 : achat / location
-  var P=pick([18000,20000,22400,15000,24000]),m=pick([50,75,60,80]),L=pick([400,425,450,500]);var A12=P+12*m,A36=P+36*m,L36=L*36,x=P/(L-m),xc=Math.ceil(x);
+  var P=pick([18000,20000,22400,15000,24000]),m=pick([50,75,60,80]),L=pick([400,425,450,500]);var A12=P+12*m,A36=P+36*m,L36=L*36,x=P/(L-m),xc=Math.ceil(x);if(A36<=L36)return null;
   return {titre:'Acheter ou louer une voiture ?',intro:'• <b>Option Achat</b> : voiture à '+fmt(P)+' €, plus une assurance de '+m+' € par mois.<br>• <b>Option Location</b> : '+L+' € par mois, assurance comprise.<br>x désigne le nombre de mois.',qs:[
    QN({q:'Quelle est la dépense avec l\'option Achat au bout de 12 mois ?',val:A12,unit:'€',ex:fmt(P)+' + 12 × '+m+' = '+fmt(P)+' + '+12*m+' = <b>'+fmt(A12)+' €</b>'}),
    QN({q:'Au bout de 36 mois, quelle économie réalise-t-on en choisissant la location ?',val:A36-L36,unit:'€',ex:'Achat : '+fmt(P)+' + 36 × '+m+' = '+fmt(A36)+' € ; location : 36 × '+L+' = '+fmt(L36)+' €<br>Économie : '+fmt(A36)+' − '+fmt(L36)+' = <b>'+fmt(A36-L36)+' €</b>'}),
@@ -864,7 +864,7 @@ THX('arith').gens.push(
 // --- Volumes, grandeurs et vitesses ---
 THX('vol').gens.push(
  function(){ // Polynésie sept. 2024 : vidange de la piscine
-  var Rr=pick([3.6,3,4,2.5]),h=pick([1.5,1.2,1.4]),d=pick([14.1,12,15,10.2]);var V=Math.PI*Rr*Rr*h,Vr=arr(V,1);var reste=rnd(Vr-2*d);var c=rnd(d/60);var cible=pick([30,20,25]);if(Vr<=cible+5)return null;var t=(Vr-cible)/(d/60);
+  var Rr=pick([3.6,3,4,2.5]),h=pick([1.5,1.2,1.4]),d=pick([14.1,12,15,10.2]);var V=Math.PI*Rr*Rr*h,Vr=arr(V,1);var reste=rnd(Vr-2*d);var c=rnd(d/60);var cible=pick([30,20,25]);if(Vr<=cible+5||reste<=0)return null;var t=(Vr-cible)/(d/60);
   return {titre:'La vidange de la piscine',intro:'Un bassin cylindrique a un rayon de '+fmt(Rr)+' m et une hauteur de '+fmt(h)+' m. On le vide avec une pompe de débit '+fmt(d)+' m³ par heure.',qs:[
    QN({q:'Calculer le volume du bassin, arrondi au dixième de m³.',val:V,tol:0.051,a:fmt(Vr)+' m³',unit:'m³',ex:'V = π × '+fmt(Rr)+'² × '+fmt(h)+' ≈ <b>'+fmt(Vr)+' m³</b>'}),
    QN({q:'Le bassin est plein (≈ '+fmt(Vr)+' m³). Quel volume reste-t-il à vider au bout de 2 heures ?',val:reste,tol:0.051,unit:'m³',ex:'En 2 h la pompe retire 2 × '+fmt(d)+' = '+fmt(2*d)+' m³. Reste : '+fmt(Vr)+' − '+fmt(2*d)+' = <b>'+fmt(reste)+' m³</b>'}),
@@ -1350,7 +1350,7 @@ var EXP=[
    QN({q:'Calculer la probabilité que l\'oiseau prélevé soit un ara (sous forme décimale).',val:na,ex:'p = '+fr(a,n)+' = <b>'+fmt(na)+'</b>'}),
    QN({q:'La volière reçoit '+add+' cacatoès de plus. Quelle est maintenant la probabilité de prélever un cacatoès ? (fraction irréductible)',val:(c+add)/(n+add),a:frs(c+add,n+add),hint:'Utilise la touche fraction',ex:'Il y a maintenant '+(c+add)+' cacatoès sur '+(n+add)+' oiseaux : p = '+fr(c+add,n+add)+(g>1?' = <b>'+frs(c+add,n+add)+'</b>':'')})]}},
  function(){ // Antilles pro 2026 : la tombola
-  var T=pick([400,500,600]),px=pick([2,3,4,5]),L=[[1,pick([150,200,250])],[R(2,5),pick([60,80])],[R(5,10),pick([20,25,30])],[R(10,15),pick([10,15,20])]],nl=L.reduce(function(s,x){return s+x[0]},0),cout=L.reduce(function(s,x){return s+x[0]*x[1]},0),rec=T*px,ben=rec-cout,obj=pick([800,1000,1200]);var g=gcd(nl,T);
+  var T=pick([400,500,600]),px=pick([2,3,4,5]),L=[[1,pick([150,200,250])],[R(2,5),pick([60,80])],[R(5,10),pick([20,25,30])],[R(10,15),pick([10,15,20])]],nl=L.reduce(function(s,x){return s+x[0]},0),cout=L.reduce(function(s,x){return s+x[0]*x[1]},0),rec=T*px,ben=rec-cout,obj=pick([800,1000,1200]);if(ben<=0)return null;var g=gcd(nl,T);
   return {titre:'La tombola',intro:'Un club organise une tombola : '+T+' tickets à '+px+' € chacun. Les lots sont :<br>• '+L[0][0]+' week-end d\'une valeur de '+L[0][1]+' € ;<br>• '+L[1][0]+' cartes d\'abonnement de '+L[1][1]+' € chacune ;<br>• '+L[2][0]+' maillots de '+L[2][1]+' € chacun ;<br>• '+L[3][0]+' places de match de '+L[3][1]+' € chacune.<br>Chaque lot correspond à un ticket gagnant ; les autres tickets sont perdants.',qs:[
    QN({q:'Combien y a-t-il de tickets gagnants ?',val:nl,ex:L.map(function(x){return x[0]}).join(' + ')+' = <b>'+nl+'</b>'}),
    QN({q:'On achète un ticket. Quelle est la probabilité de gagner un lot ? (fraction irréductible)',val:nl/T,a:frs(nl,T),hint:'Utilise la touche fraction',ex:'p = '+fr(nl,T)+(g>1?' = <b>'+frs(nl,T)+'</b>':'')}),
