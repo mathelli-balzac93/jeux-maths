@@ -394,7 +394,6 @@ if (C4) (function () {
   // géométrie et calcul littéral toujours présents quand ils ont été vus
   window.D4 = {
     obl: ['geo', 'lit'],
-    autos: function () { var d = []; return shuf(choix(TH, 9)).map(function (t) { return gen(t, d); }); },
     exos: function () { var vus = {}; return choix(EX, 4, D4.obl).map(function (t) { var e, n = 0; do e = exo(t); while (e && vus[e.titre] && n++ < 40); if (e) vus[e.titre] = 1; return e; }); },
     permis: permis,
     // bloc « Notions pas encore vues » des menus

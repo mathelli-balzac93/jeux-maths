@@ -84,7 +84,7 @@
     return out;
   }
   function tirer() {
-    var p1 = choisir(TH, 9, 2), p2 = choisir(EX, 4, 1);
+    var p1 = THA.tirer(9, function (t, k) { return permis(TH, t).indexOf(k) >= 0; }), p2 = choisir(EX, 4, 1);
     ETAT = { num: R(10000, 99999), p1: p1, p2: p2, V: {} };
     remplir();
   }
@@ -557,8 +557,13 @@
     if (av1) ETAT.p1.forEach(function (c, i) { h += '<div class="sprow"><div class="t"><b>Automatisme ' + (i + 1) + '</b><small>' + esc(TH[c[0]].nom) + '</small></div>' + nx + 'q="' + i + '">🔄 Changer</button></div>'; });
     return h;
   }
+  function autre(i) { // un autre automatisme de la même rubrique, sans reprendre le thème précis d'une autre question
+    var anc = ETAT.p1[i], C = THA.moins(permis(TH, anc[0]).map(function (k) { return [anc[0], k]; }), ETAT.p1.filter(function (_, j) { return j !== i; })),
+      K = C.filter(function (c) { return c[1] !== anc[1]; });
+    return pick(K.length ? K : C);
+  }
   function changer(P, i, t) { // autre modèle du même thème (ou du thème choisi)
-    var L = P === 'p2' ? EX : TH, anc = ETAT[P][i], th = t == null ? anc[0] : t, K = cle(L, th, ETAT[P]);
+    var L = P === 'p2' ? EX : TH, anc = ETAT[P][i], th = t == null ? anc[0] : t, K = P === 'p1' ? autre(i) : cle(L, th, ETAT[P]);
     ETAT[P][i] = K; ETAT.V[P][i] = null; ETAT.num = R(10000, 99999); remplir(); apercu(true);
   }
   function dessiner(D, ouvert) {
