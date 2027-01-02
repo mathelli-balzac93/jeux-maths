@@ -98,7 +98,7 @@ table.tb{font-size:15px;border-collapse:collapse;margin:8px 0}
 table.tb td,table.tb th{padding:4px 7px;border:1.5px solid #14213d;background:#fff;text-align:center}
 table.tb th{background:#f3ead6;font-weight:600}
 *{touch-action:manipulation}
-.uch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.uch .ul{font-weight:700;color:#14213d;margin-right:2px}
+.uch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.uch .ul{font-weight:700;color:inherit;margin-right:2px}
 .uch button{font:700 18px Arial,sans-serif;padding:8px 14px;border-radius:12px;border:2px solid #c9bfa6;background:#fff;color:#14213d;min-width:54px}
 .uch button.on{background:#ffc93c;border-color:#e0a800}.uch.shake{animation:ush .4s}@keyframes ush{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #udisp{color:#c2185b;font-weight:800}
@@ -220,7 +220,7 @@ function egal(a,b){return a!=null&&Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b))}
 function medInfo(L){var s=L.slice().sort(function(a,b){return a-b}),n=s.length;if(n%2){var v=s[(n-1)/2];return {s:s,n:n,lo:v,hi:v,m:v,pair:false}}var lo=s[n/2-1],hi=s[n/2];return {s:s,n:n,lo:lo,hi:hi,m:(lo+hi)/2,pair:true}}
 function medTxt(I,u){u=u?' '+u:'';if(!I.pair)return I.n+' valeurs (nombre impair) : la médiane est la '+((I.n+1)/2)+'<sup>e</sup> valeur, soit <b>'+fmt(I.m)+u+'</b>.';if(I.lo===I.hi)return I.n+' valeurs (nombre pair) : les '+(I.n/2)+'<sup>e</sup> et '+(I.n/2+1)+'<sup>e</sup> valeurs valent toutes les deux '+fmt(I.lo)+' : la médiane est <b>'+fmt(I.lo)+u+'</b>.';return I.n+' valeurs (nombre pair) : la '+(I.n/2)+'<sup>e</sup> vaut '+fmt(I.lo)+' et la '+(I.n/2+1)+'<sup>e</sup> vaut '+fmt(I.hi)+'.<br><b>Toute valeur comprise entre '+fmt(I.lo)+' et '+fmt(I.hi)+'</b> est une médiane : elle partage la série en deux groupes de même effectif.<br>On prend souvent leur moyenne : ('+fmt(I.lo)+' + '+fmt(I.hi)+') ÷ 2 = '+fmt(I.m)+u+'.'}
 function medChk(o,I){o.val=I.m;o.chk=function(raw){var x=lire(raw);return x!=null&&x>=I.lo-1e-9&&x<=I.hi+1e-9};var u=o.unit?' '+o.unit:'';o.a=I.lo===I.hi?fmt(I.m)+u:'entre '+fmt(I.lo)+' et '+fmt(I.hi)+u+' (par exemple '+fmt(I.m)+')';return o}
-function NUM(o){o.type='num';if(!o.chk){var v=o.val;o.chk=function(raw){return egal(lire(raw),v)}}if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
+function NUM(o){SANSARR(o);o.type='num';if(!o.chk){var v=o.val;o.chk=function(raw){return egal(lire(raw),v)}}if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
 // QCM : opts[0] est la bonne réponse
 function QCM(o){o.type='qcm';var seen={},L=[];o.opts.forEach(function(x){if(!seen[x]){seen[x]=1;L.push(x)}});if(L.length<3)return null;o.opts=L;o.a=L[0];return o}
 function svg(w,h,body){return '<svg class="fig" viewBox="0 0 '+w+' '+h+'" width="'+w+'" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif" font-size="15">'+body+'</svg>'}
@@ -524,7 +524,7 @@ function ap(x,d){var r=arr(x,d);return (Math.abs(r-x)<1e-9?'= ':'≈ ')+fmt(r)}
 // ap : « = » si la valeur est exacte, « ≈ » si elle est arrondie ; apb : pareil, résultat en gras (balise à fermer)
 function apv(x,d){return ap(x,d)}
 // résultat calculé à partir de valeurs déjà arrondies : on accepte la réponse sans arrondi intermédiaire (e) et celle avec les valeurs arrondies (b)
-function deux(o,e,b,d,u){var A=arr(e,d),B=arr(rnd(b),d),m=Math.min(A,B),M=Math.max(A,B);o.val=A;o.unit=u;o.chk=function(raw){var x=lire(raw);return x!=null&&x>=m-1e-9&&x<=M+1e-9||x!=null&&Math.abs(x-e)<0.5*Math.pow(10,-d)};
+function deux(o,e,b,d,u){var A=arr(e,d),B=arr(rnd(b),d),m=Math.min(A,B),M=Math.max(A,B);o.val=A;o.exa=A===B?e:NaN;o.unit=u;o.chk=function(raw){var x=lire(raw);return x!=null&&x>=m-1e-9&&x<=M+1e-9||x!=null&&Math.abs(x-e)<0.5*Math.pow(10,-d)};
  if(A!==B)o.a=fmt(A)+' '+u+' (ou '+fmt(B)+' '+u+' avec les valeurs arrondies)';return o}
 function deuxT(e,b,d,u,cal,quoi){var A=arr(e,d),B=arr(rnd(b),d);return A===B?'<br>Avec '+quoi+' : '+cal+' ≈ '+fmt(B)+' '+u+' : on trouve le même résultat.':'<br>Avec '+quoi+' : '+cal+' '+(Math.abs(b-B)<1e-9?'=':'≈')+' '+fmt(B)+' '+u+'.<br><b>Les deux réponses sont acceptées</b> ; la plus précise est '+fmt(A)+' '+u+', car on n\'a arrondi qu\'à la fin.'}
 function apb(x,d){return ap(x,d).replace(' ',' <b>')}
@@ -534,7 +534,7 @@ function apr(x){return ent(x)?'= <b>'+fmt(Math.round(x))+'</b>':'= '+fmt(x)+' �
 // rapport de deux longueurs, simplifié en fraction irréductible
 function rap(n,d){var k=1;while(k<1e4&&!(ent(n*k)&&ent(d*k)))k*=10;var N=Math.round(n*k),D=Math.round(d*k),s=fr(fmt(n),fmt(d));return gcd(N,D)===1&&k===1&&D>1?s:s+' = '+frs(N,D)}
 function arr(x,d){var p=Math.pow(10,d||0);return Math.round(x*p+1e-9)/p}
-function QN(o){o.type='num';var v=o.val,t=o.tol||0;if(!o.chk)o.chk=function(raw){var x=lire(raw);return x!=null&&Math.abs(x-v)<=t+1e-9*Math.max(1,Math.abs(v))};if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
+function QN(o){SANSARR(o);o.type='num';var v=o.val,t=o.tol||0;if(!o.chk)o.chk=function(raw){var x=lire(raw);return x!=null&&Math.abs(x-v)<=t+1e-9*Math.max(1,Math.abs(v))};if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
 function QQ(o){o.type='qcm';var s={},L=[];o.opts.forEach(function(x){if(!s[x]){s[x]=1;L.push(x)}});o.opts=L;o.a=L[0];return o}
 function SQ(x){return x+'<sup>2</sup>'}
 var DEGR=Math.PI/180;
@@ -888,7 +888,7 @@ THX('stat').gens.push(
    QQ({q:'Quel jour la production a-t-elle été la plus grande ?',opts:[J[V.indexOf(mx)]].concat(J.filter(function(j,i){return V[i]!==mx}).slice(0,3)),ex:'La plus grande valeur est '+mx+' kWh : <b>'+J[V.indexOf(mx)]+'</b>.'}),
    QN({q:'Calculer l\'étendue de la série.',val:mx-mn,unit:'kWh',ex:mx+' − '+mn+' = <b>'+(mx-mn)+' kWh</b>'}),
    QN({q:'Calculer la production moyenne par jour, arrondie au dixième de kWh.',val:S/7,tol:0.051,a:fmt(arr(S/7,1))+' kWh',unit:'kWh',ex:'Total : '+S+' kWh. Moyenne : '+S+' ÷ 7 '+apb(S/7,1)+' kWh</b>'}),
-   QN({q:'L\'entreprise revend '+p+' % de sa production à '+c+' centimes le kWh. Combien gagne-t-elle (en €, arrondi au centime) sur la semaine ?',val:g,tol:0.0051,a:fmt(arr(g,2))+' €',unit:'€',ex:p+' % de '+S+' = '+fmt(rnd(S*p/100))+' kWh ; × '+fmt(c/100)+' € = <b>'+fmt(arr(g,2))+' €</b>'})]}},
+   QN({q:'L\'entreprise revend '+p+' % de sa production à '+c+' centimes le kWh. Combien gagne-t-elle (en €, arrondi au centime) sur la semaine ?',val:g,tol:0.0051,a:fmt(arr(g,2))+' €',unit:'€',ex:p+' % de '+S+' = '+fmt(rnd(S*p/100))+' kWh ; × '+fmt(c/100)+' € '+apb(g,2)+' €</b>'})]}},
  function(){ // Polynésie sept. 2024 : températures et tableur
   var V=[];for(var i=0;i<9;i++)V.push(rnd(R(170,300)/10));var mx=Math.max.apply(null,V),mn=Math.min.apply(null,V);var M=moy(V),E=rnd(mx-mn);var E2=rnd(E+pick([3,4.5,5,6.9]));var nv=rnd(mn+E2);var s=pick([22,24,25]);var nb=V.filter(function(x){return x<=s}).length;if(!nb||nb===9)return null;
   var tab='<table class="tp tab"><tr><th></th>'+'ABCDEFGHIJ'.slice(1).split('').map(function(c){return '<th>'+c+'</th>'}).join('')+'</tr><tr><th>2</th>'+V.map(function(x){return '<td>'+fmt(x)+'</td>'}).join('')+'</tr></table>';
@@ -925,7 +925,7 @@ THX('vol').gens.push(
   var Rr=pick([3.6,3,4,2.5]),h=pick([1.5,1.2,1.4]),d=pick([14.1,12,15,10.2]);var V=Math.PI*Rr*Rr*h,Vr=arr(V,1);var reste=rnd(Vr-2*d);var c=rnd(d/60);var cible=pick([30,20,25]);if(Vr<=cible+5||reste<=0)return null;var t=(Vr-cible)/(d/60);
   return {titre:'La vidange de la piscine',intro:'Un bassin cylindrique a un rayon de '+fmt(Rr)+' m et une hauteur de '+fmt(h)+' m. On le vide avec une pompe de débit '+fmt(d)+' m³ par heure.',qs:[
    QN({q:'Calculer le volume du bassin, arrondi au dixième de m³.',val:V,tol:0.051,a:fmt(Vr)+' m³',unit:'m³',ex:'V = π × '+fmt(Rr)+'² × '+fmt(h)+' ≈ <b>'+fmt(Vr)+' m³</b>'}),
-   QN({q:'Le bassin est plein. Quel volume reste-t-il à vider au bout de 2 heures ? Arrondir au dixième de m³.',val:reste,tol:0.051,unit:'m³',ex:'En 2 h la pompe retire 2 × '+fmt(d)+' = '+fmt(2*d)+' m³. Reste : '+fmt(Vr)+' − '+fmt(2*d)+' = <b>'+fmt(reste)+' m³</b>'}),
+   QN({q:'Le bassin est plein. On prend le volume arrondi trouvé à la question 1. Quel volume reste-t-il à vider au bout de 2 heures ?',val:reste,tol:0.051,unit:'m³',ex:'En 2 h la pompe retire 2 × '+fmt(d)+' = '+fmt(2*d)+' m³. Reste : '+fmt(Vr)+' − '+fmt(2*d)+' = <b>'+fmt(reste)+' m³</b>'}),
    QQ({q:'t est la durée en minutes. On prend pour volume de départ l\'arrondi de la question 1. Quelle fonction donne le volume restant V(t) ?',opts:['V(t) = '+fmt(Vr)+' − '+fmt(arr(c,3))+'t','V(t) = '+fmt(Vr)+' − '+fmt(d)+'t','V(t) = '+fmt(Vr)+' + '+fmt(arr(c,3))+'t','V(t) '+apv(c,3)+'t'],ex:'En 1 min la pompe retire '+fmt(d)+' ÷ 60 '+apv(c,3)+' m³ : <b>V(t) = '+fmt(Vr)+' − '+fmt(arr(c,3))+'t</b>'}),
    QN({q:'Avec cette fonction, au bout de combien de minutes reste-t-il '+cible+' m³ ? (arrondir à la minute)',val:t,tol:1,a:fmt(arr(t,0))+' min',unit:'min',ex:fmt(Vr)+' − '+fmt(arr(c,3))+'t = '+cible+' ⟺ t = ('+fmt(Vr)+' − '+cible+') ÷ '+fmt(arr(c,3))+' '+apb(t,0)+' min</b>'})]}},
  function(){ // Centres étrangers 2024 : le chapeau de sorcier
@@ -941,7 +941,7 @@ THX('vol').gens.push(
   return {titre:'Vitesses records',intro:'Les vitesses peuvent s\'exprimer en km/h, en km/min ou en m/s. Rappel : 1 h = 3 600 s.',qs:[
    QN({q:a[1]+' atteint '+fmt(a[0])+' km/min. Quelle est sa vitesse en m/s ?',val:ms,unit:'m/s',ex:fmt(a[0])+' km/min = '+fmt(a[0]*1000)+' m en 60 s, soit '+fmt(a[0]*1000)+' ÷ 60 = <b>'+fmt(ms)+' m/s</b>'}),
    QQ({q:'Un éléphant court à '+e+' m/s, un cochon à '+kc+' km/h. Lequel est le plus rapide ?',opts:e*3.6>kc?['L\'éléphant','Le cochon','Ils vont aussi vite']:['Le cochon','L\'éléphant','Ils vont aussi vite'],ex:e+' m/s = '+e+' × 3 600 m/h = '+fmt(e*3.6)+' km/h. '+fmt(e*3.6)+(e*3.6>kc?' > ':' < ')+kc+' : <b>'+(e*3.6>kc?'l\'éléphant':'le cochon')+'</b>.'}),
-   QN({q:'Un guépard court à '+v+' km/h. En combien de secondes parcourt-il 100 m ? (arrondir au centième)',val:t,tol:0.0051,a:fmt(arr(t,2))+' s',unit:'s',ex:v+' km/h = '+v+' 000 m ÷ 3 600 s '+apv(v/3.6,3)+' m/s<br>t = 100 ÷ '+fmt(arr(v/3.6,3))+' '+apb(t,2)+' s</b>'})]}}
+   QN({q:'Un guépard court à '+v+' km/h. En combien de secondes parcourt-il 100 m ? (arrondir au centième)',val:t,tol:0.0051,a:fmt(arr(t,2))+' s',unit:'s',ex:v+' km/h : il parcourt '+v+' 000 m en 3 600 s.<br>Pour 100 m : t = 100 × 3 600 ÷ '+v+' 000 '+apb(t,2)+' s</b>'})]}}
 );
 // --- nouveau thème : ratios et pourcentages ---
 EX.push({id:'ratio',nom:'Ratios et pourcentages',ic:'⚖️',gens:[
@@ -1475,7 +1475,7 @@ thP('geo').gens.push(
   var f=svg(240,110,Pg([[20,95],[220,95],[120,30]],{f:'#ffe0b2'})+Lg(120,30,120,95,{d:1})+'<path d="M120 83 h12 v12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(12,100,'A')+T(228,100,'B')+T(120,20,'C')+T(120,105,'I')+arcA([20,95],[220,95],[120,30],'α',{c:'#c2185b',b:1,r:28,s:15}));
   return {titre:'Les panneaux solaires',intro:'Léa veut poser '+n+' panneaux solaires rectangulaires de 1,70 m sur 1,10 m sur la partie de son toit de '+S+' m². Vue de côté du toit : AI = '+fmt(AI)+' m et IC = '+fmt(IC)+' m, (CI) est perpendiculaire à (AB).'+f+'Conditions : les panneaux doivent occuper moins de 40 % de la surface, et tan α doit être inférieure à 0,839 (pente inférieure à 40°).',qs:[
    QN({q:'Calculer l\'aire occupée par les '+n+' panneaux.',val:occ,tol:0.01,unit:'m²',ex:'Aire d\'un panneau : 1,7 × 1,1 = '+fmt(ap)+' m².<br>'+n+' panneaux : '+n+' × '+fmt(ap)+' = <b>'+fmt(occ)+' m²</b>'}),
-   QN({q:'Quel pourcentage de la surface du toit les panneaux occupent-ils ? (au dixième)',val:pc,tol:0.051,a:fmt(arr(pc,1))+' %',unit:'%',ex:fr(fmt(occ),S)+' × 100 '+apb(pc,1)+' %</b>'}),
+   QN({q:'Quel pourcentage de la surface du toit les panneaux occupent-ils ? Arrondir au dixième.',val:pc,tol:0.051,a:fmt(arr(pc,1))+' %',unit:'%',ex:fr(fmt(occ),S)+' × 100 '+apb(pc,1)+' %</b>'}),
    QN({q:'Calculer AC.',val:AC,unit:'m',ex:'Le triangle AIC est rectangle en I. D\'après le théorème de Pythagore :<br>AC² = AI² + IC² = '+fmt(AI)+'² + '+fmt(IC)+'² = '+fmt(AI*AI)+' + '+fmt(IC*IC)+' = '+fmt(AC*AC)+'<br>AC > 0 (c\'est une longueur), donc AC = √'+fmt(AC*AC)+' = <b>'+fmt(AC)+' m</b>'}),
    redPy({pre:'Le triangle AIC est rectangle en I.<br>',sans:'Dans le triangle AIC :<br>',a:['IC',IC],b:['AI',AI],c:'AC',u:'m'}),
    QQ({q:'Quel rapport donne directement tan α ?',opts:[fr('IC','AI'),fr('IC','AC'),fr('AI','AC')],ex:'tan = '+fr('côté opposé','côté adjacent')+'. Pour α (en A) : côté opposé [IC], côté adjacent [AI].<br>tan α = <b>'+fr('IC','AI')+'</b> '+apv(tg,3)}),
@@ -1547,28 +1547,9 @@ EXP.push({id:'algo',nom:'Programmes',ic:'💻',gens:[
    QN({q:'Si on choisit au hasard l\'un des 4 programmes proposés, quelle est la probabilité de NE PAS choisir le bon ?',val:0.75,a:frs(3,4),hint:'Utilise la touche fraction',ex:'1 bon programme sur 4 : p(bon) = '+fr(1,4)+'.<br>p(pas le bon) = 1 − '+fr(1,4)+' = <b>'+fr(3,4)+'</b>'})]}}
 ]});
 
-// ===== Choix de l'unité par l'élève (au lieu d'une unité écrite d'office) =====
-var UQ=null;
-function uN(u){return String(u==null?'':u).replace(/<sup>2<\/sup>/g,'²').replace(/<sup>3<\/sup>/g,'³').replace(/\s+/g,'')}
-function uChoix(u){u=uN(u);var o=null,m=/^(mm|cm|dm|m|km)([²³]?)$/.exec(u);
-  if(m){var b=m[1],p=m[2],nb={mm:'cm',cm:'m',dm:'m',m:'cm',km:'m'}[b];o=p===''?[u,b+'²',b+'³',nb]:p==='²'?[u,b,b+'³',nb+'²']:[u,b,b+'²',nb+'³']}
-  else if(/^(mg|g|kg|t)$/.test(u))o=[u].concat(['g','kg','t','mg'].filter(function(x){return x!==u}));
-  else if(/^(mL|cL|dL|L)$/.test(u))o=[u].concat(['mL','cL','L','m³'].filter(function(x){return x!==u}));
-  else if(u==='km/h')o=['km/h','km','h','m/s'];else if(u==='m/s')o=['m/s','km/h','m','s'];
-  else if(/^(h|min|s)$/.test(u))o=[u].concat(['h','min','s','km/h'].filter(function(x){return x!==u}));
-  if(!o)return null;var v={};o=o.filter(function(x){if(v[x])return false;v[x]=1;return true}).slice(0,4);
-  for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t}return o}
-function UN(q){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc)return '<span class="un">'+q.unit+'</span>';UQ=q;return '<span class="un" id="udisp">'+(q.ru||'?')+'</span>'}
-function UCH(q,lock){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc||lock)return '';
-  return '<div class="uch"><span class="ul">Unité :</span>'+q.uc.map(function(u){return '<button type="button" data-u="'+u+'"'+(q.ru===u?' class="on"':'')+'>'+u+'</button>'}).join('')+'</div>'}
-function UOK(q){return !q.uc||uN(q.ru)===uN(q.unit)}
-function UNEED(q){if(!q.uc||q.ru)return true;var c=document.querySelector('.uch');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}return false}
-function URT(q){if(!q.uc)return q.unit;var t=q.ru||'(sans unité)';try{if(!UOK(q)&&q.rep&&q.chk(q.rep))t+=' <small style="color:#b26a00">(le nombre est juste, mais pas l\'unité)</small>'}catch(e){}return t}
-document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('.uch button');if(!b||!UQ)return;e.stopPropagation();UQ.ru=b.dataset.u;
-  var d=document.getElementById('udisp');if(d)d.textContent=UQ.ru;document.querySelectorAll('.uch button').forEach(function(x){x.classList.toggle('on',x===b)});try{if(typeof maj==='function')maj()}catch(er){}},true);
-
 // ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
 </script>
+<script src="unites.js"></script>
 <script src="devoir-4e.js"></script>
 <script src="themes-auto.js"></script>
 <script>
@@ -1598,15 +1579,15 @@ var B=null,ACCUEIL=(window.__AU_HOME||'./')+(C4?'#devoir-4e':PRO?'#brevet-pro':'
 function nw(s){return String(s).split(/(<[^>]*>)/).map(function(p,k){return k%2?p:nw1(p)}).join('')}
 function nw1(s){return s.replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/(\d) h (\d)/g,'$1\u00a0h\u00a0$2').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
 function prep(q){q.q=nw(q.q);q.ex=nw(q.ex);q.a=nw(q.a);if(q.opts){q.opts=q.opts.map(nw);q.a=q.opts[0];q.sh=shuf(q.opts.slice())}q.rep=null;q.fp=false;return q}
-function juste(q){if(q.rep==null||q.rep==='')return false;if(q.type==='qcm')return q.sh[q.rep]===q.a;return !!q.chk(q.rep)&&UOK(q)}
-function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.rep)+(q.unit?(q.unit==='°'?'':' ')+URT(q):'')}
+function juste(q){if(q.rep==null||q.rep==='')return false;if(q.type==='qcm')return q.sh[q.rep]===q.a;return UJUSTE(q)}
+function repTxt(q,brut){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.unit?UREP(q.rep):q.rep)+(q.unit?(q.unit==='°'?'':' ')+URT(q,brut):'')}
 function aRep(q){return q.rep!=null&&q.rep!==''}
 function mmss(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return (h?h+':'+('0'+m).slice(-2):m)+':'+('0'+r).slice(-2)}
 window.addEventListener('jm-eleve',function(){if(!B)menu()});
 function stopTick(){clearInterval(TICK);TICK=0;document.onkeydown=null;try{JMCALC.hide()}catch(e){}}
 function menu(){stopTick();B=null;var b=LS.get(KP+'bb-best',null);
   $('#app').innerHTML='<button class="back" onclick="location.href=\''+ACCUEIL+'\'">← Accueil</button><h1>'+(C4?'🏫 Devoir commun blanc':'🎓 Brevet blanc')+SPH+'</h1><p class="sub">Un sujet complet comme '+(C4?'le jour du devoir commun de maths':'le vrai brevet de maths')+', avec une note sur 20 à la fin. Les nombres changent à chaque fois.</p>'+
-  '<div class="regles"><span class="calcs" title="Sans calculatrice"><svg viewBox="0 0 32 40" width="16" height="20" aria-hidden="true"><rect x="2" y="2" width="28" height="36" rx="5" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="7" y="7" width="18" height="8" rx="1.5" fill="#cfe8d0" stroke="#14213d" stroke-width="1.5"/><g fill="#14213d"><circle cx="10" cy="21" r="2"/><circle cx="16" cy="21" r="2"/><circle cx="22" cy="21" r="2"/><circle cx="10" cy="27" r="2"/><circle cx="16" cy="27" r="2"/><circle cx="22" cy="27" r="2"/><circle cx="10" cy="33" r="2"/><circle cx="16" cy="33" r="2"/><circle cx="22" cy="33" r="2"/></g><line x1="0" y1="40" x2="32" y2="0" stroke="#e53935" stroke-width="4.5" stroke-linecap="round"/></svg></span> <b>Partie 1 – Automatismes</b> · 6&nbsp;points · 20&nbsp;min<br>9 questions, <b>sans calculatrice</b>. Tu peux revenir sur une question tant que le temps n\'est pas écoulé.<br><br><span class="calcs" title="Calculatrice autorisée"><svg viewBox="0 0 32 40" width="16" height="20" aria-hidden="true"><rect x="2" y="2" width="28" height="36" rx="5" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="7" y="7" width="18" height="8" rx="1.5" fill="#cfe8d0" stroke="#14213d" stroke-width="1.5"/><g fill="#14213d"><circle cx="10" cy="21" r="2"/><circle cx="16" cy="21" r="2"/><circle cx="22" cy="21" r="2"/><circle cx="10" cy="27" r="2"/><circle cx="16" cy="27" r="2"/><circle cx="22" cy="27" r="2"/><circle cx="10" cy="33" r="2"/><circle cx="16" cy="33" r="2"/><circle cx="22" cy="33" r="2"/></g></svg></span> <b>Partie 2 – Résolution de problèmes</b> · 14&nbsp;points · 1&nbsp;h&nbsp;40<br>4 exercices de thèmes différents, <b>calculatrice autorisée</b>.<br><br>'+(C4?'Comme le jour du devoir commun':'Comme au vrai brevet')+', les corrections ne s\'affichent qu\'à la fin.</div>'+'<div class="brouil">✏️ <b>Conseil :</b> garde un <b>brouillon</b> et un crayon à côté de toi pendant ces activités. C\'est vraiment conseillé : pose tes calculs, fais des schémas, comme le jour '+(C4?'du devoir commun':'du brevet')+'.</div>'+(C4?D4.bloc()+'<p class="sub" id="d4m" role="status"></p>':'')+
+  '<div class="regles"><span class="calcs" title="Sans calculatrice"><svg viewBox="0 0 32 40" width="16" height="20" aria-hidden="true"><rect x="2" y="2" width="28" height="36" rx="5" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="7" y="7" width="18" height="8" rx="1.5" fill="#cfe8d0" stroke="#14213d" stroke-width="1.5"/><g fill="#14213d"><circle cx="10" cy="21" r="2"/><circle cx="16" cy="21" r="2"/><circle cx="22" cy="21" r="2"/><circle cx="10" cy="27" r="2"/><circle cx="16" cy="27" r="2"/><circle cx="22" cy="27" r="2"/><circle cx="10" cy="33" r="2"/><circle cx="16" cy="33" r="2"/><circle cx="22" cy="33" r="2"/></g><line x1="0" y1="40" x2="32" y2="0" stroke="#e53935" stroke-width="4.5" stroke-linecap="round"/></svg></span> <b>Partie 1 – Automatismes</b> · 6&nbsp;points · 20&nbsp;min<br>9 questions, <b>sans calculatrice</b>. Tu peux revenir sur une question tant que le temps n\'est pas écoulé.<br><br><span class="calcs" title="Calculatrice autorisée"><svg viewBox="0 0 32 40" width="16" height="20" aria-hidden="true"><rect x="2" y="2" width="28" height="36" rx="5" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="7" y="7" width="18" height="8" rx="1.5" fill="#cfe8d0" stroke="#14213d" stroke-width="1.5"/><g fill="#14213d"><circle cx="10" cy="21" r="2"/><circle cx="16" cy="21" r="2"/><circle cx="22" cy="21" r="2"/><circle cx="10" cy="27" r="2"/><circle cx="16" cy="27" r="2"/><circle cx="22" cy="27" r="2"/><circle cx="10" cy="33" r="2"/><circle cx="16" cy="33" r="2"/><circle cx="22" cy="33" r="2"/></g></svg></span> <b>Partie 2 – Résolution de problèmes</b> · 14&nbsp;points · 1&nbsp;h&nbsp;40<br>4 exercices de thèmes différents, <b>calculatrice autorisée</b>.<br><br>'+(C4?'Comme le jour du devoir commun':'Comme au vrai brevet')+', les corrections ne s\'affichent qu\'à la fin.<br><br>📏 <b>N\'oublie pas l\'unité :</b> tu choisis celle que tu veux (420 km ou 420 000 m). Si le nombre est juste mais que tu as oublié l\'unité, tu n\'as que la moitié des points.</div>'+'<div class="brouil">✏️ <b>Conseil :</b> garde un <b>brouillon</b> et un crayon à côté de toi pendant ces activités. C\'est vraiment conseillé : pose tes calculs, fais des schémas, comme le jour '+(C4?'du devoir commun':'du brevet')+'.</div>'+(C4?D4.bloc()+'<p class="sub" id="d4m" role="status"></p>':'')+
   '<button class="big" id="go">Commencer le '+nB+'<small>Durée totale : 2 h'+(b!=null?' · meilleure note : '+String(b).replace('.',',')+' / 20':'')+'</small></button>'+
   '<button class="big alt" id="go1">Faire seulement la partie 1<small>Automatismes · 9 questions · 20 min sans calculatrice</small></button>'+
   '<button class="big alt" id="go2">Faire seulement la partie 2<small>4 exercices · 1 h 40 · calculatrice</small></button>';
@@ -1640,7 +1621,7 @@ function voir2(top){var G=B,P=G.p2,e=P.E[P.k];stopTick();
   e.qs.forEach(function(q,j){var cur=j===P.j;
     h+='<div class="sq'+(cur?' cur':'')+'" id="sq'+j+'"><div class="sqh"><span class="num">'+(j+1)+'</span>'+(aRep(q)?'<span class="enr">réponse enregistrée</span>':'')+'</div><div class="sqq">'+q.q+'</div>';
     if(cur)h+=saisie(q)+'<div class="nav"><button class="big alt" id="pass">'+(aRep(q)?'Question suivante ▶':'Je passe ▶')+'</button></div>';
-    else h+=(aRep(q)?'<div class="sqr">Ta réponse : <b>'+repTxt(q)+'</b></div>':'')+'<button class="mod" data-j="'+j+'">'+(aRep(q)?'Modifier':'Répondre')+'</button>';
+    else h+=(aRep(q)?'<div class="sqr">Ta réponse : <b>'+repTxt(q,true)+'</b></div>':'')+'<button class="mod" data-j="'+j+'">'+(aRep(q)?'Modifier':'Répondre')+'</button>';
     h+='</div>'});
   h+='<div class="nav"><button class="big alt" id="pe" '+(P.k?'':'disabled')+'>◀ Exercice précédent</button><button class="big" id="ne">'+(P.k<3?'Exercice suivant ▶':'Terminer '+leB+' ✔')+'</button></div>';
   $('#app').innerHTML=h;
@@ -1663,15 +1644,15 @@ function brancher(q,maj,ok){if(q.type==='qcm'){var a=$('.ans');a.onclick=functio
 function arr05(x){return Math.round(x*2)/2}
 function fmtN(x){return String(Math.round(x*100)/100).replace('.',',')}
 function fin(quit){var G=B;if(!G)return;stopTick();B=null;window.scrollTo(0,0);
-  var p1=null,ok1=0;if(G.p1){G.p1.L.forEach(function(q){q.ok=juste(q);if(q.ok)ok1++});p1=6*ok1/G.p1.L.length}
-  var s2=0,ok2=0,n2=0;(G.p2?G.p2.E:[]).forEach(function(e){var o=0;e.qs.forEach(function(q){q.ok=juste(q);if(q.ok)o++});e.ok=o;e.note=e.pts*o/e.qs.length;s2+=e.note;ok2+=o;n2+=e.qs.length});
+  var p1=null,ok1=0,ou1=0;if(G.p1){G.p1.L.forEach(function(q){q.ok=juste(q);q.ou=!q.ok&&q.type==='num'&&UOUBLI(q);if(q.ok)ok1++;if(q.ou)ou1+=.5});p1=6*(ok1+ou1)/G.p1.L.length}
+  var s2=0,ok2=0,n2=0;(G.p2?G.p2.E:[]).forEach(function(e){var o=0,ou=0;e.qs.forEach(function(q){q.ok=juste(q);q.ou=!q.ok&&q.type==='num'&&UOUBLI(q);if(q.ok)o++;if(q.ou)ou+=.5});e.ok=o;e.note=e.pts*(o+ou)/e.qs.length;s2+=e.note;ok2+=o;n2+=e.qs.length});
   var p2=s2*14/12,sur=G.p1&&G.p2?20:G.p1?6:14,tot=G.p1&&G.p2?arr05(p1+p2):G.p1?arr05(p1):arr05(p2),note=G.p1&&G.p2?tot:null;
   var pct=Math.round(100*tot/sur),COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']],comp=COMPL.filter(function(x){return pct>=x[0]})[0];
   var okT=ok1+ok2,nT=(G.p1?G.p1.L.length:0)+n2;
   if(window.JeuxScores&&nT)try{window.JeuxScores.envoyerScore((G.p1&&G.p2?NB:G.p1?NB+' (partie 1)':NB+' (partie 2)')+SPRO,okT,(Date.now()-G.t0)/1000,{bonnes:okT,questions:nT,reussite:pct,niveau:tot,abandon:0})}catch(er){}
   if(note!=null&&note>LS.get(KP+'bb-best',-1))LS.set(KP+'bb-best',note);
   try{BZ(pct>=50,pct>=85?(C4?'Excellent devoir ! 🎓':'Mention très bien en vue ! 🎓'):pct>=60?(C4?'Beau devoir commun !':'Beau brevet blanc !'):pct>=40?'C\'est un début, on continue !':'On va s\'entraîner ensemble 💪')}catch(er){}
-  var li=function(q,i){return '<li><div class="lh">'+(q.ok?'✅':'❌')+' <b>Question '+(i+1)+'</b></div><div>'+q.q+'</div>'+(q.fig?'<div class="figw">'+q.fig+'</div>':'')+'Ta réponse : <span class="'+(q.ok?'yes':'no')+'">'+repTxt(q)+'</span>'+(q.ok?'':' · Bonne réponse : <span class="yes">'+q.a+'</span>')+'<details class="cx"><summary>Correction rédigée</summary><div class="ex">'+q.ex+'</div></details></li>'};
+  var li=function(q,i){return '<li><div class="lh">'+(q.ok?'✅':q.ou?'⚠️':'❌')+' <b>Question '+(i+1)+'</b></div><div>'+q.q+'</div>'+(q.fig?'<div class="figw">'+q.fig+'</div>':'')+'Ta réponse : <span class="'+(q.ok?'yes':'no')+'">'+repTxt(q)+'</span>'+(q.ok?'':' · Bonne réponse : <span class="yes">'+q.a+'</span>')+'<details class="cx"><summary>Correction rédigée</summary><div class="ex">'+q.ex+'</div></details></li>'};
   var h='<div class="res"><h2>🎓 '+(G.p1&&G.p2?'Résultat du '+nB:G.p1?'Résultat de la partie 1':'Résultat de la partie 2')+'</h2><div class="score">'+String(tot).replace('.',',')+' / '+sur+'</div>'+
    '<div class="comp"><span class="dot" style="background:'+comp[2]+'"></span><div><b>'+comp[1]+'</b><br><small>'+Math.max(1,Math.round((Date.now()-G.t0)/60000))+' min</small></div></div>'+
    '<table class="bareme">'+(G.p1?'<tr><td>Partie 1 · Automatismes</td><td>'+ok1+' / '+G.p1.L.length+'</td><td><b>'+fmtN(p1)+' / 6</b></td></tr>':'')+

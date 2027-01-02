@@ -96,7 +96,7 @@ table.tp{border-collapse:collapse;margin:8px 0}table.tp td{border:2px solid #142
 .conf{margin-top:12px;font-size:17px;line-height:1.5}.conf .row .big{flex:1;margin:6px 0 0}
 .pts{font-size:18px;margin-top:4px}
 .lst li{font-size:17px}.lst li .lh{font-size:14px;color:var(--muted);margin-bottom:4px}.lst li .ex{background:#f3ead6;margin-top:6px}
-.fb .ex{font-size:17px}
+.fb .unote{font-size:17px;font-weight:600;margin-top:4px}.fb .ex{font-size:17px}
 
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg1);z-index:60;pointer-events:none}
 .fr.fin{margin:0 .15em}.fr.fin>span{min-width:1.4em;padding:1px 6px;font-size:.8em}.fr.fin>span.on{background:#fff3cd;border-radius:5px;box-shadow:0 0 0 2px var(--gold)}.pad .fk{font-size:20px}.pad .fk>span{font-size:15px;padding:0 3px}.pad .fdown{font-size:24px}
@@ -107,7 +107,7 @@ table.tb{font-size:15px;border-collapse:collapse;margin:8px 0}
 table.tb td,table.tb th{padding:4px 7px;border:1.5px solid #14213d;background:#fff;text-align:center}
 table.tb th{background:#f3ead6;font-weight:600}
 *{touch-action:manipulation}
-.uch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.uch .ul{font-weight:700;color:#14213d;margin-right:2px}
+.uch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.uch .ul{font-weight:700;color:inherit;margin-right:2px}
 .uch button{font:700 18px Arial,sans-serif;padding:8px 14px;border-radius:12px;border:2px solid #c9bfa6;background:#fff;color:#14213d;min-width:54px}
 .uch button.on{background:#ffc93c;border-color:#e0a800}.uch.shake{animation:ush .4s}@keyframes ush{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #udisp{color:#c2185b;font-weight:800}
@@ -293,7 +293,7 @@ function egal(a,b){return a!=null&&Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b))}
 function medInfo(L){var s=L.slice().sort(function(a,b){return a-b}),n=s.length;if(n%2){var v=s[(n-1)/2];return {s:s,n:n,lo:v,hi:v,m:v,pair:false}}var lo=s[n/2-1],hi=s[n/2];return {s:s,n:n,lo:lo,hi:hi,m:(lo+hi)/2,pair:true}}
 function medTxt(I,u){u=u?' '+u:'';if(!I.pair)return I.n+' valeurs (nombre impair) : la médiane est la '+((I.n+1)/2)+'<sup>e</sup> valeur, soit <b>'+fmt(I.m)+u+'</b>.';if(I.lo===I.hi)return I.n+' valeurs (nombre pair) : les '+(I.n/2)+'<sup>e</sup> et '+(I.n/2+1)+'<sup>e</sup> valeurs valent toutes les deux '+fmt(I.lo)+' : la médiane est <b>'+fmt(I.lo)+u+'</b>.';return I.n+' valeurs (nombre pair) : la '+(I.n/2)+'<sup>e</sup> vaut '+fmt(I.lo)+' et la '+(I.n/2+1)+'<sup>e</sup> vaut '+fmt(I.hi)+'.<br><b>Toute valeur comprise entre '+fmt(I.lo)+' et '+fmt(I.hi)+'</b> est une médiane : elle partage la série en deux groupes de même effectif.<br>On prend souvent leur moyenne : ('+fmt(I.lo)+' + '+fmt(I.hi)+') ÷ 2 = '+fmt(I.m)+u+'.'}
 function medChk(o,I){o.val=I.m;o.chk=function(raw){var x=lire(raw);return x!=null&&x>=I.lo-1e-9&&x<=I.hi+1e-9};var u=o.unit?' '+o.unit:'';o.a=I.lo===I.hi?fmt(I.m)+u:'entre '+fmt(I.lo)+' et '+fmt(I.hi)+u+' (par exemple '+fmt(I.m)+')';return o}
-function NUM(o){o.type='num';if(!o.chk){var v=o.val;o.chk=function(raw){return egal(lire(raw),v)}}if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
+function NUM(o){SANSARR(o);o.type='num';if(!o.chk){var v=o.val;o.chk=function(raw){return egal(lire(raw),v)}}if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
 // QCM : opts[0] est la bonne réponse
 function QCM(o){o.type='qcm';var seen={},L=[];o.opts.forEach(function(x){if(!seen[x]){seen[x]=1;L.push(x)}});if(L.length<3)return null;o.opts=L;o.a=L[0];return o}
 function svg(w,h,body){return '<svg class="fig" viewBox="0 0 '+w+' '+h+'" width="'+w+'" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif" font-size="15">'+body+'</svg>'}
@@ -602,28 +602,9 @@ var TH=[
 function gen(t,deja){var g=TH[t].gens,tries=0;while(tries++<200){var k=Math.floor(Math.random()*g.length);if(P4&&tries<190&&!P4(TH,t,k))continue;if(deja&&deja.indexOf(t+':'+k)>=0&&tries<60)continue;var q=null;try{q=g[k]()}catch(e){q=null}if(q){q.th=TH[t].nom;q.ti=t;q.key=t+':'+k;if(deja)deja.push(q.key);return q}}return null}
 
 
-// ===== Choix de l'unité par l'élève (au lieu d'une unité écrite d'office) =====
-var UQ=null;
-function uN(u){return String(u==null?'':u).replace(/<sup>2<\/sup>/g,'²').replace(/<sup>3<\/sup>/g,'³').replace(/\s+/g,'')}
-function uChoix(u){u=uN(u);var o=null,m=/^(mm|cm|dm|m|km)([²³]?)$/.exec(u);
-  if(m){var b=m[1],p=m[2],nb={mm:'cm',cm:'m',dm:'m',m:'cm',km:'m'}[b];o=p===''?[u,b+'²',b+'³',nb]:p==='²'?[u,b,b+'³',nb+'²']:[u,b,b+'²',nb+'³']}
-  else if(/^(mg|g|kg|t)$/.test(u))o=[u].concat(['g','kg','t','mg'].filter(function(x){return x!==u}));
-  else if(/^(mL|cL|dL|L)$/.test(u))o=[u].concat(['mL','cL','L','m³'].filter(function(x){return x!==u}));
-  else if(u==='km/h')o=['km/h','km','h','m/s'];else if(u==='m/s')o=['m/s','km/h','m','s'];
-  else if(/^(h|min|s)$/.test(u))o=[u].concat(['h','min','s','km/h'].filter(function(x){return x!==u}));
-  if(!o)return null;var v={};o=o.filter(function(x){if(v[x])return false;v[x]=1;return true}).slice(0,4);
-  for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t}return o}
-function UN(q){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc)return '<span class="un">'+q.unit+'</span>';UQ=q;return '<span class="un" id="udisp">'+(q.ru||'?')+'</span>'}
-function UCH(q,lock){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc||lock)return '';
-  return '<div class="uch"><span class="ul">Unité :</span>'+q.uc.map(function(u){return '<button type="button" data-u="'+u+'"'+(q.ru===u?' class="on"':'')+'>'+u+'</button>'}).join('')+'</div>'}
-function UOK(q){return !q.uc||uN(q.ru)===uN(q.unit)}
-function UNEED(q){if(!q.uc||q.ru)return true;var c=document.querySelector('.uch');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}return false}
-function URT(q){if(!q.uc)return q.unit;var t=q.ru||'(sans unité)';try{if(!UOK(q)&&q.rep&&q.chk(q.rep))t+=' <small style="color:#b26a00">(le nombre est juste, mais pas l\'unité)</small>'}catch(e){}return t}
-document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('.uch button');if(!b||!UQ)return;e.stopPropagation();UQ.ru=b.dataset.u;
-  var d=document.getElementById('udisp');if(d)d.textContent=UQ.ru;document.querySelectorAll('.uch button').forEach(function(x){x.classList.toggle('on',x===b)});try{if(typeof maj==='function')maj()}catch(er){}},true);
-
 // ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
 </script>
+<script src="unites.js"></script>
 <script src="devoir-4e.js"></script>
 <script src="themes-auto.js"></script>
 <script>
@@ -709,7 +690,7 @@ function voir(){var G=X;if(!G)return;var q=G.L[G.n];
     if(q.type==='qcm')document.querySelectorAll('.ans button').forEach(function(b){b.disabled=true;var o=q.sh[+b.dataset.i];if(o===q.a)b.classList.add('ok');else if(+b.dataset.i===q.rep)b.classList.add('ko')});
     else{var p=$('.pad');if(p)p.remove();$('#disp').innerHTML=repHtml(q.rep,q.fp,false);$('.saisie').classList.add(good?'bon':'faux')}
     try{BZ(good)}catch(e){}
-    $('#fb').innerHTML=(good?'Bravo !':'Réponse : '+q.a)+'<div class="ex">'+q.ex+'</div>';
+    $('#fb').innerHTML=(good?'Bravo !':'Réponse : '+q.a)+(q.type!=='qcm'&&UNOTE(q)?'<div class="unote">'+repHtml(UREP(q.rep))+' '+q.ru+(/^[=≈]/.test(UNOTE(q))?' ':' : ')+UNOTE(q)+'.</div>':'')+'<div class="ex">'+q.ex+'</div>';
     var nb=document.createElement('button');nb.className='big';nb.textContent=good?'Suivant':'Compris, suivant';nb.onclick=function(){if(X!==G)return;G._lock=false;G.n++;if(G.n>=G.L.length)terminer(false);else voir()};$('#fb').after(nb);
     try{nb.scrollIntoView({behavior:'smooth',block:'end'})}catch(e){}}
 }
@@ -718,8 +699,8 @@ function aller(j){if(!X||j<0||j>=X.L.length)return;X.n=j;voir();window.scrollTo(
 function demandeFin(){var G=X;var vides=G.L.filter(function(x){return x.rep==null||x.rep===''}).length;
   $('#cf').innerHTML='<div class="card conf">'+(vides?'Il reste <b>'+vides+'</b> question'+(vides>1?'s':'')+' sans réponse.<br>':'')+'Terminer et voir la correction ?<div class="row"><button class="big" id="ok1">Oui, terminer</button><button class="big alt" id="no1">Continuer</button></div></div>';
   $('#ok1').onclick=function(){terminer(false)};$('#no1').onclick=function(){$('#cf').innerHTML=''};try{$('#cf').scrollIntoView({behavior:'smooth',block:'end'})}catch(e){}}
-function juste(q){if(q.rep==null||q.rep==='')return false;if(q.type==='qcm')return q.sh[q.rep]===q.a;return !!q.chk(q.rep)&&UOK(q)}
-function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.rep)+(q.unit?(q.unit==='°'?'':' ')+URT(q):'')}
+function juste(q){if(q.rep==null||q.rep==='')return false;if(q.type==='qcm')return q.sh[q.rep]===q.a;return UJUSTE(q)}
+function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.unit?UREP(q.rep):q.rep)+(q.unit?(q.unit==='°'?'':' ')+URT(q):'')}
 var COMPL=[[85,'Très satisfaisant','#1b5e20'],[60,'Satisfaisant','#43a047'],[40,'Fragile','#f9a825'],[0,'Insuffisant','#d32f2f']];
 function terminer(quit,temps){clearInterval(tick);document.onkeydown=null;var G=X;if(!G)return;X=null;
   var L=G.mode==='sujet'?G.L:G.L.slice(0,G.n);var ok=L.filter(juste).length,n=L.length;var pct=n?Math.round(100*ok/n):0;
