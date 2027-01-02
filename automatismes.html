@@ -600,7 +600,6 @@ var TH=[
 ];
 // tirage d'une question d'un thème (évite de répéter le même type)
 function gen(t,deja){var g=TH[t].gens,tries=0;while(tries++<200){var k=Math.floor(Math.random()*g.length);if(P4&&tries<190&&!P4(TH,t,k))continue;if(deja&&deja.indexOf(t+':'+k)>=0&&tries<60)continue;var q=null;try{q=g[k]()}catch(e){q=null}if(q){q.th=TH[t].nom;q.ti=t;q.key=t+':'+k;if(deja)deja.push(q.key);return q}}return null}
-function sujet(){var T6=[0,1,2,3,4,5];var extra=[];while(extra.length<3){var x=R(0,5);if(extra.indexOf(x)<0)extra.push(x)}var L=T6.concat(extra),d=[],out=[];L.forEach(function(t){out.push(gen(t,d))});for(var i=out.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var tmp=out[i];out[i]=out[j];out[j]=tmp}return out}
 
 
 // ===== Choix de l'unité par l'élève (au lieu d'une unité écrite d'office) =====
@@ -626,6 +625,7 @@ document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&
 // ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
 </script>
 <script src="devoir-4e.js"></script>
+<script src="themes-auto.js"></script>
 <script>
 var PRO=/[?&]serie=pro/.test(location.search),KP=C4?'c4-':PRO?'pro-':'',SPRO=C4?' (4e)':PRO?' (pro)':'',SPH=C4?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#00796b;color:#fff;border-radius:999px;padding:3px 10px">4e</span>':PRO?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#6a1b9a;color:#fff;border-radius:999px;padding:3px 10px">série pro</span>':' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#1565c0;color:#fff;border-radius:999px;padding:3px 10px">série générale</span>';
 if(PRO){if(typeof THP!=='undefined')TH=THP;if(typeof EXP!=='undefined')EX=EXP}
@@ -681,7 +681,7 @@ function menu(){clearInterval(tick);X=null;document.onkeydown=null;
 function nw(s){return String(s).split(/(<[^>]*>)/).map(function(p,k){return k%2?p:nw1(p)}).join('')}
 function nw1(s){return s.replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/(\d) h (\d)/g,'$1\u00a0h\u00a0$2').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
 function prep(q){q.q=nw(q.q);q.ex=nw(q.ex);q.a=nw(q.a);if(q.opts){q.opts=q.opts.map(nw);q.a=q.opts[0]}if(q.type==='qcm')q.sh=shuf(q.opts.slice());q.rep=null;return q}
-function lancerSujet(){window.scrollTo(0,0);X={mode:'sujet',L:sujet().map(prep),n:0,t0:Date.now(),fin:Date.now()+DUREE*1000};
+function lancerSujet(){window.scrollTo(0,0);X={mode:'sujet',L:THA.sujet().map(prep),n:0,t0:Date.now(),fin:Date.now()+DUREE*1000};
   tick=setInterval(function(){var r=Math.max(0,Math.round((X.fin-Date.now())/1000));var e=$('#chr');if(e){e.textContent=Math.floor(r/60)+':'+('0'+r%60).slice(-2);e.classList.toggle('urg',r<=120)}if(r<=0)terminer(false,true)},250);
   voir()}
 function lancerTheme(i){var d=[],L=[];for(var k=0;k<10;k++)L.push(prep(gen(i,d)));X={mode:'theme',ti:i,L:L,n:0,ok:0,t0:Date.now()};voir();window.scrollTo(0,0)}

@@ -516,7 +516,6 @@ var TH=[
 ];
 // tirage d'une question d'un thème (évite de répéter le même type)
 function gen(t,deja){var g=TH[t].gens,tries=0;while(tries++<200){var k=Math.floor(Math.random()*g.length);if(P4&&tries<190&&!P4(TH,t,k))continue;if(deja&&deja.indexOf(t+':'+k)>=0&&tries<60)continue;var q=null;try{q=g[k]()}catch(e){q=null}if(q){q.th=TH[t].nom;q.ti=t;q.key=t+':'+k;if(deja)deja.push(q.key);return q}}return null}
-function sujet(){var T6=[0,1,2,3,4,5];var extra=[];while(extra.length<3){var x=R(0,5);if(extra.indexOf(x)<0)extra.push(x)}var L=T6.concat(extra),d=[],out=[];L.forEach(function(t){out.push(gen(t,d))});for(var i=out.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var tmp=out[i];out[i]=out[j];out[j]=tmp}return out}
 
 
 // ===== Exercices type brevet (partie 2, calculatrice autorisée) =====
@@ -1571,6 +1570,7 @@ document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&
 // ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
 </script>
 <script src="devoir-4e.js"></script>
+<script src="themes-auto.js"></script>
 <script>
 var PRO=/[?&]serie=pro/.test(location.search),KP=C4?'c4-':PRO?'pro-':'',SPRO=C4?' (4e)':PRO?' (pro)':'',SPH=C4?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#00796b;color:#fff;border-radius:999px;padding:3px 10px">4e</span>':PRO?' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#6a1b9a;color:#fff;border-radius:999px;padding:3px 10px">série pro</span>':' <span style="display:inline-block;vertical-align:middle;font-size:.5em;background:#1565c0;color:#fff;border-radius:999px;padding:3px 10px">série générale</span>';
 if(PRO){if(typeof THP!=='undefined')TH=THP;if(typeof EXP!=='undefined')EX=EXP}
@@ -1613,7 +1613,7 @@ function menu(){stopTick();B=null;var b=LS.get(KP+'bb-best',null);
   $('#go').onclick=function(){demarrer('tout')};$('#go1').onclick=function(){demarrer('p1')};$('#go2').onclick=function(){demarrer('p2')};if(C4){D4.brancher(menu);var v1=TH.some(function(_,i){return D4.permis(TH,i)}),v2=EX.some(function(_,i){return D4.permis(EX,i)});$('#go').disabled=!v1||!v2;$('#go1').disabled=!v1;$('#go2').disabled=!v2;if(!v1||!v2)$('#d4m').textContent='Trop de notions retirées : remets-en au moins une.'}}
 function demarrer(mode){var avecP1=mode!=='p2',avecP2=mode!=='p1';window.scrollTo(0,0);var exos=(C4?(avecP2?D4.exos():[]):shuf(EX.map(function(t,i){return i})).slice(0,4).map(exo)).map(function(e){e.intro=nw(e.intro);e.qs.forEach(prep);return e});
   exos.sort(function(a,b){return a.qs.length-b.qs.length});exos.forEach(function(e,i){e.pts=PTS[i]});exos=shuf(exos);
-  B={mode:mode,t0:Date.now(),p1:avecP1?{L:(C4?D4.autos():sujet()).map(prep),n:0}:null,p2:avecP2?{E:exos,k:0,j:0}:null,phase:avecP1?1:2};
+  B={mode:mode,t0:Date.now(),p1:avecP1?{L:THA.sujet().map(prep),n:0}:null,p2:avecP2?{E:exos,k:0,j:0}:null,phase:avecP1?1:2};
   if(avecP1){B.fin=Date.now()+D1*1000;voir1()}else partie2()}
 // ---------- Partie 1 ----------
 function voir1(){var G=B,P=G.p1,q=P.L[P.n];stopTick();
