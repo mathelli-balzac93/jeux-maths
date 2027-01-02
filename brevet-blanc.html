@@ -98,7 +98,7 @@ table.tb{font-size:15px;border-collapse:collapse;margin:8px 0}
 table.tb td,table.tb th{padding:4px 7px;border:1.5px solid #14213d;background:#fff;text-align:center}
 table.tb th{background:#f3ead6;font-weight:600}
 *{touch-action:manipulation}
-.uch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.uch .ul{font-weight:700;color:#14213d;margin-right:2px}
+.uch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.uch .ul{font-weight:700;color:inherit;margin-right:2px}
 .uch button{font:700 18px Arial,sans-serif;padding:8px 14px;border-radius:12px;border:2px solid #c9bfa6;background:#fff;color:#14213d;min-width:54px}
 .uch button.on{background:#ffc93c;border-color:#e0a800}.uch.shake{animation:ush .4s}@keyframes ush{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #udisp{color:#c2185b;font-weight:800}
@@ -1547,28 +1547,9 @@ EXP.push({id:'algo',nom:'Programmes',ic:'💻',gens:[
    QN({q:'Si on choisit au hasard l\'un des 4 programmes proposés, quelle est la probabilité de NE PAS choisir le bon ?',val:0.75,a:frs(3,4),hint:'Utilise la touche fraction',ex:'1 bon programme sur 4 : p(bon) = '+fr(1,4)+'.<br>p(pas le bon) = 1 − '+fr(1,4)+' = <b>'+fr(3,4)+'</b>'})]}}
 ]});
 
-// ===== Choix de l'unité par l'élève (au lieu d'une unité écrite d'office) =====
-var UQ=null;
-function uN(u){return String(u==null?'':u).replace(/<sup>2<\/sup>/g,'²').replace(/<sup>3<\/sup>/g,'³').replace(/\s+/g,'')}
-function uChoix(u){u=uN(u);var o=null,m=/^(mm|cm|dm|m|km)([²³]?)$/.exec(u);
-  if(m){var b=m[1],p=m[2],nb={mm:'cm',cm:'m',dm:'m',m:'cm',km:'m'}[b];o=p===''?[u,b+'²',b+'³',nb]:p==='²'?[u,b,b+'³',nb+'²']:[u,b,b+'²',nb+'³']}
-  else if(/^(mg|g|kg|t)$/.test(u))o=[u].concat(['g','kg','t','mg'].filter(function(x){return x!==u}));
-  else if(/^(mL|cL|dL|L)$/.test(u))o=[u].concat(['mL','cL','L','m³'].filter(function(x){return x!==u}));
-  else if(u==='km/h')o=['km/h','km','h','m/s'];else if(u==='m/s')o=['m/s','km/h','m','s'];
-  else if(/^(h|min|s)$/.test(u))o=[u].concat(['h','min','s','km/h'].filter(function(x){return x!==u}));
-  if(!o)return null;var v={};o=o.filter(function(x){if(v[x])return false;v[x]=1;return true}).slice(0,4);
-  for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t}return o}
-function UN(q){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc)return '<span class="un">'+q.unit+'</span>';UQ=q;return '<span class="un" id="udisp">'+(q.ru||'?')+'</span>'}
-function UCH(q,lock){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc||lock)return '';
-  return '<div class="uch"><span class="ul">Unité :</span>'+q.uc.map(function(u){return '<button type="button" data-u="'+u+'"'+(q.ru===u?' class="on"':'')+'>'+u+'</button>'}).join('')+'</div>'}
-function UOK(q){return !q.uc||uN(q.ru)===uN(q.unit)}
-function UNEED(q){if(!q.uc||q.ru)return true;var c=document.querySelector('.uch');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}return false}
-function URT(q){if(!q.uc)return q.unit;var t=q.ru||'(sans unité)';try{if(!UOK(q)&&q.rep&&q.chk(q.rep))t+=' <small style="color:#b26a00">(le nombre est juste, mais pas l\'unité)</small>'}catch(e){}return t}
-document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('.uch button');if(!b||!UQ)return;e.stopPropagation();UQ.ru=b.dataset.u;
-  var d=document.getElementById('udisp');if(d)d.textContent=UQ.ru;document.querySelectorAll('.uch button').forEach(function(x){x.classList.toggle('on',x===b)});try{if(typeof maj==='function')maj()}catch(er){}},true);
-
 // ===== Choix de la série (générale / professionnelle) : ?serie=pro dans l'adresse =====
 </script>
+<script src="unites.js"></script>
 <script src="devoir-4e.js"></script>
 <script src="themes-auto.js"></script>
 <script>
@@ -1598,8 +1579,8 @@ var B=null,ACCUEIL=(window.__AU_HOME||'./')+(C4?'#devoir-4e':PRO?'#brevet-pro':'
 function nw(s){return String(s).split(/(<[^>]*>)/).map(function(p,k){return k%2?p:nw1(p)}).join('')}
 function nw1(s){return s.replace(/(\)|\b[A-Za-z]) = /g,'$1\u00a0=\u00a0').replace(/ ([−+×÷=]) /g,function(m,o){return o==='='?' =\u00a0':'\u00a0'+o+'\u00a0'}).replace(/ ([:;?!])/g,'\u00a0$1').replace(/(\d) h (\d)/g,'$1\u00a0h\u00a0$2').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').replace(/(\d) (?=(?:mm|cm|km|m|kg|g|cL|mL|L|€|%|h|min|s|kWh|pas|ans|dents|tours)(?![A-Za-zà-ÿ]))/g,'$1\u00a0')}
 function prep(q){q.q=nw(q.q);q.ex=nw(q.ex);q.a=nw(q.a);if(q.opts){q.opts=q.opts.map(nw);q.a=q.opts[0];q.sh=shuf(q.opts.slice())}q.rep=null;q.fp=false;return q}
-function juste(q){if(q.rep==null||q.rep==='')return false;if(q.type==='qcm')return q.sh[q.rep]===q.a;return !!q.chk(q.rep)&&UOK(q)}
-function repTxt(q){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.rep)+(q.unit?(q.unit==='°'?'':' ')+URT(q):'')}
+function juste(q){if(q.rep==null||q.rep==='')return false;if(q.type==='qcm')return q.sh[q.rep]===q.a;return UJUSTE(q)}
+function repTxt(q,brut){if(q.rep==null||q.rep==='')return 'pas de réponse';if(q.type==='qcm')return q.sh[q.rep];return repHtml(q.unit?UREP(q.rep):q.rep)+(q.unit?(q.unit==='°'?'':' ')+URT(q,brut):'')}
 function aRep(q){return q.rep!=null&&q.rep!==''}
 function mmss(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return (h?h+':'+('0'+m).slice(-2):m)+':'+('0'+r).slice(-2)}
 window.addEventListener('jm-eleve',function(){if(!B)menu()});
@@ -1640,7 +1621,7 @@ function voir2(top){var G=B,P=G.p2,e=P.E[P.k];stopTick();
   e.qs.forEach(function(q,j){var cur=j===P.j;
     h+='<div class="sq'+(cur?' cur':'')+'" id="sq'+j+'"><div class="sqh"><span class="num">'+(j+1)+'</span>'+(aRep(q)?'<span class="enr">réponse enregistrée</span>':'')+'</div><div class="sqq">'+q.q+'</div>';
     if(cur)h+=saisie(q)+'<div class="nav"><button class="big alt" id="pass">'+(aRep(q)?'Question suivante ▶':'Je passe ▶')+'</button></div>';
-    else h+=(aRep(q)?'<div class="sqr">Ta réponse : <b>'+repTxt(q)+'</b></div>':'')+'<button class="mod" data-j="'+j+'">'+(aRep(q)?'Modifier':'Répondre')+'</button>';
+    else h+=(aRep(q)?'<div class="sqr">Ta réponse : <b>'+repTxt(q,true)+'</b></div>':'')+'<button class="mod" data-j="'+j+'">'+(aRep(q)?'Modifier':'Répondre')+'</button>';
     h+='</div>'});
   h+='<div class="nav"><button class="big alt" id="pe" '+(P.k?'':'disabled')+'>◀ Exercice précédent</button><button class="big" id="ne">'+(P.k<3?'Exercice suivant ▶':'Terminer '+leB+' ✔')+'</button></div>';
   $('#app').innerHTML=h;
