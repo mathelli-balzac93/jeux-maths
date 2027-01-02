@@ -206,7 +206,7 @@ function egal(a,b){return a!=null&&Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b))}
 function medInfo(L){var s=L.slice().sort(function(a,b){return a-b}),n=s.length;if(n%2){var v=s[(n-1)/2];return {s:s,n:n,lo:v,hi:v,m:v,pair:false}}var lo=s[n/2-1],hi=s[n/2];return {s:s,n:n,lo:lo,hi:hi,m:(lo+hi)/2,pair:true}}
 function medTxt(I,u){u=u?' '+u:'';if(!I.pair)return I.n+' valeurs (nombre impair) : la médiane est la '+((I.n+1)/2)+'<sup>e</sup> valeur, soit <b>'+fmt(I.m)+u+'</b>.';if(I.lo===I.hi)return I.n+' valeurs (nombre pair) : les '+(I.n/2)+'<sup>e</sup> et '+(I.n/2+1)+'<sup>e</sup> valeurs valent toutes les deux '+fmt(I.lo)+' : la médiane est <b>'+fmt(I.lo)+u+'</b>.';return I.n+' valeurs (nombre pair) : la '+(I.n/2)+'<sup>e</sup> vaut '+fmt(I.lo)+' et la '+(I.n/2+1)+'<sup>e</sup> vaut '+fmt(I.hi)+'.<br><b>Toute valeur comprise entre '+fmt(I.lo)+' et '+fmt(I.hi)+'</b> est une médiane : elle partage la série en deux groupes de même effectif.<br>On prend souvent leur moyenne : ('+fmt(I.lo)+' + '+fmt(I.hi)+') ÷ 2 = '+fmt(I.m)+u+'.'}
 function medChk(o,I){o.val=I.m;o.chk=function(raw){var x=lire(raw);return x!=null&&x>=I.lo-1e-9&&x<=I.hi+1e-9};var u=o.unit?' '+o.unit:'';o.a=I.lo===I.hi?fmt(I.m)+u:'entre '+fmt(I.lo)+' et '+fmt(I.hi)+u+' (par exemple '+fmt(I.m)+')';return o}
-function NUM(o){o.type='num';if(!o.chk){var v=o.val;o.chk=function(raw){return egal(lire(raw),v)}}if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
+function NUM(o){SANSARR(o);o.type='num';if(!o.chk){var v=o.val;o.chk=function(raw){return egal(lire(raw),v)}}if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
 // QCM : opts[0] est la bonne réponse
 function QCM(o){o.type='qcm';var seen={},L=[];o.opts.forEach(function(x){if(!seen[x]){seen[x]=1;L.push(x)}});if(L.length<3)return null;o.opts=L;o.a=L[0];return o}
 function svg(w,h,body){return '<svg class="fig" viewBox="0 0 '+w+' '+h+'" width="'+w+'" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif" font-size="15">'+body+'</svg>'}
@@ -511,7 +511,7 @@ function ap(x,d){var r=arr(x,d);return (Math.abs(r-x)<1e-9?'= ':'≈ ')+fmt(r)}
 // ap : « = » si la valeur est exacte, « ≈ » si elle est arrondie ; apb : pareil, résultat en gras (balise à fermer)
 function apv(x,d){return ap(x,d)}
 // résultat calculé à partir de valeurs déjà arrondies : on accepte la réponse sans arrondi intermédiaire (e) et celle avec les valeurs arrondies (b)
-function deux(o,e,b,d,u){var A=arr(e,d),B=arr(rnd(b),d),m=Math.min(A,B),M=Math.max(A,B);o.val=A;o.unit=u;o.chk=function(raw){var x=lire(raw);return x!=null&&x>=m-1e-9&&x<=M+1e-9||x!=null&&Math.abs(x-e)<0.5*Math.pow(10,-d)};
+function deux(o,e,b,d,u){var A=arr(e,d),B=arr(rnd(b),d),m=Math.min(A,B),M=Math.max(A,B);o.val=A;o.exa=A===B?e:NaN;o.unit=u;o.chk=function(raw){var x=lire(raw);return x!=null&&x>=m-1e-9&&x<=M+1e-9||x!=null&&Math.abs(x-e)<0.5*Math.pow(10,-d)};
  if(A!==B)o.a=fmt(A)+' '+u+' (ou '+fmt(B)+' '+u+' avec les valeurs arrondies)';return o}
 function deuxT(e,b,d,u,cal,quoi){var A=arr(e,d),B=arr(rnd(b),d);return A===B?'<br>Avec '+quoi+' : '+cal+' ≈ '+fmt(B)+' '+u+' : on trouve le même résultat.':'<br>Avec '+quoi+' : '+cal+' '+(Math.abs(b-B)<1e-9?'=':'≈')+' '+fmt(B)+' '+u+'.<br><b>Les deux réponses sont acceptées</b> ; la plus précise est '+fmt(A)+' '+u+', car on n\'a arrondi qu\'à la fin.'}
 function apb(x,d){return ap(x,d).replace(' ',' <b>')}
@@ -521,7 +521,7 @@ function apr(x){return ent(x)?'= <b>'+fmt(Math.round(x))+'</b>':'= '+fmt(x)+' �
 // rapport de deux longueurs, simplifié en fraction irréductible
 function rap(n,d){var k=1;while(k<1e4&&!(ent(n*k)&&ent(d*k)))k*=10;var N=Math.round(n*k),D=Math.round(d*k),s=fr(fmt(n),fmt(d));return gcd(N,D)===1&&k===1&&D>1?s:s+' = '+frs(N,D)}
 function arr(x,d){var p=Math.pow(10,d||0);return Math.round(x*p+1e-9)/p}
-function QN(o){o.type='num';var v=o.val,t=o.tol||0;if(!o.chk)o.chk=function(raw){var x=lire(raw);return x!=null&&Math.abs(x-v)<=t+1e-9*Math.max(1,Math.abs(v))};if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
+function QN(o){SANSARR(o);o.type='num';var v=o.val,t=o.tol||0;if(!o.chk)o.chk=function(raw){var x=lire(raw);return x!=null&&Math.abs(x-v)<=t+1e-9*Math.max(1,Math.abs(v))};if(o.a==null)o.a=fmt(o.val)+(o.unit?(o.unit==='°'?'':' ')+o.unit:'');return o}
 function QQ(o){o.type='qcm';var s={},L=[];o.opts.forEach(function(x){if(!s[x]){s[x]=1;L.push(x)}});o.opts=L;o.a=L[0];return o}
 function SQ(x){return x+'<sup>2</sup>'}
 var DEGR=Math.PI/180;
@@ -875,7 +875,7 @@ THX('stat').gens.push(
    QQ({q:'Quel jour la production a-t-elle été la plus grande ?',opts:[J[V.indexOf(mx)]].concat(J.filter(function(j,i){return V[i]!==mx}).slice(0,3)),ex:'La plus grande valeur est '+mx+' kWh : <b>'+J[V.indexOf(mx)]+'</b>.'}),
    QN({q:'Calculer l\'étendue de la série.',val:mx-mn,unit:'kWh',ex:mx+' − '+mn+' = <b>'+(mx-mn)+' kWh</b>'}),
    QN({q:'Calculer la production moyenne par jour, arrondie au dixième de kWh.',val:S/7,tol:0.051,a:fmt(arr(S/7,1))+' kWh',unit:'kWh',ex:'Total : '+S+' kWh. Moyenne : '+S+' ÷ 7 '+apb(S/7,1)+' kWh</b>'}),
-   QN({q:'L\'entreprise revend '+p+' % de sa production à '+c+' centimes le kWh. Combien gagne-t-elle (en €, arrondi au centime) sur la semaine ?',val:g,tol:0.0051,a:fmt(arr(g,2))+' €',unit:'€',ex:p+' % de '+S+' = '+fmt(rnd(S*p/100))+' kWh ; × '+fmt(c/100)+' € = <b>'+fmt(arr(g,2))+' €</b>'})]}},
+   QN({q:'L\'entreprise revend '+p+' % de sa production à '+c+' centimes le kWh. Combien gagne-t-elle (en €, arrondi au centime) sur la semaine ?',val:g,tol:0.0051,a:fmt(arr(g,2))+' €',unit:'€',ex:p+' % de '+S+' = '+fmt(rnd(S*p/100))+' kWh ; × '+fmt(c/100)+' € '+apb(g,2)+' €</b>'})]}},
  function(){ // Polynésie sept. 2024 : températures et tableur
   var V=[];for(var i=0;i<9;i++)V.push(rnd(R(170,300)/10));var mx=Math.max.apply(null,V),mn=Math.min.apply(null,V);var M=moy(V),E=rnd(mx-mn);var E2=rnd(E+pick([3,4.5,5,6.9]));var nv=rnd(mn+E2);var s=pick([22,24,25]);var nb=V.filter(function(x){return x<=s}).length;if(!nb||nb===9)return null;
   var tab='<table class="tp tab"><tr><th></th>'+'ABCDEFGHIJ'.slice(1).split('').map(function(c){return '<th>'+c+'</th>'}).join('')+'</tr><tr><th>2</th>'+V.map(function(x){return '<td>'+fmt(x)+'</td>'}).join('')+'</tr></table>';
@@ -912,7 +912,7 @@ THX('vol').gens.push(
   var Rr=pick([3.6,3,4,2.5]),h=pick([1.5,1.2,1.4]),d=pick([14.1,12,15,10.2]);var V=Math.PI*Rr*Rr*h,Vr=arr(V,1);var reste=rnd(Vr-2*d);var c=rnd(d/60);var cible=pick([30,20,25]);if(Vr<=cible+5||reste<=0)return null;var t=(Vr-cible)/(d/60);
   return {titre:'La vidange de la piscine',intro:'Un bassin cylindrique a un rayon de '+fmt(Rr)+' m et une hauteur de '+fmt(h)+' m. On le vide avec une pompe de débit '+fmt(d)+' m³ par heure.',qs:[
    QN({q:'Calculer le volume du bassin, arrondi au dixième de m³.',val:V,tol:0.051,a:fmt(Vr)+' m³',unit:'m³',ex:'V = π × '+fmt(Rr)+'² × '+fmt(h)+' ≈ <b>'+fmt(Vr)+' m³</b>'}),
-   QN({q:'Le bassin est plein. Quel volume reste-t-il à vider au bout de 2 heures ? Arrondir au dixième de m³.',val:reste,tol:0.051,unit:'m³',ex:'En 2 h la pompe retire 2 × '+fmt(d)+' = '+fmt(2*d)+' m³. Reste : '+fmt(Vr)+' − '+fmt(2*d)+' = <b>'+fmt(reste)+' m³</b>'}),
+   QN({q:'Le bassin est plein. On prend le volume arrondi trouvé à la question 1. Quel volume reste-t-il à vider au bout de 2 heures ?',val:reste,tol:0.051,unit:'m³',ex:'En 2 h la pompe retire 2 × '+fmt(d)+' = '+fmt(2*d)+' m³. Reste : '+fmt(Vr)+' − '+fmt(2*d)+' = <b>'+fmt(reste)+' m³</b>'}),
    QQ({q:'t est la durée en minutes. On prend pour volume de départ l\'arrondi de la question 1. Quelle fonction donne le volume restant V(t) ?',opts:['V(t) = '+fmt(Vr)+' − '+fmt(arr(c,3))+'t','V(t) = '+fmt(Vr)+' − '+fmt(d)+'t','V(t) = '+fmt(Vr)+' + '+fmt(arr(c,3))+'t','V(t) '+apv(c,3)+'t'],ex:'En 1 min la pompe retire '+fmt(d)+' ÷ 60 '+apv(c,3)+' m³ : <b>V(t) = '+fmt(Vr)+' − '+fmt(arr(c,3))+'t</b>'}),
    QN({q:'Avec cette fonction, au bout de combien de minutes reste-t-il '+cible+' m³ ? (arrondir à la minute)',val:t,tol:1,a:fmt(arr(t,0))+' min',unit:'min',ex:fmt(Vr)+' − '+fmt(arr(c,3))+'t = '+cible+' ⟺ t = ('+fmt(Vr)+' − '+cible+') ÷ '+fmt(arr(c,3))+' '+apb(t,0)+' min</b>'})]}},
  function(){ // Centres étrangers 2024 : le chapeau de sorcier
@@ -928,7 +928,7 @@ THX('vol').gens.push(
   return {titre:'Vitesses records',intro:'Les vitesses peuvent s\'exprimer en km/h, en km/min ou en m/s. Rappel : 1 h = 3 600 s.',qs:[
    QN({q:a[1]+' atteint '+fmt(a[0])+' km/min. Quelle est sa vitesse en m/s ?',val:ms,unit:'m/s',ex:fmt(a[0])+' km/min = '+fmt(a[0]*1000)+' m en 60 s, soit '+fmt(a[0]*1000)+' ÷ 60 = <b>'+fmt(ms)+' m/s</b>'}),
    QQ({q:'Un éléphant court à '+e+' m/s, un cochon à '+kc+' km/h. Lequel est le plus rapide ?',opts:e*3.6>kc?['L\'éléphant','Le cochon','Ils vont aussi vite']:['Le cochon','L\'éléphant','Ils vont aussi vite'],ex:e+' m/s = '+e+' × 3 600 m/h = '+fmt(e*3.6)+' km/h. '+fmt(e*3.6)+(e*3.6>kc?' > ':' < ')+kc+' : <b>'+(e*3.6>kc?'l\'éléphant':'le cochon')+'</b>.'}),
-   QN({q:'Un guépard court à '+v+' km/h. En combien de secondes parcourt-il 100 m ? (arrondir au centième)',val:t,tol:0.0051,a:fmt(arr(t,2))+' s',unit:'s',ex:v+' km/h = '+v+' 000 m ÷ 3 600 s '+apv(v/3.6,3)+' m/s<br>t = 100 ÷ '+fmt(arr(v/3.6,3))+' '+apb(t,2)+' s</b>'})]}}
+   QN({q:'Un guépard court à '+v+' km/h. En combien de secondes parcourt-il 100 m ? (arrondir au centième)',val:t,tol:0.0051,a:fmt(arr(t,2))+' s',unit:'s',ex:v+' km/h : il parcourt '+v+' 000 m en 3 600 s.<br>Pour 100 m : t = 100 × 3 600 ÷ '+v+' 000 '+apb(t,2)+' s</b>'})]}}
 );
 // --- nouveau thème : ratios et pourcentages ---
 EX.push({id:'ratio',nom:'Ratios et pourcentages',ic:'⚖️',gens:[
@@ -1462,7 +1462,7 @@ thP('geo').gens.push(
   var f=svg(240,110,Pg([[20,95],[220,95],[120,30]],{f:'#ffe0b2'})+Lg(120,30,120,95,{d:1})+'<path d="M120 83 h12 v12" fill="none" stroke="#14213d" stroke-width="1.5"/>'+T(12,100,'A')+T(228,100,'B')+T(120,20,'C')+T(120,105,'I')+arcA([20,95],[220,95],[120,30],'α',{c:'#c2185b',b:1,r:28,s:15}));
   return {titre:'Les panneaux solaires',intro:'Léa veut poser '+n+' panneaux solaires rectangulaires de 1,70 m sur 1,10 m sur la partie de son toit de '+S+' m². Vue de côté du toit : AI = '+fmt(AI)+' m et IC = '+fmt(IC)+' m, (CI) est perpendiculaire à (AB).'+f+'Conditions : les panneaux doivent occuper moins de 40 % de la surface, et tan α doit être inférieure à 0,839 (pente inférieure à 40°).',qs:[
    QN({q:'Calculer l\'aire occupée par les '+n+' panneaux.',val:occ,tol:0.01,unit:'m²',ex:'Aire d\'un panneau : 1,7 × 1,1 = '+fmt(ap)+' m².<br>'+n+' panneaux : '+n+' × '+fmt(ap)+' = <b>'+fmt(occ)+' m²</b>'}),
-   QN({q:'Quel pourcentage de la surface du toit les panneaux occupent-ils ? (au dixième)',val:pc,tol:0.051,a:fmt(arr(pc,1))+' %',unit:'%',ex:fr(fmt(occ),S)+' × 100 '+apb(pc,1)+' %</b>'}),
+   QN({q:'Quel pourcentage de la surface du toit les panneaux occupent-ils ? Arrondir au dixième.',val:pc,tol:0.051,a:fmt(arr(pc,1))+' %',unit:'%',ex:fr(fmt(occ),S)+' × 100 '+apb(pc,1)+' %</b>'}),
    QN({q:'Calculer AC.',val:AC,unit:'m',ex:'Le triangle AIC est rectangle en I. D\'après le théorème de Pythagore :<br>AC² = AI² + IC² = '+fmt(AI)+'² + '+fmt(IC)+'² = '+fmt(AI*AI)+' + '+fmt(IC*IC)+' = '+fmt(AC*AC)+'<br>AC > 0 (c\'est une longueur), donc AC = √'+fmt(AC*AC)+' = <b>'+fmt(AC)+' m</b>'}),
    redPy({pre:'Le triangle AIC est rectangle en I.<br>',sans:'Dans le triangle AIC :<br>',a:['IC',IC],b:['AI',AI],c:'AC',u:'m'}),
    QQ({q:'Quel rapport donne directement tan α ?',opts:[fr('IC','AI'),fr('IC','AC'),fr('AI','AC')],ex:'tan = '+fr('côté opposé','côté adjacent')+'. Pour α (en A) : côté opposé [IC], côté adjacent [AI].<br>tan α = <b>'+fr('IC','AI')+'</b> '+apv(tg,3)}),

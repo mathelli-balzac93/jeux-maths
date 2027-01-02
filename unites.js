@@ -14,7 +14,8 @@ function UN(q){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!
 function UCH(q,lock){if(!q.unit)return '';if(q.uc===undefined)q.uc=uChoix(q.unit);if(!q.uc||lock)return '';
   return '<div class="uch"><span class="ul">Unité :</span>'+q.uc.map(function(u){return '<button type="button" data-u="'+u+'"'+(q.ru===u?' class="on"':'')+'>'+u+'</button>'}).join('')+'</div>'}
 // Une réponse donnée dans une autre unité de la même grandeur est convertie, puis vérifiée : 420 000 m = 420 km.
-// Si la question impose l'unité (« en cm », « Combien de minutes… », « Compléter », « Convertir »), la réponse reste fausse, avec une explication.
+// Cela vaut aussi quand l'énoncé nomme l'unité (« Combien de minutes… » : 0,5 h est accepté), sauf si le but est de convertir.
+// Nombre juste mais unité oubliée : la moitié des points (brevet blanc et devoir commun blanc).
 var UF={mm:['L',1e-3],cm:['L',1e-2],dm:['L',0.1],m:['L',1],km:['L',1e3],
   'mm²':['A',1e-6],'cm²':['A',1e-4],'dm²':['A',1e-2],'m²':['A',1],'km²':['A',1e6],
   'mm³':['V',1e-9],'cm³':['V',1e-6],'dm³':['V',1e-3],'m³':['V',1],'km³':['V',1e9],mL:['V',1e-6],cL:['V',1e-5],dL:['V',1e-4],L:['V',1e-3],
@@ -23,14 +24,16 @@ var UM={mm:'millimètres',cm:'centimètres',dm:'décimètres',m:'mètres',km:'ki
 function USAME(q){return uN(q.ru)===uN(q.unit)}
 // réponse de l'élève convertie dans l'unité attendue (null si ce n'est pas la même grandeur)
 function UCONV(q){var a=UF[uN(q.ru)],b=UF[uN(q.unit)],x=lire(q.rep);return !a||!b||a[0]!==b[0]||x==null?null:+(x*a[1]/b[1]).toPrecision(12)}
-function UIMP(q){var t=uN(String(q.q).replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<(?!\/?sup)[^>]*>/g,' ').replace(/[\s\u00a0]+/g,'_')),u=uN(q.unit),w=UM[u];
-  return /(^|_)(Compléter|Convertir)_/.test(t)||new RegExp('(^|[_(])en_('+u+(w?'|'+w:'')+')(?![A-Za-zÀ-ÿ²³/])').test(t)||!!w&&new RegExp("ombien_?(de_|d['’])"+w+'(?![A-Za-zÀ-ÿ])').test(t)}
+// question dont le but est de convertir : l'unité demandée est obligatoire
+function UIMP(q){return /(^|[\s>])(Compléter|Convertir)[\s\u00a0]|km\/min/.test(String(q.q))}
 function UCHK(q){var c=UCONV(q);return c!=null&&!!q.chk(c.toFixed(12).replace(/\.?0+$/,''))}
-// réponse juste : bon nombre et bonne unité, ou valeur égale dans une autre unité si la question laisse le choix
+// réponse juste : bon nombre et bonne unité, ou valeur égale dans une autre unité
 function UJUSTE(q){if(!q.uc||USAME(q))return !!q.chk(q.rep);return !UIMP(q)&&UCHK(q)}
+// nombre juste, mais aucune unité choisie
+function UOUBLI(q){return !!q.uc&&!q.ru&&!!q.rep&&!!q.chk(q.rep)}
 // petite explication sur l'unité, à afficher seulement dans la correction
-function UNOTE(q){try{if(!q.uc||!q.rep||!q.ru||USAME(q))return '';var u=uN(q.unit),c=UCONV(q);
-  if(UCHK(q)&&UIMP(q))return 'la valeur est juste, mais il fallait répondre en '+(UM[u]||u);
+function UNOTE(q){try{if(!q.uc||!q.rep)return '';if(UOUBLI(q))return 'le nombre est juste, mais tu as oublié l\'unité : la moitié des points';if(!q.ru||USAME(q))return '';var u=uN(q.unit),c=UCONV(q);
+  if(UCHK(q)&&UIMP(q))return 'la valeur est juste, mais il fallait convertir en '+(UM[u]||u);
   if(!UCHK(q)&&q.chk(q.rep))return 'le nombre est juste, mais pas l\'unité';
   if(c==null)return '';var r=Math.round(c*1e4)/1e4;return Math.abs(r-c)<1e-9*Math.max(1,Math.abs(c))?'= '+fmt(r)+' '+u:r?'≈ '+fmt(r)+' '+u:''}catch(e){return ''}}
 // nombre tapé par l'élève, avec les espaces des milliers : 420000 -> 420 000
@@ -39,3 +42,12 @@ function UNEED(q){if(!q.uc||q.ru)return true;var c=document.querySelector('.uch'
 function URT(q,brut){if(!q.uc)return q.unit;var n=brut?'':UNOTE(q);return (q.ru||'(sans unité)')+(n?' <small style="color:'+(UJUSTE(q)?'#1b5e20':'#8a5000')+'">('+n+')</small>':'')}
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('.uch button');if(!b||!UQ)return;e.stopPropagation();UQ.ru=b.dataset.u;
   var d=document.getElementById('udisp');if(d)d.textContent=UQ.ru;document.querySelectorAll('.uch button').forEach(function(x){x.classList.toggle('on',x===b)});try{if(typeof maj==='function')maj()}catch(er){}},true);
+
+// ===== Résultat exact : on ne demande pas d'arrondir =====
+// Appelé à la création de chaque question. Si la valeur tombe juste à la précision demandée, la consigne d'arrondi est retirée
+// et la réponse doit être exacte. o.exa : valeur non arrondie, quand o.val est déjà arrondi.
+var ARX="(?:au (dixième|centième|centimètre|centime|degré|m²|cm³)|à (?:la minute|l'unité))(?: de (?:mètre|degré|km/h|kWh|cm²|cm³|cm|m²|m³))?(?: \\((?:au cm près|en m)\\))?";
+function SANSARR(o){var q=String(o.q),m=new RegExp("[Aa]rrondi(?:e|r)? "+ARX).exec(q);if(!m||typeof o.val!=='number')return o;
+  var d=m[1]==='dixième'?1:/^cent/.test(m[1]||'')?2:0,x=(o.exa==null?o.val:o.exa)*Math.pow(10,d);if(!(Math.abs(x-Math.round(x))<1e-7))return o;
+  o.q=q.replace(new RegExp(" ?\\(arrondir "+ARX+"\\)"),'').replace(new RegExp(" Arrondir "+ARX+"\\."),'').replace(new RegExp(", arrondie? "+ARX),'');
+  if(o.tol)o.tol=0;if(o.ex)o.ex=o.ex.replace('≈ <b>','= <b>');return o}
